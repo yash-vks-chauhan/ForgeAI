@@ -6,7 +6,7 @@ import pytest
 
 from forgeai.contracts import ChatResponse
 from forgeai.documents import load_corpus
-from forgeai.runtime import AgentRuntime, ToolPlan
+from forgeai.runtime import AgentRuntime, ScopeDecision, ToolPlan
 from forgeai.tools import ToolError
 
 
@@ -39,12 +39,12 @@ def records(tmp_path):
 
 def test_chat_returns_supported_answer(records):
     cite = records.chunks[0].id
-    model = ScriptedModel({"status": "answer", "text": "Fourteen days.", "citations": [cite]})
+    model = ScriptedModel({"status": "answer", "text": "Fourteen days.", "citations": ["E1"]})
     result = AgentRuntime(_definition(), records, model).answer("How long do book loans last?")
     assert result == ChatResponse(status="answer", text="Fourteen days.", citations=[cite])
     schema, _, payload = model.calls[0]
     assert schema is ChatResponse
-    assert payload["evidence"][0]["id"] == cite
+    assert payload["evidence"][0]["id"] == "E1"
     assert payload["evidence"][0]["source"] == "policy.txt"
 
 
@@ -154,6 +154,10 @@ def test_lookup_then_calculate_are_enforced_and_cited(tmp_path):
     ]
     assert "csv_lookup" not in model.calls[1][2]["available_tools"]
     assert model.calls[-1][2]["tool_results"][-1]["data"]["value"] == "25.5"
+    row_evidence = next(
+        item for item in model.calls[-1][2]["evidence"] if item["source"] == "rates.csv"
+    )
+    assert model.calls[-1][2]["tool_results"][0]["citations"] == [row_evidence["id"]]
     assert set(result.citations) == {row.chunk_id, "tool:calculator"}
 
 
@@ -181,7 +185,7 @@ def test_runtime_clarifies_shared_catalogue_label_with_source_rows(tmp_path):
         "sku,item,daily rate in INR\nA,Desk Light,100\nB,Tripod Light,250\n", encoding="utf-8"
     )
     corpus = load_corpus(tmp_path)
-    model = ScriptedModel()
+    model = ScriptedModel({"in_scope": True})
     response, trace = AgentRuntime(_definition("csv_lookup"), corpus, model).answer_with_trace(
         "What is the daily rate for this light?"
     )
@@ -189,7 +193,7 @@ def test_runtime_clarifies_shared_catalogue_label_with_source_rows(tmp_path):
     assert response.text == "Do you mean Desk Light or Tripod Light?"
     assert response.citations == [row.chunk_id for row in corpus.csv_rows[corpus.documents[0].id]]
     assert set(response.citations) <= {chunk.chunk_id for chunk in trace.evidence}
-    assert not model.calls
+    assert [call[0] for call in model.calls] == [ScopeDecision]
 
 
 def test_runtime_clarifies_missing_tier_using_retrieved_policy(tmp_path):
@@ -199,7 +203,7 @@ def test_runtime_clarifies_missing_tier_using_retrieved_policy(tmp_path):
         "A Gold pass allows up to six rooms at a time.\n",
         encoding="utf-8",
     )
-    model = ScriptedModel()
+    model = ScriptedModel({"in_scope": True})
     corpus = load_corpus(tmp_path)
     response = AgentRuntime(_definition(), corpus, model).answer(
         "How many rooms can I book at once with my pass?"
@@ -209,7 +213,28 @@ def test_runtime_clarifies_missing_tier_using_retrieved_policy(tmp_path):
         text="Do you mean Silver pass or Gold pass?",
         citations=[corpus.chunks[0].id],
     )
-    assert not model.calls
+    assert [call[0] for call in model.calls] == [ScopeDecision]
+
+
+def test_source_backed_clarification_cannot_bypass_scope(tmp_path):
+    (tmp_path / "policy.md").write_text(
+        "# Booking rules\n\n"
+        "A Silver pass allows up to two rooms at a time. "
+        "A Gold pass allows up to six rooms at a time.\n",
+        encoding="utf-8",
+    )
+    corpus = load_corpus(tmp_path)
+    definition = _definition()
+    definition.system_prompt = "Explain office hours. Refuse questions about room bookings."
+    model = ScriptedModel({"in_scope": False})
+    response, trace = AgentRuntime(definition, corpus, model).answer_with_trace(
+        "How many rooms can I book at once with my pass?"
+    )
+    assert response.status == "refuse"
+    assert response.citations == []
+    assert trace.stop_reason == "out_of_scope"
+    assert "Refuse questions about room bookings" in model.calls[0][1]
+    assert model.calls[0][2] == {"question": "How many rooms can I book at once with my pass?"}
 
 
 def test_refusal_drops_unneeded_citations(records):

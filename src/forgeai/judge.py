@@ -182,11 +182,15 @@ def _semantic_verdict(
     }
     if case.context:
         payload["clarification_context"] = [item.quote for item in case.context]
-    verdict = model.generate(
-        JudgeVerdict,
-        system=read_prompt("judge"),
-        user=json.dumps(payload, ensure_ascii=False),
-    )
+    system = read_prompt("judge")
+    user = json.dumps(payload, ensure_ascii=False)
+    for _ in range(2):
+        verdict = model.generate(JudgeVerdict, system=system, user=user)
+        if all(find_exact_excerpt(response.text, claim) for claim in verdict.unsupported_claims):
+            break
+        system += "\nReassess the response. Copy unsupported claims verbatim from its text."
+    else:
+        raise ModelError("The judge attributed a claim absent from the response text.")
     if not facts:
         return verdict.model_copy(update={"facts": []})
     numbers = sorted(fact.number for fact in verdict.facts)
@@ -262,9 +266,9 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
     except (ModelError, ToolError, ValidationError) as error:
         return CaseResult(outcome="unscored", reason=f"Agent call failed: {error}", **metadata)
     details = _evidence_checks(case, response, trace)
-    if trace.stop_reason in {"no_evidence", "unresolved_reference"}:
+    if trace.stop_reason in {"no_evidence", "unresolved_reference", "out_of_scope"}:
         details.behavior_matches = details.status_matches
-        details.judge_reason = "The runtime produced a deterministic guard response."
+        details.judge_reason = "The runtime returned a guard response."
     elif (
         trace.stop_reason not in {"invalid_citations", "invalid_calculation"}
         and details.citations_valid

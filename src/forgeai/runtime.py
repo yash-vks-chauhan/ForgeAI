@@ -58,6 +58,12 @@ class ToolPlan(BaseModel):
     arguments: dict[str, str | int | float] = Field(max_length=4)
 
 
+class ScopeDecision(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 64})
+
+    in_scope: bool
+
+
 class AnswerEvidence(Contract):
     chunk_id: str
     document_id: str
@@ -76,6 +82,7 @@ class AnswerTrace(Contract):
             "generated",
             "unresolved_reference",
             "no_evidence",
+            "out_of_scope",
             "invalid_citations",
             "invalid_calculation",
         ]
@@ -152,6 +159,7 @@ class AgentRuntime:
         self._sources = {document.id: document for document in corpus.documents}
         self._chunks = {chunk.id: chunk for chunk in corpus.chunks}
         self._chat_prompt = read_prompt("chat").strip()
+        self._scope_prompt = read_prompt("scope").strip()
         self._tool_prompt = read_prompt("tools").strip() if definition.tool_ids else ""
 
     def _trace_evidence(self, chunks: list[Chunk]) -> list[AnswerEvidence]:
@@ -305,18 +313,25 @@ class AgentRuntime:
         clarification = try_catalogue_clarification(
             question, self.registry
         ) or try_prose_clarification(question, chunks)
-        if clarification is not None:
-            cited_chunks = {chunk.id: chunk for chunk in [*chunks, *clarification.evidence]}
+        quote = None if clarification else try_catalogue_quote(question, self.registry)
+        candidate = clarification or quote
+        if candidate is not None:
+            scope = self.model.generate(
+                ScopeDecision,
+                system=f"{self.definition.system_prompt}\n\n{self._scope_prompt}",
+                user=json.dumps({"question": question}, ensure_ascii=False),
+            )
+            if not scope.in_scope:
+                trace.stop_reason = "out_of_scope"
+                return ChatResponse(
+                    status="refuse", text="This request is outside the agent's scope.", citations=[]
+                )
+            cited_chunks = {chunk.id: chunk for chunk in [*chunks, *candidate.evidence]}
             trace.evidence = self._trace_evidence(list(cited_chunks.values()))
+            if quote is not None:
+                trace.tool_results.extend(quote.tool_results)
             trace.stop_reason = "generated"
-            return clarification.response
-        quote = try_catalogue_quote(question, self.registry)
-        if quote is not None:
-            cited_chunks = {chunk.id: chunk for chunk in [*chunks, *quote.evidence]}
-            trace.evidence = self._trace_evidence(list(cited_chunks.values()))
-            trace.tool_results.extend(quote.tool_results)
-            trace.stop_reason = "generated"
-            return quote.response
+            return candidate.response
         self._tool_results(question, self._evidence(trace.evidence), trace)
         accessible = {chunk.id: chunk for chunk in chunks}
         for result in trace.tool_results:
@@ -335,11 +350,24 @@ class AgentRuntime:
                 citations=[],
             )
 
+        evidence = self._evidence(trace.evidence)
+        refs = {}
+        for index, item in enumerate(evidence, start=1):
+            refs[item["id"]] = f"E{index}"
+            item["id"] = f"E{index}"
+        by_alias = {alias: ref for ref, alias in refs.items()}
+        tool_records = [
+            {
+                **result.as_record(),
+                "citations": [refs.get(ref, ref) for ref in result.citations],
+            }
+            for result in trace.tool_results
+        ]
         user = json.dumps(
             {
                 "question": question,
-                "evidence": self._evidence(trace.evidence),
-                "tool_results": [result.as_record() for result in trace.tool_results],
+                "evidence": evidence,
+                "tool_results": tool_records,
             },
             ensure_ascii=False,
         )
@@ -348,6 +376,9 @@ class AgentRuntime:
         )
         for _ in range(2):
             response = self.model.generate(ChatResponse, system=system, user=user).for_output()
+            response = response.model_copy(
+                update={"citations": [by_alias.get(ref, ref) for ref in response.citations]}
+            )
             if not set(response.citations) <= citation_ids or (
                 response.status == "answer" and not response.citations
             ):

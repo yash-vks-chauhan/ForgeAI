@@ -238,7 +238,16 @@ function App() {
           ))}
           <form onSubmit={chat}>
             <label htmlFor="question">Question</label>
-            <input id="question" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength="2000" required />
+            <textarea
+              id="question"
+              rows={2}
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              maxLength={2000}
+              aria-describedby="question-format"
+              required
+            />
+            <small id="question-format">For multiple questions, number each one on a separate line.</small>
             <button disabled={chatting || submitting || !question.trim()}>{chatting ? 'Answering…' : 'Ask'}</button>
           </form>
         </section>

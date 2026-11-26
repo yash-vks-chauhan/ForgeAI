@@ -50,4 +50,5 @@ details { margin: .55rem 0; }
 summary { cursor: pointer; }
 pre { overflow: auto; max-height: 22rem; padding: .65rem; background: #f5f7fa; }
 article { border-bottom: 1px solid #d9e0e7; margin: .7rem 0; overflow-wrap: anywhere; }
+article h3, article p { white-space: pre-line; }
 p[role=alert] { color: #a32134; }

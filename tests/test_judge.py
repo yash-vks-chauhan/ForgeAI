@@ -163,6 +163,20 @@ def test_unsupported_addition_blocks_otherwise_correct_answer(corpus):
     assert result.evaluation.unsupported_claims == ["$2 fee"]
 
 
+def test_judge_must_quote_a_claim_that_the_agent_made(corpus):
+    case, _ = _single(corpus)
+    case = case.model_copy(update={"category": "refusal", "expected_status": "refuse", "facts": []})
+    model = ScriptedModel(
+        {"status": "refuse", "text": "I cannot provide loan tax details.", "citations": []},
+        _verdict(behavior_matches=False, unsupported_claims=["I can provide loan tax details."]),
+        _verdict(),
+    )
+    result = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case])).results[0]
+    assert result.outcome == "pass"
+    assert not result.evaluation.unsupported_claims
+    assert "verbatim" in model.calls[-1][1]
+
+
 def test_nonmatching_fact_number_is_unscored(corpus):
     case, cite = _single(corpus)
     model = ScriptedModel({"status": "answer", "text": "14 days.", "citations": [cite]}, _verdict())
