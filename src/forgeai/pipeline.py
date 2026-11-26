@@ -9,7 +9,6 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
-from importlib.resources import files
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -33,6 +32,7 @@ from forgeai.model import (
     ModelClient,
     ModelError,
     OllamaModel,
+    prompt_hashes,
 )
 from forgeai.runtime import AgentRuntime
 
@@ -251,16 +251,6 @@ def _alternative(
     )
 
 
-def _prompt_hashes() -> dict[str, str]:
-    return {
-        prompt.name: hashlib.sha256(prompt.read_bytes()).hexdigest()
-        for prompt in sorted(
-            files("forgeai").joinpath("prompts").iterdir(), key=lambda item: item.name
-        )
-        if prompt.name.endswith(".md")
-    }
-
-
 def _model_metadata(model: ModelClient) -> dict[str, str]:
     return {
         "provider": getattr(model, "provider", "custom"),
@@ -357,7 +347,7 @@ def build_run(
         "started_at": datetime.now(UTC).isoformat(),
         "model": info,
         "options": asdict(options),
-        "prompt_sha256": _prompt_hashes(),
+        "prompt_sha256": prompt_hashes(),
         "evaluation_policy": "frozen",
         "inputs": [],
     }

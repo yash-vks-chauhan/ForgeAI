@@ -319,7 +319,15 @@ class AgentRuntime:
             scope = self.model.generate(
                 ScopeDecision,
                 system=f"{self.definition.system_prompt}\n\n{self._scope_prompt}",
-                user=json.dumps({"question": question}, ensure_ascii=False),
+                user=json.dumps(
+                    {
+                        "question": question,
+                        "proposed_clarification": clarification.response.text
+                        if clarification
+                        else None,
+                    },
+                    ensure_ascii=False,
+                ),
             )
             if not scope.in_scope:
                 trace.stop_reason = "out_of_scope"

@@ -1,9 +1,19 @@
+import hashlib
+
 import httpx
 import pytest
 
+from forgeai import model
 from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.contracts import ChatResponse, CoverageReview
 from forgeai.model import CloudflareModel
+
+
+def test_loaded_prompt_and_manifest_use_the_same_snapshot(monkeypatch):
+    loaded = model.read_prompt("judge")
+    monkeypatch.setattr(model, "files", lambda *args: pytest.fail("Prompt resource reloaded."))
+    assert model.read_prompt("judge") == loaded
+    assert model.prompt_hashes()["judge.md"] == hashlib.sha256(loaded.encode()).hexdigest()
 
 
 def test_hosted_model_decodes_chat_completions_wrapper(monkeypatch):

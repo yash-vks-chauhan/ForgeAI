@@ -234,7 +234,10 @@ def test_source_backed_clarification_cannot_bypass_scope(tmp_path):
     assert response.citations == []
     assert trace.stop_reason == "out_of_scope"
     assert "Refuse questions about room bookings" in model.calls[0][1]
-    assert model.calls[0][2] == {"question": "How many rooms can I book at once with my pass?"}
+    assert model.calls[0][2] == {
+        "question": "How many rooms can I book at once with my pass?",
+        "proposed_clarification": "Do you mean Silver pass or Gold pass?",
+    }
 
 
 def test_refusal_drops_unneeded_citations(records):

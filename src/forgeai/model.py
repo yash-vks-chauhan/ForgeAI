@@ -1,5 +1,6 @@
 """Structured model calls with the same validation for local and hosted inference."""
 
+import hashlib
 import json
 import os
 from copy import copy
@@ -15,6 +16,11 @@ from forgeai.budget import BudgetExceeded, RunBudget
 DEFAULT_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
 HOSTED_MODEL = "@cf/ibm-granite/granite-4.0-h-micro"
 Schema = TypeVar("Schema", bound=BaseModel)
+_PROMPTS = {
+    prompt.name: prompt.read_bytes()
+    for prompt in sorted(files("forgeai").joinpath("prompts").iterdir(), key=lambda item: item.name)
+    if prompt.name.endswith(".md")
+}
 
 
 class ModelError(RuntimeError):
@@ -26,7 +32,11 @@ class ModelClient(Protocol):
 
 
 def read_prompt(name: str) -> str:
-    return files("forgeai").joinpath("prompts", f"{name}.md").read_text(encoding="utf-8")
+    return _PROMPTS[f"{name}.md"].decode("utf-8")
+
+
+def prompt_hashes() -> dict[str, str]:
+    return {name: hashlib.sha256(content).hexdigest() for name, content in _PROMPTS.items()}
 
 
 @dataclass(frozen=True)
