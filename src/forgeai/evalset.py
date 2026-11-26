@@ -460,6 +460,16 @@ def _enough_atomic_sources(groups: dict[str, list[_Excerpt]], needed: int) -> bo
     return sum(len(options) for options in groups.values()) >= needed
 
 
+def _untried_atomic_passages(
+    groups: dict[str, list[_Excerpt]], attempted: set[tuple[str, str]]
+) -> dict[str, list[_Excerpt]]:
+    return {
+        source_id: remaining
+        for source_id, options in groups.items()
+        if (remaining := [item for item in options if (source_id, item.text) not in attempted])
+    }
+
+
 def _focused_passages(
     groups: dict[str, list[_Excerpt]], category: Category, batch: int, *, single_width: int = 3
 ) -> list[_Excerpt]:
@@ -954,19 +964,17 @@ def generate_suite(
             normal_batches = max(normal_batches, target - accepted + MAX_EXTRA_BATCHES)
         recovery_batches = max(MAX_RECOVERY_BATCHES, target) if use_atomic else MAX_RECOVERY_BATCHES
         max_batches = normal_batches + recovery_batches
+        attempted_clauses: set[tuple[str, str]] = set()
         for batch_index in range(max_batches):
             recovery = batch_index >= normal_batches
-            source_single = (
-                category == "single"
-                and bool(atomic_prose)
-                and (
-                    (use_atomic and not recovery) or (recovery and not use_atomic and accepted > 0)
-                )
-            )
+            clause_pool = atomic_prose if use_atomic and not recovery else {}
+            if category == "single" and recovery and (use_atomic or accepted > 0):
+                clause_pool = _untried_atomic_passages(atomic_prose, attempted_clauses)
+            source_single = bool(clause_pool)
             if category == "refusal":
                 excerpts = _evidence_window(corpus.documents, groups, batch_index)
             else:
-                pool = atomic_prose if source_single else passages
+                pool = clause_pool or passages
                 if recovery:
                     focused = _recovery_passages(
                         pool, category, batch_index - normal_batches, suite.cases
@@ -977,6 +985,7 @@ def generate_suite(
                     )
                 if source_single:
                     focused = focused[:1]
+                    attempted_clauses.update((item.document.id, item.text) for item in focused)
                 excerpts = {
                     index: _Excerpt(
                         excerpt.document, excerpt.chunk, excerpt.text[:MAX_EXCERPT_CHARS]

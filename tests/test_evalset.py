@@ -442,3 +442,36 @@ def test_rich_prose_supplies_one_exact_clause_per_single_question(tmp_path: Path
         "hours.md",
         "terms.md",
     }
+
+
+def test_atomic_recovery_drafts_from_an_untried_clause(tmp_path, monkeypatch):
+    for source, numbers in (("east.md", range(1, 5)), ("west.md", range(5, 9))):
+        (tmp_path / source).write_text("\n".join(_booth_fact(n) for n in numbers))
+    monkeypatch.setattr(evalset, "CASE_COUNTS", {"single": 2})
+    primary_clauses = []
+    recovery_clauses = []
+
+    class SourceFixture:
+        def generate(self, schema_type, *, system, user):
+            data = json.loads(user)
+            if schema_type is GoldReview:
+                return GoldReview(accepted=[1])
+            assert schema_type is SourceSingleBatch
+            [excerpt] = data["excerpts"]
+            quote = excerpt["text"]
+            if "recovery" in data:
+                assert quote not in primary_clauses
+                recovery_clauses.append(quote)
+            else:
+                primary_clauses.append(quote)
+                if len(primary_clauses) > 1:
+                    return SourceSingleBatch(cases=[])
+            number = quote.split()[1]
+            return SourceSingleBatch(
+                cases=[{"ref": excerpt["ref"], "question": f"When does booth {number} open?"}]
+            )
+
+    suite = generate_suite(_requirements(), load_corpus(tmp_path), SourceFixture())
+    assert suite.recovery_batches == 1
+    [recovered_quote] = recovery_clauses
+    assert suite.cases[-1].facts[0].evidence[0].quote == recovered_quote

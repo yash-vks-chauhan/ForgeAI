@@ -332,3 +332,52 @@ def test_address_proof_requires_a_qualifying_document() -> None:
 )
 def test_number_of_questions_require_a_count_of_the_same_object(question, quote, valid):
     assert verify_extractive_question(make_case(question, quote)) is valid
+
+
+@pytest.mark.parametrize(
+    ("question", "quote", "valid"),
+    [
+        (
+            "What is the borrowing limit for tool kits for an apprentice?",
+            "An apprentice may borrow up to four tool kits at once.",
+            True,
+        ),
+        (
+            "What are the borrowing limits for tool kits for an apprentice?",
+            "An apprentice permit is available to residents aged 7 through 15.",
+            False,
+        ),
+        (
+            "What is the borrowing limit for tool kits for an apprentice?",
+            "An apprentice may freely exchange damaged tool kits after showing ID.",
+            False,
+        ),
+        (
+            "What is the borrowing limit for tool kits?",
+            "Members may borrow tool kits for 14 calendar days.",
+            False,
+        ),
+        (
+            "What is the borrowing limit for tool kits?",
+            "Members may borrow $5 tool kits at the front counter.",
+            False,
+        ),
+        (
+            "What is the borrowing limit for tool kits in days?",
+            "Members may borrow tool kits for 14 calendar days.",
+            True,
+        ),
+        (
+            "What is the borrowing limit for tool kits in days?",
+            "Members may borrow four tool kits at once.",
+            False,
+        ),
+        (
+            "What are the reservation limits on rehearsal rooms?",
+            "Members may reserve up to three rehearsal rooms at once.",
+            True,
+        ),
+    ],
+)
+def test_object_limit_questions_require_the_requested_quantity_or_measure(question, quote, valid):
+    assert verify_extractive_question(make_case(question, quote)) is valid

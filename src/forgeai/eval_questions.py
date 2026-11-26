@@ -67,6 +67,14 @@ _NUMBER_OF_QUESTION = re.compile(
     r"^what (?:(?:is|are|was|were) (?:the )?)?"
     r"(?:(?:maximum|minimum|total|allowed|permitted) )?(?:number|count) of\b"
 )
+_OBJECT_LIMIT_QUESTION = re.compile(
+    r"^what (?:is|are|was|were) (?:the )?"
+    r"(?:borrowing|booking|purchase|reservation) limits? (?:for|on|of)\b"
+)
+_LIMIT_IN_TIME_UNITS = re.compile(
+    r"\bin (?:calendar |business |working )?(?:minutes?|hours?|days?|weeks?|months?|years?)\b"
+)
+_MARKED_CURRENCY = re.compile(r"[$£€₹¥]\s*(?=\d)")
 _COUNT_OBJECT_END = re.compile(
     r"\b(?:can|may|must|should|do|does|are|is|will|would|if|when|that|which|"
     r"allowed|permitted|available|for|per|before|after|at)\b|\s+(?:a|an|the|each|every)\b"
@@ -344,7 +352,7 @@ def _amount_in_clause(clause: str, terms: set[str]) -> bool:
 def _same_object_count(clause: str, objects: tuple[str, ...]) -> bool:
     time_units = {_stem(unit) for unit in _TIME_UNITS}
     for portion in _AMOUNT_BREAK.split(clause):
-        words = normalize_excerpt(portion).split()
+        words = normalize_excerpt(_MARKED_CURRENCY.sub(" currency ", portion)).split()
         stems = tuple(_stem(word) for word in words)
         for start in range(len(words) - len(objects) + 1):
             end = start + len(objects)
@@ -358,7 +366,11 @@ def _same_object_count(clause: str, objects: tuple[str, ...]) -> bool:
                 and words[preceding] in {"business", "calendar", "working"}
             ):
                 preceding -= 1
-            if preceding >= 0 and (words[preceding] == "no" or _integer_count(words[preceding])):
+            if (
+                preceding >= 0
+                and (preceding == 0 or words[preceding - 1] != "currency")
+                and (words[preceding] == "no" or _integer_count(words[preceding]))
+            ):
                 return True
 
             for position in range(end + 1, min(len(words), end + 8)):
@@ -447,22 +459,30 @@ def _properties_supported(
     if operation is None and not overlap.intersection(set().union(*source_terms)):
         return False
 
-    number_of = _NUMBER_OF_QUESTION.match(focus)
-    if number_of is not None:
-        target = _COUNT_OBJECT_END.split(focus[number_of.end() :].strip(), maxsplit=1)[0]
+    financial = _financial_measure(focus)
+    object_limit = _OBJECT_LIMIT_QUESTION.match(focus)
+    duration_limit = object_limit is not None and bool(_LIMIT_IN_TIME_UNITS.search(focus))
+    count_request = _NUMBER_OF_QUESTION.match(focus)
+    if count_request is None and not duration_limit and not financial:
+        count_request = object_limit
+    if count_request is not None:
+        target = _COUNT_OBJECT_END.split(focus[count_request.end() :].strip(), maxsplit=1)[0]
         objects = tuple(_words(target))
         if not objects or not any(_same_object_count(clause, objects) for clause in clauses):
             return False
 
     measure = _MEASURE_QUESTION.search(focus)
-    asks_duration = (measure is not None and measure[1] in {"long", "soon"}) or (
-        _MEASURE_HEAD.match(focus) is not None
-        and any(re.search(rf"\b{term}\b", focus) for term in _DURATION_WORDS)
+    asks_duration = (
+        duration_limit
+        or (measure is not None and measure[1] in {"long", "soon"})
+        or (
+            _MEASURE_HEAD.match(focus) is not None
+            and any(re.search(rf"\b{term}\b", focus) for term in _DURATION_WORDS)
+        )
     )
     if asks_duration and not _duration_supported(focus, clauses):
         return False
 
-    financial = _financial_measure(focus)
     if financial:
         if not all(
             any(_amount_in_clause(clause, names) for clause in clauses) for names in financial
