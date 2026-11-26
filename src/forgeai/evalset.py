@@ -735,14 +735,15 @@ def _prose_ambiguities(
     existing: list[EvalCase],
     limit: int,
 ) -> list[EvalCase]:
+    from forgeai.policy_actions import action_contrast_questions
     from forgeai.policy_contrasts import contrast_questions
 
     derived = []
     for left, right in source_pairs:
         paired, excerpts = _source_ambiguity_input([(left, right)], 0, 1)
-        for question, clarification in contrast_questions(
-            left.label, left.excerpt.text, right.label, right.excerpt.text
-        ):
+        arguments = (left.label, left.excerpt.text, right.label, right.excerpt.text)
+        questions = chain(contrast_questions(*arguments), action_contrast_questions(*arguments))
+        for question, clarification in questions:
             previous = [*existing, *derived]
             if _duplicate(question, previous) or _duplicate_ambiguity(question, previous):
                 continue
@@ -936,6 +937,15 @@ def generate_suite(
             if accepted == target:
                 continue
         source_pairs = _source_pairs(passages) if category == "ambiguous" else []
+        if source_pairs:
+            derived = _prose_ambiguities(source_pairs, suite.cases, target - accepted)
+            suite.cases.extend(derived)
+            suite.prose_derived_ambiguities = len(derived)
+            accepted += len(derived)
+            if derived:
+                notify(category, accepted, target)
+            if accepted == target:
+                continue
         pair_offset = 0
         batch_size = BATCH_SIZES[category]
         normal_batches = ceil(target / batch_size) + MAX_EXTRA_BATCHES
@@ -1148,13 +1158,6 @@ def generate_suite(
                 notify(category, accepted, target)
                 if accepted == target:
                     break
-        if category == "ambiguous" and accepted < target and source_pairs:
-            derived = _prose_ambiguities(source_pairs, suite.cases, target - accepted)
-            suite.cases.extend(derived)
-            suite.prose_derived_ambiguities = len(derived)
-            accepted += len(derived)
-            if derived:
-                notify(category, accepted, target)
         if accepted < target:
             suite.rejected_candidates = dict(rejected)
             raise EvalGenerationError(
