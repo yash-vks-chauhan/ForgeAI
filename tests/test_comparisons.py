@@ -4,6 +4,7 @@ import hashlib
 import json
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 from forgeai import comparisons
 from forgeai.contracts import AgentDefinition, RetrievalSettings
@@ -106,7 +107,7 @@ def test_supplied_synthetic_baseline_is_paired_by_frozen_case_id(tmp_path, monke
     supplied = tmp_path / "synthetic-baseline.md"
     supplied.write_text("# Synthetic test prompt, generated for verification.\n", encoding="utf-8")
     supplied_text = supplied.read_text(encoding="utf-8").strip()
-    model = object()
+    model = SimpleNamespace(model_id="local-test-model", provider="ollama")
 
     def evaluate(candidate, corpus, chosen_model, frozen_suite, *, on_case):
         assert chosen_model is model
@@ -130,6 +131,9 @@ def test_supplied_synthetic_baseline_is_paired_by_frozen_case_id(tmp_path, monke
     report = comparisons.compare_baseline(original, supplied, out, model=model)
     assert report["status"] == "completed"
     assert report["kind"] == "supplied_prompt_vs_factory"
+    assert report["provider"] == "ollama"
+    assert report["model_id"] == "local-test-model"
+    assert report["archived_factory_model_id"] == definition.model_id
     assert report["archived_factory_passed"] == 3
     assert report["factory_passed"] == 2
     assert report["factory_only"] == ["checkin"]

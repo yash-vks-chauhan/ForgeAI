@@ -168,6 +168,7 @@ def _compare(args: argparse.Namespace) -> int:
         args.prompt,
         args.out,
         options=_options(args),
+        model=OllamaModel(args.model) if args.model else None,
         progress=_progress,
     )
     print(f"Comparison: {args.out / 'comparison.json'}")
@@ -223,6 +224,9 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("--run", required=True, type=Path)
     compare.add_argument("--prompt", required=True, type=Path)
     compare.add_argument("--out", required=True, type=Path)
+    compare.add_argument(
+        "--model", help="Run both comparison agents using this local Ollama model."
+    )
     _budget_arguments(compare)
     compare.set_defaults(handler=_compare)
 

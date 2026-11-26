@@ -66,8 +66,9 @@ To resume after a scoring interruption, run `forgeai build` with the original br
 - **Regression.** Change a copy of a document folder and replay the original cases against a freshly generated agent. The report distinguishes changed or missing source quotes from regressions against still-current expectations.
 
 ```sh
-uv run --locked forgeai compare-baseline --run runs/library \
+uv run --locked forgeai compare-baseline --run artifacts/library-direct \
   --prompt /path/to/your-handwritten-prompt.md --out runs/library-comparison \
+  --model qwen3:4b-instruct-2507-q4_K_M \
   --budget-seconds 3600
 
 uv run --locked forgeai regression --run runs/library \

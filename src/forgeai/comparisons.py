@@ -85,9 +85,11 @@ def compare_baseline(
     report = {
         "kind": "supplied_prompt_vs_factory",
         "source_prompt_sha256": hashlib.sha256(text.encode()).hexdigest(),
-        "model_id": definition.model_id,
+        "provider": getattr(model, "provider", "custom"),
+        "model_id": getattr(model, "model_id", definition.model_id),
         "frozen_suite_sha256": hashlib.sha256((run / "evals.json").read_bytes()).hexdigest(),
         "archived_factory_passed": archived.passed,
+        "archived_factory_model_id": definition.model_id,
         "total": len(suite.cases),
     }
     try:

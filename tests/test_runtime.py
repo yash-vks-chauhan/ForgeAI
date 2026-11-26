@@ -296,6 +296,22 @@ def test_explicit_source_availability_uses_the_rule_and_checks_scope(tmp_path):
     assert response.text == "Loaner tablets are unavailable on Campus and Day passes."
     assert response.citations == [corpus.chunks[0].id]
     assert [call[0] for call in model.calls] == [ScopeDecision]
+
+
+def test_source_permission_includes_the_adjacent_prerequisite(tmp_path):
+    (tmp_path / "passes.md").write_text(
+        "A pass can be renewed for two days if the member is eligible. Renew before expiry."
+    )
+    corpus = load_corpus(tmp_path)
+    model = ScriptedModel({"in_scope": True})
+    response = AgentRuntime(_definition(), corpus, model).answer(
+        "Can a pass be renewed for two days if the member is eligible?"
+    )
+    assert response.status == "answer"
+    assert "if the member is eligible" in response.text
+    assert "Renew before expiry." in response.text
+    assert response.citations == [corpus.chunks[0].id]
+    assert [call[0] for call in model.calls] == [ScopeDecision]
     assert len(model.calls) == 1
 
 

@@ -14,6 +14,7 @@ from forgeai.catalogue_quote import try_catalogue_quote
 from forgeai.contracts import ChatResponse, Contract
 from forgeai.model import read_prompt
 from forgeai.policy_availability import try_policy_availability
+from forgeai.policy_permissions import try_policy_permission
 from forgeai.prose_clarification import try_prose_clarification
 from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
 from forgeai.tools import (
@@ -325,7 +326,12 @@ class AgentRuntime:
         clarification = try_catalogue_clarification(
             question, self.registry
         ) or try_prose_clarification(question, chunks)
-        policy_answer = None if clarification else try_policy_availability(question, chunks)
+        policy_answer = (
+            None
+            if clarification
+            else try_policy_availability(question, chunks)
+            or try_policy_permission(question, chunks)
+        )
         quote = (
             None if clarification or policy_answer else try_catalogue_quote(question, self.registry)
         )
