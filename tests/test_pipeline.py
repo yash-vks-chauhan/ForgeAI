@@ -100,6 +100,22 @@ def test_repair_tracks_frozen_suite_and_selects_improved_revision(
     assert pipeline.load_runtime(out / "agent.json", object()).definition == selected
 
 
+def test_tournament_keeps_grounded_instructions_and_drops_sample_answer(factory_inputs):
+    requirements = Requirements.model_construct(
+        scope="Permits", audience="Members", tone="Brief", topics=[]
+    )
+    scope = '{"supported_topics": ["Permit expiry"], "excluded_topics": ["Office hours"]}'
+    original = AgentDefinition(system_prompt=pipeline.with_intake_scope("Cite sources.", scope))
+
+    class DraftModel:
+        def generate(self, schema, *, system, user):
+            return schema(system_prompt="Check evidence first. Example: The office opens at three.")
+
+    candidate = pipeline._alternative(original, requirements, DraftModel())
+    assert candidate.system_prompt == pipeline.with_intake_scope("Check evidence first.", scope)
+    assert "opens at three" not in candidate.system_prompt
+
+
 def test_budget_interruption_keeps_the_last_completed_agent(factory_inputs, tmp_path, monkeypatch):
     docs, _ = factory_inputs
 

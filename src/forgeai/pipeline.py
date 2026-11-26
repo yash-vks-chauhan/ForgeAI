@@ -23,6 +23,7 @@ from forgeai.factory import (
     generate_definition,
     recheck_requirements,
     source_manifest,
+    with_intake_scope,
 )
 from forgeai.judge import CaseResult, Scorecard, evaluate_suite
 from forgeai.model import (
@@ -240,13 +241,14 @@ def _alternative(
         system=(
             "Propose a second system prompt for the same grounded agent. Retain scope, refusal, "
             "citation and clarification requirements. Use a short ordered decision checklist. "
-            "Change only system_prompt, with no new tools, facts, or scope."
+            "Write instructions only, with no examples, new tools, facts, or scope."
         ),
         user=json.dumps(context),
     )
     scope = definition.system_prompt.partition("Scope restrictions from intake:")[2]
-    prompt = f"{candidate.system_prompt}\n\nScope restrictions from intake:{scope}"
-    return definition.model_copy(update={"system_prompt": prompt})
+    return definition.model_copy(
+        update={"system_prompt": with_intake_scope(candidate.system_prompt, scope)}
+    )
 
 
 def _prompt_hashes() -> dict[str, str]:

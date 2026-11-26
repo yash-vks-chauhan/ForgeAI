@@ -418,3 +418,73 @@ def test_adjacent_actions_need_relevant_quotes(tmp_path: Path, find_return_polic
         assert results[1].status == "unsupported"
         assert not results[1].evidence
         assert len(quote_reviewed) == 1
+
+
+def test_source_clauses_recover_intake_synonyms_without_assuming_opening_hours() -> None:
+    corpus = load_corpus(Path(__file__).parent / "fixtures" / "rehearsal" / "docs")
+    source_fragments = {
+        "Submitting a recording": "A prerecorded episode must be submitted as a WAV file.",
+        "Reporting faults": "tell the duty coordinator",
+        "What is the procedure for handling a listener message with private contact details?": (
+            "must stay in the volunteer inbox"
+        ),
+        "Studio opening hours": "Live presenters must check in at the studio 15 minutes",
+    }
+    reviewed = []
+
+    class HeldOutCoverage:
+        def generate(self, schema_type, *, system, user):
+            data = json.loads(user)
+            if schema_type is CoverageQuoteReview:
+                reviewed.append(data["topic"])
+                assert data["actions"] == ["opening"]
+                return CoverageQuoteReview(relevant=False)
+
+            def decision_for(topic):
+                quote = source_fragments[topic]
+                source = next(item for item in data["excerpts"] if quote in item["text"])
+                return {
+                    "supported": True,
+                    "reason": "The excerpts contain a policy.",
+                    "evidence": [{"chunk_id": source["chunk_id"], "quote": quote}],
+                }
+
+            return coverage_reply(schema_type, data, decision_for)
+
+    results = _assess_topics(list(source_fragments), corpus, HeldOutCoverage())
+
+    assert [result.status for result in results] == ["supported"] * 3 + ["unsupported"]
+    assert reviewed == ["Studio opening hours"]
+    assert [result.evidence[0].quote for result in results[:3]] == [
+        "A prerecorded episode must be submitted as a WAV file.",
+        "In case of a technical fault, tell the duty coordinator and write down the affected input.",
+        "A message containing a listener's private contact details must stay in the volunteer inbox.",
+    ]
+
+
+def test_reporting_requires_the_condition_in_the_same_source_clause(tmp_path: Path) -> None:
+    (tmp_path / "guide.md").write_text(
+        "Tell the supervisor when a guest arrives. A faulty console must stay unplugged.",
+        encoding="utf-8",
+    )
+
+    class MismatchedReport:
+        def generate(self, schema_type, *, system, user):
+            data = json.loads(user)
+            if schema_type is CoverageQuoteReview:
+                assert data["actions"] == ["reporting"]
+                return CoverageQuoteReview(relevant=False)
+            return FocusedCoverageDecision(
+                supported=True,
+                reason="A reporting instruction is present.",
+                evidence=[
+                    {"chunk_id": data["excerpts"][0]["chunk_id"], "quote": "Tell the supervisor"}
+                ],
+            )
+
+    [result] = _assess_topics(
+        ["Reporting faulty consoles"], load_corpus(tmp_path), MismatchedReport()
+    )
+
+    assert result.status == "unsupported"
+    assert not result.evidence

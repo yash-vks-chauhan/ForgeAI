@@ -33,6 +33,11 @@ COVERAGE_BATCH_SIZE = 4
 FOCUSED_WINDOW_CHARS = 480
 FOCUSED_WINDOWS = 6
 _CLAUSE_BREAK = re.compile(r"(?<=[.!?])\s+|\n[ \t]*\n+")
+_DRAFT_EXAMPLE = re.compile(
+    r"(?:^|(?<=[.!?])\s+)[ \t]*(?:#{1,6}\s+|[-*]\s+)?(?:\*\*)?"
+    r"(?:examples?|sample (?:answers?|responses?)|for example)(?:\*\*)?\s*[:,.：]",
+    re.IGNORECASE | re.MULTILINE,
+)
 LIVE_TOOL_INTENT = {
     "current_date": re.compile(
         r"\b(?:today|current date|what day is it|what date is it|the date now)\b", re.I
@@ -42,6 +47,19 @@ LIVE_TOOL_INTENT = {
     ),
 }
 PROCEDURE_WORDS = {"procedure", "procedures", "process", "instruction", "instructions", "steps"}
+ARTICLES = {"a", "an", "the"}
+REPORT_VERBS = {"alert", "inform", "notify", "report", "tell"}
+_REPORT_STEP = re.compile(
+    r"(?:^|[,;]\s+|\b(?:shall|must|should|required to)\s+)"
+    r"(?:alert|inform|notify|tell)\s+(?:the|an?|your)\s+\w+",
+    re.IGNORECASE,
+)
+_HANDLING_STEP = re.compile(r"\b(?:shall|must|may) (?:not )?[a-z]+\b", re.IGNORECASE)
+_MISSING_RULE = re.compile(
+    r"\b(?:not (?:covered|documented|specified|stated|required)|"
+    r"no (?:procedure|instructions?|rules?)|(?:does|do) not (?:describe|specify|state))\b",
+    re.IGNORECASE,
+)
 
 
 class CoverageQuoteReview(Contract):
@@ -73,20 +91,67 @@ def _word_forms(word: str) -> set[str]:
     return forms
 
 
+def _words(text: str) -> list[str]:
+    return re.findall(r"[^\W\d_]+", text.casefold())
+
+
+def _word_evidence(text: str) -> set[str]:
+    return {form for word in _words(text) for form in _word_forms(word)}
+
+
+def _covers_equivalent_action(action: str, terms: list[str], quote: str) -> bool:
+    if not terms:
+        return False
+    if "report" in _word_forms(action):
+        has_step = _REPORT_STEP.search(quote)
+    elif action == "handling":
+        has_step = _HANDLING_STEP.search(quote)
+    else:
+        return False
+    if not has_step or _MISSING_RULE.search(quote):
+        return False
+    forms = _word_evidence(quote)
+    return all(_word_forms(term) & forms for term in terms)
+
+
 def _missing_actions(topic: str, quotes: list[VerifiedExcerpt]) -> list[str]:
-    words = re.findall(r"[^\W\d_]+", topic.casefold())
-    actions = [word for word in words if len(word) > 5 and word.endswith("ing")]
+    words = _words(topic)
+    actions = [
+        word
+        for index, word in enumerate(words)
+        if len(word) > 5
+        and word.endswith("ing")
+        and (index == 0 or words[index - 1] not in ARTICLES)
+    ]
     if len(words) > 1 and words[-1] in PROCEDURE_WORDS:
         actions.append(words[-2])
-    if "how to" in topic.casefold() and len(words) > 2 and words[:2] == ["how", "to"]:
+    if len(words) > 2 and words[:2] == ["how", "to"]:
         actions.append(words[2])
-    cited_words = {
-        form
-        for quote in quotes
-        for word in re.findall(r"[^\W\d_]+", quote.quote.casefold())
-        for form in _word_forms(word)
-    }
-    return [action for action in dict.fromkeys(actions) if not _word_forms(action) & cited_words]
+    cited_words = set().union(*(_word_evidence(quote.quote) for quote in quotes))
+    return [
+        action
+        for action in dict.fromkeys(actions)
+        if not _word_forms(action) & cited_words
+        and not any(
+            _covers_equivalent_action(
+                action,
+                [word for word in words[words.index(action) + 1 :] if word not in QUERY_STOP_WORDS],
+                quote.quote,
+            )
+            for quote in quotes
+        )
+    ]
+
+
+def _enclosing_quote(quote: VerifiedExcerpt, excerpt: str) -> VerifiedExcerpt:
+    clauses = [
+        clause.strip()
+        for clause in _CLAUSE_BREAK.split(excerpt)
+        if find_exact_excerpt(clause, quote.quote) is not None
+    ]
+    if len(clauses) == 1 and len(clauses[0].split()) <= 65:
+        return quote.model_copy(update={"quote": clauses[0]})
+    return quote
 
 
 def _review_quote_actions(
@@ -136,8 +201,11 @@ def _survey(corpus: Corpus, query: str) -> list[Chunk]:
 
 
 def _focused_evidence(corpus: Corpus, topic: str) -> list[dict[str, str]]:
-    words = re.findall(r"[^\W\d_]+", topic.casefold())
+    words = _words(topic)
     terms = [_word_forms(word) for word in dict.fromkeys(words) if word not in QUERY_STOP_WORDS]
+    for term in terms:
+        if "report" in term:
+            term.update(REPORT_VERBS)
     query = " ".join([topic, *sorted(set().union(*terms))])
     ranked = corpus.search(query, top_k=FOCUSED_WINDOWS)
     positions = {chunk.id: index for index, chunk in enumerate(corpus.chunks)}
@@ -163,11 +231,7 @@ def _focused_evidence(corpus: Corpus, topic: str) -> list[dict[str, str]]:
             excerpt = clause.strip()
             if not excerpt or len(excerpt) > FOCUSED_WINDOW_CHARS:
                 continue
-            forms = {
-                form
-                for word in re.findall(r"[^\W\d_]+", excerpt.casefold())
-                for form in _word_forms(word)
-            }
+            forms = _word_evidence(excerpt)
             hits = tuple(bool(term & forms) for term in terms)
             complete = excerpt[0].isupper() and excerpt[-1] in ".!?"
             evidence = {"chunk_id": chunk.id, "locator": chunk.locator, "text": excerpt}
@@ -293,6 +357,15 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
                     )
                 )
             missing = _missing_actions(topic, verified)
+            if missing:
+                enclosing = [
+                    _enclosing_quote(quote, texts[anchor.chunk_id])
+                    for quote, anchor in zip(verified, decision.evidence, strict=True)
+                ]
+                remaining = _missing_actions(topic, enclosing)
+                if len(remaining) < len(missing):
+                    verified = enclosing
+                    missing = remaining
             if missing and (is_batch or not _review_quote_actions(topic, missing, verified, model)):
                 supported = False
                 reason = (
@@ -444,12 +517,19 @@ def generate_definition(
         }
     )
     return AgentDefinition(
-        system_prompt=f"{draft.system_prompt}\n\nScope restrictions from intake:\n{scope_rules}",
+        system_prompt=with_intake_scope(draft.system_prompt, scope_rules),
         retrieval=draft.retrieval,
         tool_ids=[tool.tool_id for tool in requirements.tools],
         sources=requirements.sources,
         model_id=model_id,
     )
+
+
+def with_intake_scope(draft: str, scope_rules: str) -> str:
+    guidance = _DRAFT_EXAMPLE.split(draft, maxsplit=1)[0].strip()
+    if not guidance:
+        guidance = "Answer in-scope questions using cited source evidence."
+    return f"{guidance}\n\nScope restrictions from intake:\n{scope_rules.strip()}"
 
 
 def recheck_requirements(
