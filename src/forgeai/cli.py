@@ -68,6 +68,7 @@ def _build(args: argparse.Namespace) -> int:
         progress=_progress,
         ask=None if args.unattended else input,
         checkpoint=_review if args.review_requirements else None,
+        reuse_evals=args.reuse_evals,
     )
     print(f"Report: {result.path / 'report.md'}")
     if (result.path / "agent.json").exists():
@@ -205,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     intake.add_argument("--unattended", action="store_true")
     intake.add_argument("--review-requirements", action="store_true")
     build.add_argument("--tournament", action="store_true")
+    build.add_argument("--reuse-evals", type=Path, help="Reuse a verified suite from a prior run.")
     _budget_arguments(build)
     build.set_defaults(handler=_build)
 

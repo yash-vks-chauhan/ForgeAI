@@ -14,9 +14,9 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from forgeai.budget import BudgetExceeded, RunBudget
-from forgeai.contracts import AgentDefinition, Requirements
+from forgeai.contracts import AgentDefinition, Requirements, Source
 from forgeai.documents import Corpus, load_corpus
-from forgeai.evalset import EvalGenerationError, EvalSuite, generate_suite
+from forgeai.evalset import CASE_COUNTS, EvalGenerationError, EvalSuite, generate_suite
 from forgeai.factory import (
     collect_requirements,
     generate_definition,
@@ -95,6 +95,36 @@ def write_json(path: Path, value: BaseModel | dict | list) -> None:
             pending.unlink(missing_ok=True)
             raise
     pending.replace(path)
+
+
+def _reusable_suite(path: Path, brief: str, sources: list[Source]) -> tuple[EvalSuite, bytes, dict]:
+    manifest_bytes = (path / "manifest.json").read_bytes()
+    manifest = json.loads(manifest_bytes)
+    content = (path / "evals.json").read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
+    if not isinstance(manifest, dict) or manifest.get("evaluation_sha256") != digest:
+        raise ValueError("The supplied evaluation file does not match its saved run manifest.")
+    if (path / "brief.md").read_text(encoding="utf-8").strip() != brief:
+        raise ValueError("The supplied evaluation suite was generated for a different brief.")
+    suite = EvalSuite.model_validate_json(content)
+    if suite.sources != sources or manifest.get("inputs") != [
+        source.model_dump(mode="json") for source in sources
+    ]:
+        raise ValueError("The supplied evaluation suite was generated for different source files.")
+    if Counter(case.category for case in suite.cases) != CASE_COUNTS or len(
+        {case.id for case in suite.cases}
+    ) != len(suite.cases):
+        raise ValueError("Reusing a suite requires the complete set of unique generated cases.")
+    origin = manifest.get("evaluation_source")
+    if isinstance(origin, dict) and origin.get("evaluation_sha256") == digest:
+        return suite, content, origin
+    origin = {
+        "evaluation_sha256": digest,
+        "generation_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "generation_model": manifest.get("model"),
+        "generation_started_at": manifest.get("started_at"),
+    }
+    return suite, content, origin
 
 
 def model_for_definition(definition: AgentDefinition) -> ModelClient:
@@ -298,6 +328,12 @@ def _render_report(report: dict) -> str:
                 f"- {trial['revision']}{selected}: {trial['passed']}/{trial['total']} passing, "
                 f"{trial['unscored']} unscored."
             )
+    if recovered := report.get("evaluation_source"):
+        lines += [
+            "",
+            "This run reused a generated suite after verifying its brief and source files.",
+            f"Evaluation SHA-256 `{recovered['evaluation_sha256']}`.",
+        ]
     if report.get("error"):
         lines += ["", report["error"]]
     lines += ["", "## Unsupported requirements", ""]
@@ -329,10 +365,13 @@ def build_run(
     ask: Callable[[str], str] | None = None,
     checkpoint: Callable[[Requirements], Requirements | None] | None = None,
     frozen_suite: EvalSuite | None = None,
+    reuse_evals: Path | None = None,
 ) -> RunResult:
     brief = brief.strip()
     if not brief:
         raise ValueError("The brief is empty.")
+    if frozen_suite is not None and reuse_evals is not None:
+        raise ValueError("Use a regression suite or a previous generated suite for recovery.")
     docs, out = docs.resolve(strict=True), out.absolute()
     if out.resolve().is_relative_to(docs):
         raise ValueError("Use an output directory outside the input document folder.")
@@ -385,6 +424,9 @@ def build_run(
         notify("Inspecting documents and collecting requirements")
         budget.check()
         corpus = load_corpus(docs)
+        recovered = (
+            _reusable_suite(reuse_evals, brief, source_manifest(corpus)) if reuse_evals else None
+        )
         requirements = collect_requirements(brief, corpus, model, ask=ask)
         write_json(out / "requirements.json", requirements)
         manifest["inputs"] = [item.model_dump(mode="json") for item in requirements.sources]
@@ -415,9 +457,16 @@ def build_run(
             revision = "baseline"
             _snapshot(docs, out, corpus)
             write_json(out / "agent.json", selected)
-            notify("Generating and verifying the frozen evaluation suite")
-            suite = frozen_suite or generate_suite(requirements, corpus, model, progress=notify)
-            write_json(out / "evals.json", suite)
+            if recovered is None:
+                notify("Generating and verifying the frozen evaluation suite")
+                suite = frozen_suite or generate_suite(requirements, corpus, model, progress=notify)
+                write_json(out / "evals.json", suite)
+            else:
+                notify("Reusing a generated evaluation suite verified against the original sources")
+                suite, content, origin = recovered
+                (out / "evals.json").write_bytes(content)
+                manifest["evaluation_policy"] = "reused_frozen"
+                manifest["evaluation_source"] = origin
             manifest["evaluation_sha256"] = hashlib.sha256(
                 (out / "evals.json").read_bytes()
             ).hexdigest()
@@ -539,6 +588,8 @@ def build_run(
         else [],
         "usage": _usage_summary(budget, info["provider"]),
     }
+    if "evaluation_source" in manifest:
+        report["evaluation_source"] = manifest["evaluation_source"]
     write_json(out / "report.json", report)
     out.joinpath("report.md").write_text(_render_report(report), encoding="utf-8")
     write_json(out / "run_status.json", {"status": status, "stop_reason": stop_reason, **info})

@@ -44,6 +44,8 @@ The [submission evidence](artifacts/README.md) links the audited library and ren
 
 The default suite generates 10 single-document cases, four refusals, three clarifications, and three cross-document cases. Refusal tests can be derived directly from declared exclusions and verified scope gaps. Answer keys and ambiguity cases retain exact source excerpts. If the corpus cannot support the required diversity, the build reports an incomplete evaluation and retains any validated partial cases. A completed scorecard can still miss the quality target. The target is at least 85% passing, all refusals passing, and zero unsupported claims or unscored cases.
 
+To resume after a scoring interruption, run `forgeai build` with the original brief and documents, a new output folder, and `--reuse-evals` pointing to the previous run folder. ForgeAI verifies the saved suite hash, brief, and source files, then scores the new agent and its targeted repairs on the exact saved evaluation.
+
 ## Additional modes
 
 - **Prompt tournament.** Add `--tournament` to a build to compare two generated system prompts on the same cases. The first prompt wins ties.

@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import httpx
@@ -98,6 +99,54 @@ def test_repair_tracks_frozen_suite_and_selects_improved_revision(
     assert (repair["score_before"], repair["score_after"], repair["accepted"]) == (0, 1, True)
     assert (out / "traces/repair-1/known-case.json").exists()
     assert pipeline.load_runtime(out / "agent.json", object()).definition == selected
+
+
+def test_recovery_keeps_exact_frozen_suite_and_runs_repairs(factory_inputs, tmp_path, monkeypatch):
+    docs, suite = factory_inputs
+    source_run = tmp_path / "previous-run"
+    source_run.mkdir()
+    brief = "Explain tickets."
+    (source_run / "brief.md").write_text(brief, encoding="utf-8")
+    sources = pipeline.source_manifest(pipeline.load_corpus(docs))
+    suite = suite.model_copy(update={"sources": sources})
+    data = suite.model_dump_json().encode()
+    (source_run / "evals.json").write_bytes(data)
+    digest = hashlib.sha256(data).hexdigest()
+    pipeline.write_json(
+        source_run / "manifest.json",
+        {
+            "evaluation_sha256": digest,
+            "inputs": [source.model_dump(mode="json") for source in sources],
+        },
+    )
+    monkeypatch.setattr(pipeline, "CASE_COUNTS", {"refusal": 1})
+    monkeypatch.setattr(
+        pipeline, "generate_suite", lambda *args, **kwargs: pytest.fail("Generated twice.")
+    )
+
+    def evaluate(definition, corpus, model, loaded_suite, *, on_case):
+        assert loaded_suite == suite
+        case = _case(suite, passed="Evaluation repair" in definition.system_prompt)
+        on_case(case)
+        return summarize_results([case])
+
+    monkeypatch.setattr(pipeline, "evaluate_suite", evaluate)
+    out = tmp_path / "resumed"
+    result = pipeline.build_run(brief, docs, out, object(), reuse_evals=source_run)
+    assert result.status == "completed"
+    assert result.report["selected_revision"] == "repair-1"
+    assert result.report["evaluation_source"]["evaluation_sha256"] == digest
+    assert (out / "evals.json").read_bytes() == data
+
+    wrong_brief = pipeline.build_run(
+        "New scope.", docs, tmp_path / "mismatch", object(), reuse_evals=source_run
+    )
+    assert "different brief" in wrong_brief.report["error"]
+    (source_run / "evals.json").write_bytes(data + b"\n")
+    tampered = pipeline.build_run(
+        brief, docs, tmp_path / "tampered", object(), reuse_evals=source_run
+    )
+    assert "does not match" in tampered.report["error"]
 
 
 def test_tournament_keeps_grounded_instructions_and_drops_sample_answer(factory_inputs):
