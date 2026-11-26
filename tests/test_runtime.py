@@ -6,7 +6,7 @@ import pytest
 
 from forgeai.contracts import ChatResponse
 from forgeai.documents import load_corpus
-from forgeai.runtime import AgentRuntime, ScopeDecision, ToolPlan
+from forgeai.runtime import AgentRuntime, ScopeDecision, ToolPlan, _conversational_questions
 from forgeai.tools import ToolError
 
 
@@ -83,6 +83,53 @@ def test_numbered_questions_report_unsupported_part(records):
         "1. Fourteen days.\n\n2. I could not find supporting evidence in the supplied sources."
     )
     assert response.citations == [cite]
+
+
+def test_conversational_questions_preserve_context_and_cite_each_supported_part(tmp_path):
+    (tmp_path / "media.txt").write_text("Audio submissions use FLAC.")
+    (tmp_path / "intake.txt").write_text("Send the checklist by noon.")
+    corpus = load_corpus(tmp_path)
+    chunks = {chunk.document_id: chunk.id for chunk in corpus.chunks}
+    citations = {source.path: chunks[source.id] for source in corpus.documents}
+    model = ScriptedModel(
+        {"status": "answer", "text": "Use FLAC.", "citations": [citations["media.txt"]]},
+        {"status": "answer", "text": "By noon.", "citations": [citations["intake.txt"]]},
+        {"status": "refuse", "text": "No intake fee is documented.", "citations": []},
+    )
+    context = "I am preparing an audio submission."
+    response, trace = AgentRuntime(_definition(), corpus, model).answer_with_trace(
+        f"{context} What audio format should I use, when should I send the checklist, "
+        "and how much do I pay for intake?"
+    )
+
+    assert response.status == "answer"
+    assert response.text == (
+        "1. Use FLAC.\n\n2. By noon.\n\n"
+        "3. This request falls outside what I can answer from the supplied sources and scope."
+    )
+    assert response.citations == [citations["media.txt"], citations["intake.txt"]]
+    assert {chunk.chunk_id for chunk in trace.evidence} == set(response.citations)
+    assert [call[2]["question"] for call in model.calls] == [
+        f"{context} What audio format should I use?",
+        f"{context} When should I send the checklist?",
+        f"{context} How much do I pay for intake?",
+    ]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What format and deadline apply?",
+        "What should I bring, a notebook or a tablet?",
+        "What should I write, or where should I go?",
+        "Can you tell me what to send, and when should I send the packet?",
+        "What card can a resident get, and what is its loan limit?",
+        "What should I bring, and where should I go if the office is shut?",
+        'What is the rule in "What should I write, and where should I go?"?',
+    ],
+)
+def test_conversational_questions_leave_joined_or_dependent_requests_intact(question):
+    assert _conversational_questions(question) == []
 
 
 def test_numbered_questions_can_combine_more_than_sixteen_citations(tmp_path):

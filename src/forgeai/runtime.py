@@ -37,6 +37,21 @@ QUESTION_LIST_HEADER = re.compile(
     re.IGNORECASE,
 )
 NUMBERED_QUESTION = re.compile(r"(\d+)[.)]\s+(.+[?？])")
+QUESTION_WORD = r"(?:what|which|how|when|where|why)"
+SHARED_CONTEXT = re.compile(
+    r"(?P<context>(?:i am|i'm|i have|we are|we're|we have) [^.!?]+\.) +", re.I
+)
+QUESTION_CLAUSE = re.compile(
+    r"(?:(?:what|which|how)(?: [\w'-]+){0,7}|when|where|why) "
+    r"(?:am|are|can|could|did|do|does|has|have|is|may|might|must|should|was|were|will|would) "
+    r"[^,;]+",
+    re.I,
+)
+QUESTION_SEPARATOR = re.compile(rf", +(?:and +)?(?={QUESTION_WORD}\b)", re.I)
+DEPENDENT_CLAUSE = re.compile(
+    r"\b(?:it|its|they|them|their|that|these|those|there|former|latter|same|then|otherwise)\b", re.I
+)
+QUESTION_CONDITION = re.compile(r"\b(?:if|unless|assuming)\b", re.I)
 ANSWER_NUMBER = re.compile(
     r"(?<![\w.-])[+\-−]?(?:(?:\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+|\d+)"
     r"(?:\.\d+)?|\.\d+)(?!\w|[.,]\d)"
@@ -113,6 +128,23 @@ def _numbered_questions(question: str) -> list[str]:
             return []
         parts.append(match[2])
     return parts
+
+
+def _conversational_questions(question: str) -> list[str]:
+    """Separate explicit questions while preserving a shared statement of user context."""
+    if not question.endswith(("?", "？")) or "\n" in question:
+        return []
+    preface = SHARED_CONTEXT.match(question)
+    body = question[preface.end() : -1] if preface else question[:-1]
+    if any(character in body for character in '.?!！？"“”()') or QUESTION_CONDITION.search(body):
+        return []
+    parts = QUESTION_SEPARATOR.split(body, maxsplit=4)
+    if not 2 <= len(parts) <= 4 or not all(QUESTION_CLAUSE.fullmatch(part) for part in parts):
+        return []
+    if any(DEPENDENT_CLAUSE.search(part) for part in parts[1:]):
+        return []
+    context = f"{preface['context']} " if preface else ""
+    return [f"{context}{part[0].upper()}{part[1:]}?" for part in parts]
 
 
 def _answer_numbers(text: str) -> set[Decimal]:
@@ -275,7 +307,7 @@ class AgentRuntime:
         question = question.strip()
         if not question:
             raise ValueError("A question is required.")
-        parts = _numbered_questions(question)
+        parts = _numbered_questions(question) or _conversational_questions(question)
         if parts:
             return self._answer_parts(parts, trace), trace
         return self._answer_single(question, trace), trace
