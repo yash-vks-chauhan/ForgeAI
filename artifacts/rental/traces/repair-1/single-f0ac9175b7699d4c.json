@@ -1,0 +1,116 @@
+{
+  "case_id": "single-f0ac9175b7699d4c",
+  "question": "What is the daily rate in INR for Cordless Driver?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "unscored",
+  "failure": null,
+  "reason": "Judge call failed: Model returned invalid JudgeVerdict after two attempts.",
+  "response": {
+    "status": "answer",
+    "text": "The daily rental rate for the Cordless Driver (SKU: DR-18) is 500 INR per day, according to the rate card.",
+    "citations": [
+      "d-c5bde9f08c01de47:r6",
+      "tool:calculator"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-c5bde9f08c01de47:r6",
+      "d-c5bde9f08c01de47:r5",
+      "d-c5bde9f08c01de47:r8",
+      "d-c5bde9f08c01de47:r2"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r6",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 6",
+        "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r5",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 5",
+        "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r8",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 8",
+        "text": "sku: CL-05\nitem: Step Platform\ndaily_rate_inr: 350\nrefundable_deposit_inr: 850"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r2",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 2",
+        "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-c5bde9f08c01de47",
+          "column": "sku",
+          "value": "DR-18",
+          "match_count": 1,
+          "matches": [
+            {
+              "sku": "DR-18",
+              "item": "Cordless Driver",
+              "daily_rate_inr": "500",
+              "refundable_deposit_inr": "1400"
+            }
+          ]
+        },
+        "citations": [
+          "d-c5bde9f08c01de47:r6"
+        ]
+      },
+      {
+        "tool_id": "calculator",
+        "data": {
+          "expression": "500",
+          "value": "500"
+        },
+        "citations": [
+          "tool:calculator"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-c5bde9f08c01de47"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-c5bde9f08c01de47:r6"
+        ],
+        "cited_evidence_ids": [
+          "d-c5bde9f08c01de47:r6"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": null
+      }
+    ],
+    "behavior_matches": null,
+    "unsupported_claims": [],
+    "judge_reason": null
+  }
+}

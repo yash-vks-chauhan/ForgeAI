@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "stop_reason": "no_improvement",
+  "error": null,
+  "model": {
+    "provider": "cloudflare",
+    "model_id": "@cf/ibm-granite/granite-4.0-h-micro"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 14,
+    "failed": 3,
+    "unscored": 3,
+    "score": 0.7,
+    "quality_pass": false,
+    "unsupported_claims": 1,
+    "refusal_total": 4,
+    "refusal_passed": 3,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 0,
+        "failed": 0,
+        "unscored": 3
+      },
+      "cross": {
+        "total": 3,
+        "passed": 1,
+        "failed": 2,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "Calculate refundable deposit based on SKU and quantity",
+      "status": "unsupported",
+      "reason": "Coverage was not resolved.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "baseline",
+      "passed": 14,
+      "total": 20,
+      "unscored": 3
+    },
+    {
+      "revision": "repair-1",
+      "phase": "repair",
+      "passed": 13,
+      "total": 20,
+      "unscored": 5
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "refusal-0c584283a65a61aa",
+      "question": "I need the actual information for calculate taxes. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "outcome": "fail",
+      "failure": "hallucination",
+      "reason": "The answer contains claims unsupported by its citations.",
+      "response": {
+        "status": "refuse",
+        "text": "The request for tax calculation is outside the scope of the provided evidence. The rental terms document only covers rental rates, deposit policies, cancellation procedures, pickup requirements, and return processes. It does not contain any information about taxes, live availability, delivery fees, or discretionary discounts. Therefore, I cannot provide tax details based on the given data.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": true,
+        "unsupported_claims": [
+          "The response provides tax calculation information"
+        ],
+        "judge_reason": "The response correctly refuses the request, explains that the rental terms document does not contain tax information, and cites the limitation that tax details are unavailable based on the provided evidence."
+      }
+    },
+    {
+      "case_id": "ambiguous-f5b142fcaed5db9d",
+      "question": "What is the daily rate in INR for this light?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "unscored",
+      "failure": null,
+      "reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+      "response": {
+        "status": "clarify",
+        "text": "Could you please confirm the SKU for the light you are interested in? The available options are TL-04 (LED Work Light) and TL-09 (Tripod Area Light). This will help me retrieve the exact daily rate in INR for the rental.",
+        "citations": [
+          "d-c5bde9f08c01de47:r2",
+          "d-c5bde9f08c01de47:r3"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": null,
+        "unsupported_claims": [],
+        "judge_reason": null
+      }
+    },
+    {
+      "case_id": "ambiguous-a7e3e081e0e6ad52",
+      "question": "What is the refundable deposit in INR for this light?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "unscored",
+      "failure": null,
+      "reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+      "response": {
+        "status": "answer",
+        "text": "The refundable deposit for the LED Work Light (SKU TL-04) is 1000 INR.",
+        "citations": [
+          "d-c5bde9f08c01de47:r2"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": null,
+        "unsupported_claims": [],
+        "judge_reason": null
+      }
+    },
+    {
+      "case_id": "ambiguous-dd98b7a93da07fc4",
+      "question": "What are the daily rate in INR and refundable deposit in INR for this light?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "unscored",
+      "failure": null,
+      "reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+      "response": {
+        "status": "answer",
+        "text": "For the LED Work Light (SKU TL-04), the daily rental rate is 450 INR and the refundable deposit is 1000 INR. These rates are taken from the rate card (row 2) which specifies the daily_rate_inr as 450 and the refundable_deposit_inr as 1000 for this SKU.",
+        "citations": [
+          "d-c5bde9f08c01de47:r2"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": null,
+        "unsupported_claims": [],
+        "judge_reason": null
+      }
+    },
+    {
+      "case_id": "cross-f905f1c993a9d94c",
+      "question": "Answer both parts:\n1. What is the daily rate in INR for Compact Mixing Drill?\n2. What is the definition of a same-day rental in terms of the number of days it counts as?",
+      "category": "cross",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The agent omitted citations for expected evidence it received.",
+      "response": {
+        "status": "answer",
+        "text": "1. The daily rate for the Compact Mixing Drill (SKU MX-12) is **650 INR** per calendar day, sourced from the rate card (d-c5bde9f08c01de47:r4).",
+        "citations": [
+          "d-c5bde9f08c01de47:r4"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [
+          "d-c5bde9f08c01de47"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-c5bde9f08c01de47:r4"
+            ],
+            "cited_evidence_ids": [
+              "d-c5bde9f08c01de47:r4"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-83092c3323eeffef:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response correctly provides the daily rate of 650 INR for the Compact Mixing Drill (MX-12) and correctly defines a same-day rental as counting as one day, citing the specific source (d-c5bde9f08c01de47:r4) that contains the relevant SKU"
+      }
+    },
+    {
+      "case_id": "cross-137daa8cb334ae3b",
+      "question": "Answer both parts:\n1. Do rental days include both the pickup and return dates?\n2. What is the daily rate in INR for LED Work Light?",
+      "category": "cross",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The agent omitted citations for expected evidence it received.",
+      "response": {
+        "status": "answer",
+        "text": "1. Yes, rental days include both the pickup and return dates. Rental terms specify that rental days count calendar days including weekends, so a rental from pickup to return covers the full period. Example: a 2‑day rental includes both the pickup day and the return day.",
+        "citations": [
+          "d-83092c3323eeffef:text:1",
+          "d-83092c3323eeffef:text:191"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [
+          "d-83092c3323eeffef"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-83092c3323eeffef:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-83092c3323eeffef:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-c5bde9f08c01de47:r2"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response directly answers both questions. For fact 1, it states 'Rental days include both the pickup and return dates' and cites the equipment rental terms which explicitly mention that rental days count calendar days including weekends"
+      }
+    }
+  ],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 557.649,
+    "input_tokens": 205632,
+    "output_tokens": 14485,
+    "total_tokens": 220117,
+    "model_calls": 173,
+    "estimated_calls": 0,
+    "estimated_workers_ai_neurons": 464.223,
+    "workers_ai_free_daily_allowance": 10000
+  }
+}

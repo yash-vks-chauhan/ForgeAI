@@ -1,0 +1,105 @@
+{
+  "case_id": "single-04bd26240b13e473",
+  "question": "What is the daily rate in INR for Compact Mixing Drill?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response directly answers the question by stating the daily rental rate of 650 INR for the Compact Mixing Drill (SKU MX-12) and cites the specific source clause (d-c5bde9f08c01de47:r4) that provides this information. The cited evidence,",
+  "response": {
+    "status": "answer",
+    "text": "The daily rental rate for the Compact Mixing Drill (SKU MX-12) is 650 INR per day, according to the rate card (citations: d-c5bde9f08c01de47:r4).",
+    "citations": [
+      "d-c5bde9f08c01de47:r4"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-c5bde9f08c01de47:r4",
+      "d-c5bde9f08c01de47:r5",
+      "d-c5bde9f08c01de47:r6",
+      "d-c5bde9f08c01de47:r8"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r4",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 4",
+        "text": "sku: MX-12\nitem: Compact Mixing Drill\ndaily_rate_inr: 650\nrefundable_deposit_inr: 1700"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r5",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 5",
+        "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r6",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 6",
+        "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r8",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 8",
+        "text": "sku: CL-05\nitem: Step Platform\ndaily_rate_inr: 350\nrefundable_deposit_inr: 850"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-c5bde9f08c01de47",
+          "column": "sku",
+          "value": "MX-12",
+          "match_count": 1,
+          "matches": [
+            {
+              "sku": "MX-12",
+              "item": "Compact Mixing Drill",
+              "daily_rate_inr": "650",
+              "refundable_deposit_inr": "1700"
+            }
+          ]
+        },
+        "citations": [
+          "d-c5bde9f08c01de47:r4"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-c5bde9f08c01de47"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-c5bde9f08c01de47:r4"
+        ],
+        "cited_evidence_ids": [
+          "d-c5bde9f08c01de47:r4"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response directly answers the question by stating the daily rental rate of 650 INR for the Compact Mixing Drill (SKU MX-12) and cites the specific source clause (d-c5bde9f08c01de47:r4) that provides this information. The cited evidence,"
+  }
+}

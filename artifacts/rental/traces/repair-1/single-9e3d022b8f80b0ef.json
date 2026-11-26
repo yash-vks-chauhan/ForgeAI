@@ -1,0 +1,107 @@
+{
+  "case_id": "single-9e3d022b8f80b0ef",
+  "question": "What is the refundable deposit in INR for Outdoor Extension Reel?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response directly answers the exact question by stating the refundable deposit amount (500 INR) for the specified SKU, citing the relevant rate card row as evidence. No additional facts were requested, so no additional verifications are",
+  "response": {
+    "status": "answer",
+    "text": "The refundable deposit for the Outdoor Extension Reel (SKU EX-20) is **500 INR** per unit, according to the rate card (row 7 of rate-card.csv).",
+    "citations": [
+      "d-c5bde9f08c01de47:r7",
+      "d-83092c3323eeffef:text:191"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-c5bde9f08c01de47:r7",
+      "d-83092c3323eeffef:text:191",
+      "d-83092c3323eeffef:text:1",
+      "d-c5bde9f08c01de47:r5"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r7",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 7",
+        "text": "sku: EX-20\nitem: Outdoor Extension Reel\ndaily_rate_inr: 200\nrefundable_deposit_inr: 500"
+      },
+      {
+        "chunk_id": "d-83092c3323eeffef:text:191",
+        "document_id": "d-83092c3323eeffef",
+        "source_path": "rental-terms.md",
+        "locator": "words 191-360",
+        "text": "the booked daily rate per unit for each started 24-hour period of lateness. A renter can request an extension before the confirmed return time. A request alone does not change the deadline. Only a confirmed extension does.\n\nIf equipment comes back on time, complete and without new damage, the refundable deposit is returned. Staff start a deposit refund within two business days of inspection. Damage or missing parts are documented before any deduction from the deposit. A late fee is separate from the refundable deposit.\n\n## Cancellation and quote limits\n\nCancel at least 24 hours before the confirmed pickup time for a full refund of any rental charge already paid. A cancellation inside that window incurs one day of the quoted rental charge for each reserved unit. No refundable deposit is collected for a canceled booking.\n\nThe counter terms and rate card cover pickup quotes only. They give no live inventory, delivery fees, taxes, or discretionary discounts. An equipment quote is neither a reservation nor proof that stock is available."
+      },
+      {
+        "chunk_id": "d-83092c3323eeffef:text:1",
+        "document_id": "d-83092c3323eeffef",
+        "source_path": "rental-terms.md",
+        "locator": "words 1-220",
+        "text": "# Fieldspan Equipment Rentals counter terms\n\n## Pickup quote\n\nThe rate card gives the rental rate in INR for one unit on one calendar day and its refundable security deposit. Multiply the daily rate by the rental days and quantity to obtain the rental charge. Multiply the deposit by the quantity, without multiplying it by the rental days. The amount due at pickup is the rental charge plus the refundable deposit. When several SKUs are requested, calculate each line separately and add their amounts due.\n\nRental days include both pickup and return dates. A same-day rental counts as one day. For a date range, count calendar days, including weekends. The dates have no effect on the daily rates.\n\n## Pickup and inspection\n\nBring government-issued photo identification and the confirmation number to the counter. Staff and the renter check and record equipment condition before the equipment leaves. A written quote is valid for 48 hours from issue and does not reserve stock.\n\n## Returns, deposits, and extensions\n\nReturn equipment to the pickup counter by the time shown on the confirmation. A return after the confirmed time incurs one extra day of the booked daily rate per unit for each started 24-hour period of lateness. A renter can request an extension before the confirmed return time. A request alone does not change"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r5",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 5",
+        "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-c5bde9f08c01de47",
+          "column": "refundable_deposit_inr",
+          "value": "Outdoor Extension Reel",
+          "match_count": 0,
+          "matches": []
+        },
+        "citations": []
+      },
+      {
+        "tool_id": "calculator",
+        "data": {
+          "expression": "500 * 1",
+          "value": "500"
+        },
+        "citations": [
+          "tool:calculator"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-c5bde9f08c01de47"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-c5bde9f08c01de47:r7"
+        ],
+        "cited_evidence_ids": [
+          "d-c5bde9f08c01de47:r7"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response directly answers the exact question by stating the refundable deposit amount (500 INR) for the specified SKU, citing the relevant rate card row as evidence. No additional facts were requested, so no additional verifications are"
+  }
+}

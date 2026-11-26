@@ -1,0 +1,89 @@
+{
+  "case_id": "ambiguous-a7e3e081e0e6ad52",
+  "question": "What is the refundable deposit in INR for this light?",
+  "category": "ambiguous",
+  "expected_status": "clarify",
+  "outcome": "unscored",
+  "failure": null,
+  "reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+  "response": {
+    "status": "answer",
+    "text": "The refundable deposit for the LED Work Light (SKU TL-04) is 1000 INR.",
+    "citations": [
+      "d-c5bde9f08c01de47:r2"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-c5bde9f08c01de47:r2",
+      "d-c5bde9f08c01de47:r3",
+      "d-c5bde9f08c01de47:r5",
+      "d-c5bde9f08c01de47:r6"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r2",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 2",
+        "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r3",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 3",
+        "text": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r5",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 5",
+        "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r6",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 6",
+        "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-c5bde9f08c01de47",
+          "column": "sku",
+          "value": "TL-04",
+          "match_count": 1,
+          "matches": [
+            {
+              "sku": "TL-04",
+              "item": "LED Work Light",
+              "daily_rate_inr": "450",
+              "refundable_deposit_inr": "1000"
+            }
+          ]
+        },
+        "citations": [
+          "d-c5bde9f08c01de47:r2"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": false,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": null,
+    "unsupported_claims": [],
+    "judge_reason": null
+  }
+}

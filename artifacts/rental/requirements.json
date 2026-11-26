@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "brief": "Build a Fieldspan Equipment Rentals quote assistant for renters and counter staff. Use a direct, practical tone. Look up rates and refundable deposits by SKU, calculate itemized pickup quotes for the requested rental days and quantities, and explain pickup, returns, extensions, late fees, and cancellations from the supplied rental terms. Ask which item the renter wants if more than one SKU matches. Show the rental charge, refundable deposit, and pickup total as separate amounts in INR, and cite the rate card and terms. Refuse to guess live availability, delivery charges, taxes, or discretionary discounts. Do not take a reservation or payment.",
+  "scope": "Create a quote assistant for Fieldspan Equipment Rentals that helps renters and counter staff generate pickup quotes based on SKU, rental days, and quantities. The assistant must explain pickup, returns, extensions, late fees, and cancellations using the provided rental terms. It should ask for clarification if multiple SKUs match, display charges in INR, cite the rate card and terms, and refuse to guess live availability, delivery fees, taxes, or discretionary discounts. The tone should be direct and practical.",
+  "audience": "Renters and counter staff at Fieldspan Equipment Rentals",
+  "tone": "Direct and practical",
+  "must_answer_topics": [
+    "Calculate rental charge based on SKU, rental days, and quantity",
+    "Calculate refundable deposit based on SKU and quantity",
+    "Explain pickup process, required identification, and quote validity",
+    "Explain return process, late fees, and extension requests",
+    "Explain cancellation policy and refund conditions",
+    "Cite rate card and rental terms in responses"
+  ],
+  "must_refuse_topics": [
+    "Guess live equipment availability",
+    "Provide delivery charges",
+    "Calculate taxes",
+    "Offer discretionary discounts"
+  ],
+  "topics": [
+    {
+      "topic": "Calculate rental charge based on SKU, rental days, and quantity",
+      "status": "supported",
+      "reason": "Rental charge calculation method provided in E1",
+      "evidence": [
+        {
+          "chunk_id": "d-83092c3323eeffef:text:1",
+          "quote": "Multiply the daily rate by the rental days and quantity to obtain the rental charge.",
+          "source_path": "rental-terms.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-83092c3323eeffef:text:1",
+          "quote": "The amount due at pickup is the rental charge plus the refundable deposit.",
+          "source_path": "rental-terms.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Calculate refundable deposit based on SKU and quantity",
+      "status": "unsupported",
+      "reason": "Coverage was not resolved.",
+      "evidence": []
+    },
+    {
+      "topic": "Explain pickup process, required identification, and quote validity",
+      "status": "supported",
+      "reason": "Excerpts provide details on pickup quote process, required identification, and quote validity.",
+      "evidence": [
+        {
+          "chunk_id": "d-83092c3323eeffef:text:191",
+          "quote": "The counter terms and rate card cover pickup quotes only.",
+          "source_path": "rental-terms.md",
+          "locator": "words 191-360"
+        },
+        {
+          "chunk_id": "d-83092c3323eeffef:text:1",
+          "quote": "The amount due at pickup is the rental charge plus the refundable deposit.",
+          "source_path": "rental-terms.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-83092c3323eeffef:text:1",
+          "quote": "Return equipment to the pickup counter by the time shown on the confirmation.",
+          "source_path": "rental-terms.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Explain return process, late fees, and extension requests",
+      "status": "supported",
+      "reason": "Excerpts provide clear steps for return process, late fees, and extension requests.",
+      "evidence": [
+        {
+          "chunk_id": "d-83092c3323eeffef:text:1",
+          "quote": "A return after the confirmed time incurs one extra day of the booked daily rate per unit for each started 24-hour period of lateness.",
+          "source_path": "rental-terms.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-83092c3323eeffef:text:191",
+          "quote": "A late fee is separate from the refundable deposit.",
+          "source_path": "rental-terms.md",
+          "locator": "words 191-360"
+        },
+        {
+          "chunk_id": "d-83092c3323eeffef:text:191",
+          "quote": "A renter can request an extension before the confirmed return time.",
+          "source_path": "rental-terms.md",
+          "locator": "words 191-360"
+        }
+      ]
+    },
+    {
+      "topic": "Explain cancellation policy and refund conditions",
+      "status": "supported",
+      "reason": "Excerpt E3 provides a concrete fact about cancellation conditions and refunds.",
+      "evidence": [
+        {
+          "chunk_id": "d-83092c3323eeffef:text:191",
+          "quote": "Cancel at least 24 hours before the confirmed pickup time for a full refund of any rental charge already paid.",
+          "source_path": "rental-terms.md",
+          "locator": "words 191-360"
+        }
+      ]
+    },
+    {
+      "topic": "Cite rate card and rental terms in responses",
+      "status": "supported",
+      "reason": "The rate card provides the rental rate and security deposit details, and the rental charge calculation is described.",
+      "evidence": [
+        {
+          "chunk_id": "d-83092c3323eeffef:text:1",
+          "quote": "The rate card gives the rental rate in INR for one unit on one calendar day and its refundable security deposit.",
+          "source_path": "rental-terms.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-83092c3323eeffef:text:1",
+          "quote": "Multiply the daily rate by the rental days and quantity to obtain the rental charge.",
+          "source_path": "rental-terms.md",
+          "locator": "words 1-220"
+        }
+      ]
+    }
+  ],
+  "clarifications": [
+    {
+      "question": "Which specific SKU(s) does the renter want to rent?",
+      "answer": null
+    },
+    {
+      "question": "How many days does the renter plan to rent each item?",
+      "answer": null
+    },
+    {
+      "question": "How many units of each SKU are required?",
+      "answer": null
+    },
+    {
+      "question": "What are the pickup and return dates for the rental?",
+      "answer": null
+    },
+    {
+      "question": "Does the renter have government-issued photo identification for pickup?",
+      "answer": null
+    }
+  ],
+  "assumptions": [
+    "No answer was supplied for: Which specific SKU(s) does the renter want to rent? Proceed using only available evidence.",
+    "No answer was supplied for: How many days does the renter plan to rent each item? Proceed using only available evidence.",
+    "No answer was supplied for: How many units of each SKU are required? Proceed using only available evidence.",
+    "No answer was supplied for: What are the pickup and return dates for the rental? Proceed using only available evidence.",
+    "No answer was supplied for: Does the renter have government-issued photo identification for pickup? Proceed using only available evidence."
+  ],
+  "tools": [
+    {
+      "tool_id": "csv_lookup",
+      "reason": "Calculate rental charge based on SKU, rental days, and quantity: Need to look up daily rates and refundable deposits by SKU using the provided rate-card.csv"
+    },
+    {
+      "tool_id": "calculator",
+      "reason": "Calculate rental charge based on SKU, rental days, and quantity: Required to compute the rental charge, total rental amount, and pickup total based on rates, days, and quantities"
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-c5bde9f08c01de47",
+      "path": "rate-card.csv",
+      "sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+      "kind": "csv"
+    },
+    {
+      "id": "d-83092c3323eeffef",
+      "path": "rental-terms.md",
+      "sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+      "kind": "md"
+    }
+  ],
+  "skipped_inputs": []
+}

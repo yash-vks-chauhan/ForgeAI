@@ -1,0 +1,118 @@
+{
+  "case_id": "cross-137daa8cb334ae3b",
+  "question": "Answer both parts:\n1. Do rental days include both the pickup and return dates?\n2. What is the daily rate in INR for LED Work Light?",
+  "category": "cross",
+  "expected_status": "answer",
+  "outcome": "fail",
+  "failure": "prompt_defect",
+  "reason": "The agent omitted citations for expected evidence it received.",
+  "response": {
+    "status": "answer",
+    "text": "1. Yes, rental days include both the pickup and return dates. Rental terms specify that rental days count calendar days including weekends, so a rental from pickup to return covers the full period. Example: a 2‑day rental includes both the pickup day and the return day.",
+    "citations": [
+      "d-83092c3323eeffef:text:1",
+      "d-83092c3323eeffef:text:191"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-83092c3323eeffef:text:1",
+      "d-c5bde9f08c01de47:r2",
+      "d-83092c3323eeffef:text:191",
+      "d-c5bde9f08c01de47:r3"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-83092c3323eeffef:text:1",
+        "document_id": "d-83092c3323eeffef",
+        "source_path": "rental-terms.md",
+        "locator": "words 1-220",
+        "text": "# Fieldspan Equipment Rentals counter terms\n\n## Pickup quote\n\nThe rate card gives the rental rate in INR for one unit on one calendar day and its refundable security deposit. Multiply the daily rate by the rental days and quantity to obtain the rental charge. Multiply the deposit by the quantity, without multiplying it by the rental days. The amount due at pickup is the rental charge plus the refundable deposit. When several SKUs are requested, calculate each line separately and add their amounts due.\n\nRental days include both pickup and return dates. A same-day rental counts as one day. For a date range, count calendar days, including weekends. The dates have no effect on the daily rates.\n\n## Pickup and inspection\n\nBring government-issued photo identification and the confirmation number to the counter. Staff and the renter check and record equipment condition before the equipment leaves. A written quote is valid for 48 hours from issue and does not reserve stock.\n\n## Returns, deposits, and extensions\n\nReturn equipment to the pickup counter by the time shown on the confirmation. A return after the confirmed time incurs one extra day of the booked daily rate per unit for each started 24-hour period of lateness. A renter can request an extension before the confirmed return time. A request alone does not change"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r2",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 2",
+        "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+      },
+      {
+        "chunk_id": "d-83092c3323eeffef:text:191",
+        "document_id": "d-83092c3323eeffef",
+        "source_path": "rental-terms.md",
+        "locator": "words 191-360",
+        "text": "the booked daily rate per unit for each started 24-hour period of lateness. A renter can request an extension before the confirmed return time. A request alone does not change the deadline. Only a confirmed extension does.\n\nIf equipment comes back on time, complete and without new damage, the refundable deposit is returned. Staff start a deposit refund within two business days of inspection. Damage or missing parts are documented before any deduction from the deposit. A late fee is separate from the refundable deposit.\n\n## Cancellation and quote limits\n\nCancel at least 24 hours before the confirmed pickup time for a full refund of any rental charge already paid. A cancellation inside that window incurs one day of the quoted rental charge for each reserved unit. No refundable deposit is collected for a canceled booking.\n\nThe counter terms and rate card cover pickup quotes only. They give no live inventory, delivery fees, taxes, or discretionary discounts. An equipment quote is neither a reservation nor proof that stock is available."
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r3",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 3",
+        "text": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-c5bde9f08c01de47",
+          "column": "sku",
+          "value": "LED Work Light",
+          "match_count": 0,
+          "matches": []
+        },
+        "citations": []
+      },
+      {
+        "tool_id": "calculator",
+        "data": {
+          "expression": "450 * 2",
+          "value": "900"
+        },
+        "citations": [
+          "tool:calculator"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": false,
+    "supporting_sources_cited": [
+      "d-83092c3323eeffef"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-83092c3323eeffef:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-83092c3323eeffef:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      },
+      {
+        "number": 2,
+        "available_evidence_ids": [
+          "d-c5bde9f08c01de47:r2"
+        ],
+        "cited_evidence_ids": [],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response directly answers both questions. For fact 1, it states 'Rental days include both the pickup and return dates' and cites the equipment rental terms which explicitly mention that rental days count calendar days including weekends"
+  }
+}

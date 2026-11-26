@@ -1,0 +1,105 @@
+{
+  "case_id": "single-625f6669bcf4cf3e",
+  "question": "What is the refundable deposit in INR for Tripod Area Light?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response directly answers the question by stating the refundable deposit amount of 1800 INR for the Tripod Area Light (SKU TL-09). It cites the exact source clause (d-c5bde9f08c01de47:r3) that contains the relevant data, which includes:",
+  "response": {
+    "status": "answer",
+    "text": "The refundable deposit for the Tripod Area Light (SKU TL-09) is 1800 INR.",
+    "citations": [
+      "d-c5bde9f08c01de47:r3"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-c5bde9f08c01de47:r3",
+      "d-c5bde9f08c01de47:r2",
+      "d-c5bde9f08c01de47:r5",
+      "d-c5bde9f08c01de47:r6"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r3",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 3",
+        "text": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r2",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 2",
+        "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r5",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 5",
+        "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r6",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 6",
+        "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-c5bde9f08c01de47",
+          "column": "sku",
+          "value": "TL-09",
+          "match_count": 1,
+          "matches": [
+            {
+              "sku": "TL-09",
+              "item": "Tripod Area Light",
+              "daily_rate_inr": "750",
+              "refundable_deposit_inr": "1800"
+            }
+          ]
+        },
+        "citations": [
+          "d-c5bde9f08c01de47:r3"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-c5bde9f08c01de47"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-c5bde9f08c01de47:r3"
+        ],
+        "cited_evidence_ids": [
+          "d-c5bde9f08c01de47:r3"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response directly answers the question by stating the refundable deposit amount of 1800 INR for the Tripod Area Light (SKU TL-09). It cites the exact source clause (d-c5bde9f08c01de47:r3) that contains the relevant data, which includes:"
+  }
+}

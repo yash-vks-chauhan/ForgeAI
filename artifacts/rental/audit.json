@@ -1,0 +1,9 @@
+{
+  "disposition": "accepted",
+  "suite_sha256": "4c408043bf9c729f537c0c34a0cfe08fec8075f182c9d410b4f65dc20d4132ac",
+  "details": "An independent semantic audit found the answer keys, two-light clarifications, declared refusals and three two-source composites consistent with the actual source clauses.",
+  "limitations": [
+    "The prose questions cover rental-day rules. The score does not measure itemized arithmetic.",
+    "Intake incorrectly flagged quantity-based deposit calculation as unsupported. A general pickup evidence reference omits some covered details."
+  ]
+}

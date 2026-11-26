@@ -1,5 +1,7 @@
 # Run evidence
 
+The [equipment rental demo](rental/report.md) contains the original inputs, generated requirements, agent and variants, audited frozen suite, iteration log, scorecards, and per-case traces. The selected run recorded 14 passing cases, three failures, and three unscored cases. Its [audit](rental/audit.json) describes the tested scope and remaining intake limitations.
+
 `judge-calibration.json` records a live Granite judge test on four authored calibration fixtures outside the generated suites. The same fact passed in a concise answer and a verbose answer with reordered context. A wrong number and an invented citation failed. The judge receives one answer at a time without the agent version, and the runtime checks quote boundaries and citation IDs in code.
 
 `budget-stop.json` records a real CLI build with a one-token budget. ForgeAI held back the first model request and saved the stop reason and usage.
