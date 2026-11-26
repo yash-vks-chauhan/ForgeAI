@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "kind": "focused_live_intake_definition_and_chat_probe",
+  "status": "completed",
+  "runtime_commit": "ed88baf7da01a35c319c54e0e859e92019f304e3",
+  "provider": "cloudflare",
+  "model_id": "@cf/ibm-granite/granite-4.0-h-micro",
+  "input_sha256": {
+    "brief.md": "2c4ef651897a149304b6c008fc8180d50bb3cb6b02855704ab00a91de44a2c15",
+    "sources/programme-records.md": "b8dfdc9e22d0e842332a99bb2da86ce4d607c48bf1c0434d2d7aec98c3e3c6aa",
+    "sources/studio-operations.md": "81bb6e6fa3f4804cdc33f155ee89b15737e0033c0f3c458455a57cbc394f09f8"
+  },
+  "output_sha256": {
+    "requirements.json": "10a83adb622e8a15088386814502361110f9bf4e98c6706a86d25916673ad38d",
+    "agent.json": "2cdd41edd5d225690db6c731ce1858ca6c7d339270de216718a99ca24905275f",
+    "trainee-chat.json": "f63c270f9289639f62b58db7db40dad6bdd6d8e3c66a6851929800b8a7d89509"
+  },
+  "usage": {
+    "intake_and_definition": {
+      "free_allowance_preflight_utc": "2026-11-26T16:44:22.722Z",
+      "seconds_limit": 300,
+      "tokens_limit": 100000,
+      "elapsed_seconds": 86.486,
+      "input_tokens": 10411,
+      "output_tokens": 2885,
+      "total_tokens": 13296,
+      "model_calls": 12,
+      "estimated_calls": 0,
+      "estimated_neuron_cap": 500.0,
+      "conservative_reserved_neurons": 162.441276,
+      "estimated_neurons": 45.359592,
+      "requests": 12,
+      "requests_without_provider_usage": 0,
+      "provider_input_tokens": 10411,
+      "provider_output_tokens": 2885
+    },
+    "trainee_chat": {
+      "free_allowance_preflight_utc": "2026-11-26T16:46:27.813Z",
+      "seconds_limit": 120,
+      "tokens_limit": 25000,
+      "elapsed_seconds": 2.144,
+      "input_tokens": 1672,
+      "output_tokens": 48,
+      "total_tokens": 1720,
+      "model_calls": 1,
+      "estimated_calls": 0,
+      "estimated_neuron_cap": 80.0,
+      "conservative_reserved_neurons": 17.198718,
+      "estimated_neurons": 3.065808,
+      "requests": 1,
+      "requests_without_provider_usage": 0,
+      "provider_input_tokens": 1672,
+      "provider_output_tokens": 48
+    },
+    "combined": {
+      "requests": 13,
+      "provider_input_tokens": 12083,
+      "provider_output_tokens": 2933,
+      "conservative_reserved_neurons": 179.639994,
+      "estimated_neurons": 48.4254,
+      "provider_total_tokens": 15016,
+      "elapsed_seconds": 88.63
+    }
+  },
+  "observations": {
+    "verified_intake_topics": [
+      "Submitting a recording",
+      "Reporting faults",
+      "Presenter clearance requirements"
+    ],
+    "trainee_condition_verified_in_runtime": true,
+    "trainee_quote_present_in_intake_evidence": false,
+    "invented_example_policy_detected": false,
+    "clarification_limit_drift": true
+  }
+}

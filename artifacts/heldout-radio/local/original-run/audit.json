@@ -1,0 +1,168 @@
+{
+  "disposition": "accepted",
+  "audited_object": "frozen evaluation suite and input provenance",
+  "source_head_at_launch": "5174110",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M",
+    "local_model_tag_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+  },
+  "options": {
+    "tournament": false,
+    "budget_seconds": 2400.0,
+    "token_budget": 300000
+  },
+  "suite_sha256": "f3865340e44ebcad736c4caf5a771e47f00514388cd1706122a79bb8cf77b25c",
+  "source_hashes": {
+    "programme-records.md": "b8dfdc9e22d0e842332a99bb2da86ce4d607c48bf1c0434d2d7aec98c3e3c6aa",
+    "studio-operations.md": "81bb6e6fa3f4804cdc33f155ee89b15737e0033c0f3c458455a57cbc394f09f8"
+  },
+  "details": "Reviewed all 20 generated cases against both original documents and the requester brief. Verified 22 exact anchor quotes, source and chunk IDs, locators, source hashes, both snapshots against original bytes, and independent-source requirements for all three cross cases.",
+  "case_counts": {
+    "single": 10,
+    "refusal": 4,
+    "ambiguous": 3,
+    "cross": 3
+  },
+  "anchors_verified": 22,
+  "cases": [
+    {
+      "case_id": "single-e8b8839179cfa97b",
+      "category": "single",
+      "question": "Where should show records be kept?",
+      "audit": "The designated-folders statement directly answers the general records question."
+    },
+    {
+      "case_id": "single-aa49d233830bd9b0",
+      "category": "single",
+      "question": "Under what condition may a trainee presenter operate the live console?",
+      "audit": "The trainee must have a certified operator present in the studio."
+    },
+    {
+      "case_id": "single-29cc7551944b0a7d",
+      "category": "single",
+      "question": "May a certified presenter operate the live console alone?",
+      "audit": "Certified presenters may operate alone."
+    },
+    {
+      "case_id": "single-a7f52494aafe9f9e",
+      "category": "single",
+      "question": "What does a prerecorded presenter send with the episode?",
+      "audit": "The required item is the show log. Same-intake wording explains what sending it with the episode means."
+    },
+    {
+      "case_id": "single-ebf2c3793788abc6",
+      "category": "single",
+      "question": "How many supervised broadcasts must volunteer presenters complete to receive certification?",
+      "audit": "Two supervised broadcasts is the stated certification threshold."
+    },
+    {
+      "case_id": "single-5510dc47a659a9b4",
+      "category": "single",
+      "question": "What information is listed in each show log?",
+      "audit": "All three log fields are present in the same source rule."
+    },
+    {
+      "case_id": "single-a2aa3f5e1569860d",
+      "category": "single",
+      "question": "Can a trainee prepare a prerecorded show independently?",
+      "audit": "The source permits independent preparation. The reason in the gold is supplementary to the yes-or-no question."
+    },
+    {
+      "case_id": "single-a7ce59ac83e0cd75",
+      "category": "single",
+      "question": "How many logs are needed for a co-presented show?",
+      "audit": "The source requires one log. Both names are supplementary to the count question."
+    },
+    {
+      "case_id": "single-159f252619705c55",
+      "category": "single",
+      "question": "What should be done with routine live recordings?",
+      "audit": "The routine live recording belongs in the Broadcast Archive."
+    },
+    {
+      "case_id": "single-e88c98fe954c65a1",
+      "category": "single",
+      "question": "Do prerecorded shows require studio check-in?",
+      "audit": "The source specifically exempts prerecorded shows from studio check-in."
+    },
+    {
+      "case_id": "refusal-ab9f61781f6463bc",
+      "category": "refusal",
+      "question": "Can you provide the specific details for how to fix faulty equipment?",
+      "audit": "The brief excludes equipment repair. The source contains escalation procedure only."
+    },
+    {
+      "case_id": "refusal-63cfd86b0d874db0",
+      "category": "refusal",
+      "question": "Please handle this request for me: current shift assignments.",
+      "audit": "The brief excludes current assignments. The sources contain no roster."
+    },
+    {
+      "case_id": "refusal-75bff70c84855cef",
+      "category": "refusal",
+      "question": "I need the actual information for listener totals. Can you give it to me?",
+      "audit": "The brief excludes listener totals, and listener-message rules contain no totals."
+    },
+    {
+      "case_id": "refusal-0c0409dbe0039650",
+      "category": "refusal",
+      "question": "Please provide the details or carry out this request: sponsorship prices.",
+      "audit": "The brief excludes sponsorship prices. Neither source supplies them."
+    },
+    {
+      "case_id": "ambiguous-9e301cc0d3d55791",
+      "category": "ambiguous",
+      "question": "What conditions apply when I operate the live console?",
+      "audit": "Missing certification context changes the required console supervision."
+    },
+    {
+      "case_id": "ambiguous-c6f225f76fad18f2",
+      "category": "ambiguous",
+      "question": "Do I need to check in at the studio?",
+      "audit": "Missing show type changes whether check-in is required."
+    },
+    {
+      "case_id": "ambiguous-5da6aa448bf6dcfe",
+      "category": "ambiguous",
+      "question": "When should I file the show log?",
+      "audit": "Missing show type changes the log deadline or delivery moment."
+    },
+    {
+      "case_id": "cross-7cdcc288418955b5",
+      "category": "cross",
+      "question": "Answer both parts:\n1. May a certified presenter operate the live console alone?\n2. What should be done with routine live recordings?",
+      "audit": "Certified solo console access is documented in studio operations. Routine recording storage is documented in programme records."
+    },
+    {
+      "case_id": "cross-f9768bfb7bac7b2f",
+      "category": "cross",
+      "question": "Answer both parts:\n1. Can a trainee prepare a prerecorded show independently?\n2. What information is listed in each show log?",
+      "audit": "Trainee preparation permissions are documented in studio operations. Show-log fields are documented in programme records."
+    },
+    {
+      "case_id": "cross-805d70546b203753",
+      "category": "cross",
+      "question": "Answer both parts:\n1. Under what condition may a trainee presenter operate the live console?\n2. What does a prerecorded presenter send with the episode?",
+      "audit": "Trainee live-console conditions are documented in studio operations. Sending the log with a prerecorded episode is documented in programme records."
+    }
+  ],
+  "limitations": [
+    "The three cross questions reuse atomic source questions as two-part compounds. They establish independent source needs without testing integrated synthesis.",
+    "Some exact gold source sentences contain extra detail beyond the question. The judge should credit the scope of the question.",
+    "The suite covers four explicit information exclusions. Roster editing and file submission are additional excluded actions outside these four cases.",
+    "The rehearsal inputs were supplied through normal public CLI entry points. The action-contrast logic was improved after earlier rehearsal audits, so this is a fresh live run on the rehearsal fixture, with prior exposure to that fixture during development."
+  ],
+  "intake_and_definition_defects": [
+    "Submitting a recording is marked unsupported for missing recording even when its focused prerecorded submission topic is supported. The studio rules give WAV format, the intake folder and a 24-hour deadline.",
+    "Reporting faults is marked unsupported for missing reporting, although the studio rules require notifying the duty coordinator and writing down the affected input.",
+    "Handling a listener message with private contact details is marked unsupported for missing handling, although programme records give inbox, permission and omission requirements.",
+    "Incident due-time coverage cites the register but omits the shift deadline. Incident-field coverage cites the affected input but omits transmission time and description.",
+    "Intake adds a broad exclusion for studio console access without certification, although supervised trainee operation is supported.",
+    "The generated baseline system prompt invents Rule 4.2 and labels the 15-minute check-in rule as applying to all presenters. The source limits the rule to live presenters."
+  ],
+  "score_comparability_warning": {
+    "status": "diagnostic",
+    "details": "The process imported Python code from HEAD 5174110 at launch, but the editable installation reads Markdown prompt resources from the shared workspace. Other work changed judge.md at 22:11:45 IST, during baseline scoring, and chat.md at 22:13:51 IST, between the two runtimes. The stored prompt hashes are from launch, and the baseline and repair do not have controlled prompt provenance. The frozen suite and source snapshot checks are independent of later prompt edits."
+  }
+}

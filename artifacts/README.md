@@ -21,3 +21,5 @@ The [itemized chat check](rental/itemized-chat-check.json) exercises the saved r
 `requirements-checkpoint.json` records a live interactive build with three clarification responses. The verification operator declined the reviewed requirements, and the build stopped before agent generation and evaluation.
 
 `rental-regression.json` records a live replay of a development suite after the LED Work Light rate changed from INR 450 to INR 465. The regenerated agent cited the new rate. ForgeAI replayed the exact frozen questions and identified the cases with stale evidence, along with regressions against still-current expectations.
+
+The [Cedar Signal rehearsal](heldout-radio/local/AUDIT.md) exercised the unattended factory on a different fictional corpus. The local build generated 20 validated cases, kept its 13/20 baseline, and rejected a weaker repair. The audit documents prompt edits during that live run and a separate immutable replay of three failed cases. The [hosted intake and chat check](heldout-radio/hosted-intake/AUDIT.md) verifies fault reporting, recording submission, and a cited answer about trainee clearance.

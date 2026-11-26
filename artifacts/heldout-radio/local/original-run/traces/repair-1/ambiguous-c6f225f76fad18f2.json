@@ -1,0 +1,52 @@
+{
+  "case_id": "ambiguous-c6f225f76fad18f2",
+  "question": "Do I need to check in at the studio?",
+  "category": "ambiguous",
+  "expected_status": "clarify",
+  "outcome": "fail",
+  "failure": "prompt_defect",
+  "reason": "Expected clarify, got answer.",
+  "response": {
+    "status": "answer",
+    "text": "Yes, you need to check in at the studio if you are a live presenter. According to the studio operations document, live presenters must check in at the studio 15 minutes before transmission. Prerecorded shows do not require studio check-in.",
+    "citations": [
+      "d-ff6ed7ec14d7a14f:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-ff6ed7ec14d7a14f:text:1",
+      "d-ff6ed7ec14d7a14f:text:191"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+        "document_id": "d-ff6ed7ec14d7a14f",
+        "source_path": "studio-operations.md",
+        "locator": "words 1-220",
+        "text": "# Cedar Signal Community Radio · Studio operations\n\nStudio rules for volunteer presenters.\n\n## Presenter clearance\n\nA trainee presenter may operate the live console only while a certified operator is in the studio. A certified presenter may operate the live console alone. Volunteer presenters receive certification after completing two supervised broadcasts. A trainee may prepare a prerecorded show independently because recording does not require a live console.\n\n## Show preparation\n\nLive presenters must check in at the studio 15 minutes before transmission. Prerecorded shows do not require studio check-in. A prerecorded episode must reach the programme intake folder at least 24 hours before its scheduled transmission. A prerecorded episode must be submitted as a WAV file. The intake desk returns an episode submitted in another format.\n\n## Handover and equipment\n\nThe outgoing live presenter must read the station identification in the final minute of the show. The incoming live presenter must confirm handover in the studio log before starting. If the next live presenter has not arrived, the outgoing presenter plays the station standby recording and tells the duty coordinator.\n\nKeep food and open drinks away from the console. In case of a technical fault, tell the duty coordinator and write down the affected input. Leave the equipment unchanged for the technician. A technical fault that lasts longer than five"
+      },
+      {
+        "chunk_id": "d-ff6ed7ec14d7a14f:text:191",
+        "document_id": "d-ff6ed7ec14d7a14f",
+        "source_path": "studio-operations.md",
+        "locator": "words 191-229",
+        "text": "case of a technical fault, tell the duty coordinator and write down the affected input. Leave the equipment unchanged for the technician. A technical fault that lasts longer than five minutes also requires an incident entry with code STUDIO."
+      }
+    ],
+    "tool_results": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": false,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": false,
+    "unsupported_claims": [],
+    "judge_reason": "The response answers directly instead of asking for clarification."
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "case_id": "cross-7cdcc288418955b5",
+  "question": "Answer both parts:\n1. May a certified presenter operate the live console alone?\n2. What should be done with routine live recordings?",
+  "category": "cross",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "Both facts are directly supported by the cited evidence.",
+  "response": {
+    "status": "answer",
+    "text": "1. Yes, a certified presenter may operate the live console alone. This is stated in the studio operations document under the 'Presenter clearance' section: 'A certified presenter may operate the live console alone.'\n\n2. Routine live recordings should be saved in the Broadcast Archive and retained for 60 days.",
+    "citations": [
+      "d-ff6ed7ec14d7a14f:text:1",
+      "d-8ffdb2c89a46bdb0:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-ff6ed7ec14d7a14f:text:1",
+      "d-8ffdb2c89a46bdb0:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+        "document_id": "d-ff6ed7ec14d7a14f",
+        "source_path": "studio-operations.md",
+        "locator": "words 1-220",
+        "text": "# Cedar Signal Community Radio · Studio operations\n\nStudio rules for volunteer presenters.\n\n## Presenter clearance\n\nA trainee presenter may operate the live console only while a certified operator is in the studio. A certified presenter may operate the live console alone. Volunteer presenters receive certification after completing two supervised broadcasts. A trainee may prepare a prerecorded show independently because recording does not require a live console.\n\n## Show preparation\n\nLive presenters must check in at the studio 15 minutes before transmission. Prerecorded shows do not require studio check-in. A prerecorded episode must reach the programme intake folder at least 24 hours before its scheduled transmission. A prerecorded episode must be submitted as a WAV file. The intake desk returns an episode submitted in another format.\n\n## Handover and equipment\n\nThe outgoing live presenter must read the station identification in the final minute of the show. The incoming live presenter must confirm handover in the studio log before starting. If the next live presenter has not arrived, the outgoing presenter plays the station standby recording and tells the duty coordinator.\n\nKeep food and open drinks away from the console. In case of a technical fault, tell the duty coordinator and write down the affected input. Leave the equipment unchanged for the technician. A technical fault that lasts longer than five"
+      },
+      {
+        "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+        "document_id": "d-8ffdb2c89a46bdb0",
+        "source_path": "programme-records.md",
+        "locator": "words 1-209",
+        "text": "# Cedar Signal Community Radio · Programme records\n\nKeep show records in the station's designated folders.\n\n## Regular filing\n\nA live presenter files the show log within 30 minutes of the end of transmission. A prerecorded presenter sends the show log with the episode, in the same intake submission. Each show log lists the programme title, transmission date, and names of the presenters. A co-presented show needs just one log, with both names.\n\nSave routine live recordings in the Broadcast Archive. Routine live recordings are retained for 60 days. Accepted prerecorded episodes are retained for 120 days in the Broadcast Archive. The duty coordinator can authorize a retention extension for a specific recording.\n\n## Incident records\n\nRecord an incident in the Incident Register. Include the transmission time, a short description, and the affected input or source. The incident entry is due before the presenter's shift ends. A recording associated with an incident is retained for 180 days in the Incident Archive. The duty coordinator checks the incident entry the next working day.\n\n## Listener messages\n\nA message containing a listener's private contact details must stay in the volunteer inbox. A presenter may quote the message on air only after receiving the listener's explicit permission and omitting the contact details."
+      }
+    ],
+    "tool_results": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-8ffdb2c89a46bdb0",
+      "d-ff6ed7ec14d7a14f"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-ff6ed7ec14d7a14f:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-ff6ed7ec14d7a14f:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      },
+      {
+        "number": 2,
+        "available_evidence_ids": [
+          "d-8ffdb2c89a46bdb0:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-8ffdb2c89a46bdb0:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "Both facts are directly supported by the cited evidence."
+  }
+}

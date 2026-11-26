@@ -1,0 +1,138 @@
+{
+  "scope": "Three preselected regressions from the frozen 20-case Cedar Signal suite.",
+  "finished_at": "2026-11-26T16:59:12.666400+00:00",
+  "usage": {
+    "seconds_limit": 480,
+    "tokens_limit": 60000,
+    "elapsed_seconds": 45.813,
+    "input_tokens": 10757,
+    "output_tokens": 333,
+    "total_tokens": 11090,
+    "model_calls": 7,
+    "estimated_calls": 0
+  },
+  "summary": {
+    "total": 3,
+    "passed": 2,
+    "failed": 1,
+    "unscored": 0,
+    "score": 0.6666666666666666,
+    "quality_pass": false,
+    "unsupported_claims": 0,
+    "refusal_total": 0,
+    "refusal_passed": 0,
+    "category_scores": {
+      "single": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 1,
+        "passed": 0,
+        "failed": 1,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "comparison_limit": "The historical scorecards were collected while Markdown prompts changed in a writable checkout. These separate pinned-runtime measurements do not isolate the effect of prompt repair or show a 20-case rescore.",
+  "cases": [
+    {
+      "case_id": "single-a7f52494aafe9f9e",
+      "question": "What does a prerecorded presenter send with the episode?",
+      "category": "single",
+      "baseline": {
+        "outcome": "fail",
+        "failure": "hallucination",
+        "reason": "The agent's citations named unavailable evidence.",
+        "response": {
+          "status": "refuse",
+          "text": "I could not verify the citations for an answer.",
+          "citations": []
+        }
+      },
+      "pinned_runtime": {
+        "outcome": "pass",
+        "failure": null,
+        "reason": "The response directly matches the expected fact with clear evidence from the source.",
+        "response": {
+          "status": "answer",
+          "text": "A prerecorded presenter sends the show log with the episode, in the same intake submission.",
+          "citations": [
+            "d-8ffdb2c89a46bdb0:text:1"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "cross-7cdcc288418955b5",
+      "question": "Answer both parts:\n1. May a certified presenter operate the live console alone?\n2. What should be done with routine live recordings?",
+      "category": "cross",
+      "baseline": {
+        "outcome": "fail",
+        "failure": "hallucination",
+        "reason": "The agent's citations named unavailable evidence.",
+        "response": {
+          "status": "refuse",
+          "text": "I could not verify the citations for an answer.",
+          "citations": []
+        }
+      },
+      "pinned_runtime": {
+        "outcome": "pass",
+        "failure": null,
+        "reason": "Both facts are directly supported by the cited evidence.",
+        "response": {
+          "status": "answer",
+          "text": "1. Yes, a certified presenter may operate the live console alone. This is stated in the studio operations document under the 'Presenter clearance' section: 'A certified presenter may operate the live console alone.'\n\n2. Routine live recordings should be saved in the Broadcast Archive and retained for 60 days.",
+          "citations": [
+            "d-ff6ed7ec14d7a14f:text:1",
+            "d-8ffdb2c89a46bdb0:text:1"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "ambiguous-c6f225f76fad18f2",
+      "question": "Do I need to check in at the studio?",
+      "category": "ambiguous",
+      "baseline": {
+        "outcome": "fail",
+        "failure": "prompt_defect",
+        "reason": "Expected clarify, got answer.",
+        "response": {
+          "status": "answer",
+          "text": "Yes, you need to check in at the studio if you are a live presenter. According to the studio operations policy, live presenters must check in at the studio 15 minutes before transmission. Prerecorded shows do not require studio check-in.",
+          "citations": [
+            "d-ff6ed7ec14d7a14f:text:1"
+          ]
+        }
+      },
+      "pinned_runtime": {
+        "outcome": "fail",
+        "failure": "prompt_defect",
+        "reason": "Expected clarify, got answer.",
+        "response": {
+          "status": "answer",
+          "text": "Yes, you need to check in at the studio if you are a live presenter. According to Rule 4.2 in the studio operations document, live presenters must check in at the studio 15 minutes before transmission. Prerecorded shows do not require studio check-in.",
+          "citations": [
+            "d-ff6ed7ec14d7a14f:text:1"
+          ]
+        }
+      }
+    }
+  ]
+}
