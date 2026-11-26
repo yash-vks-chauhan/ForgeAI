@@ -43,7 +43,8 @@ _CHOICE_SUBJECT = re.compile(
     r"^(?:(?:an?|the|only)\s+)?([^,.!?;:]{1,64}?)\s+"
     r"(?:can(?:not)?|may|must|is|are|do(?:es)?\s+not\s+require|"
     r"allows?|costs?|includes?|incurs?|requires?|"
-    r"expires?|lasts?|opens?|takes?|qualifies?|receives?|has|have)\b",
+    r"expires?|lasts?|opens?|takes?|qualifies?|receives?|files?|sends?|submits?|stores?|keeps?|"
+    r"has|have)\b",
     re.IGNORECASE,
 )
 _CHOICE_GENERIC_TERMS = QUERY_STOP_WORDS | {

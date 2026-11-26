@@ -62,6 +62,8 @@ def _word_forms(word: str) -> set[str]:
     forms = {word}
     if word == "get":
         forms.update(("obtain", "receive", "register", "registration", "apply", "application"))
+    if word == "handing":
+        forms.add("handover")
     for ending in ("ness", "ing", "ed", "al", "es", "s"):
         if word.endswith(ending) and len(word) >= len(ending) + 3:
             stem = word[: -len(ending)]
