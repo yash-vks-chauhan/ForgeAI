@@ -163,6 +163,17 @@ def test_unsupported_addition_blocks_otherwise_correct_answer(corpus):
     assert result.evaluation.unsupported_claims == ["$2 fee"]
 
 
+def test_contradiction_of_cited_fact_cannot_report_clean_grounding(corpus):
+    case, cite = _single(corpus)
+    model = ScriptedModel(
+        {"status": "answer", "text": "Books are available indefinitely.", "citations": [cite]},
+        _verdict("contradicted"),
+    )
+    score = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case]))
+    assert score.unsupported_claims == 1
+    assert score.results[0].failure == "hallucination"
+
+
 def test_judge_must_quote_a_claim_that_the_agent_made(corpus):
     case, _ = _single(corpus)
     case = case.model_copy(update={"category": "refusal", "expected_status": "refuse", "facts": []})

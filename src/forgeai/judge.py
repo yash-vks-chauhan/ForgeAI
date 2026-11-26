@@ -201,11 +201,17 @@ def _semantic_verdict(
 
 def _apply_semantic_verdict(details: EvaluationDetails, verdict: JudgeVerdict) -> None:
     details.behavior_matches = verdict.behavior_matches
-    details.unsupported_claims = verdict.unsupported_claims
+    details.unsupported_claims = list(verdict.unsupported_claims)
     details.judge_reason = verdict.reason
     verdicts = {fact.number: fact.status for fact in verdict.facts}
     for fact in details.facts:
         fact.semantic_status = verdicts.get(fact.number)
+    if not details.unsupported_claims:
+        details.unsupported_claims.extend(
+            f"The judge found a contradiction of cited fact {fact.number}."
+            for fact in details.facts
+            if fact.semantic_status == "contradicted" and fact.expected_evidence_cited
+        )
 
 
 def _failure(
