@@ -39,7 +39,13 @@ _DRAFT_EXAMPLE = re.compile(
     r"(?:examples?|sample (?:answers?|responses?)|for example)(?:\*\*)?\s*[:,.：]",
     re.IGNORECASE | re.MULTILINE,
 )
-LIVE_TOOL_INTENT = {
+TOOL_INTENT = {
+    "calculator": re.compile(
+        r"\b(?:calculat(?:e|es|ing|ions?)|comput(?:e|es|ing|ations?)|arithmetic|"
+        r"convert(?:s|ing)?|conversions?|multiply|divide|add up|sum up|"
+        r"(?:estimate|total|itemized) (?:the )?(?:cost|price|amount|fees?|quote|charge))\b",
+        re.I,
+    ),
     "current_date": re.compile(
         r"\b(?:today|current date|what day is it|what date is it|the date now)\b", re.I
     ),
@@ -439,7 +445,7 @@ def _select_tools(
             continue
         if tool.tool_id == "csv_lookup" and not corpus.csv_rows:
             continue
-        intent = LIVE_TOOL_INTENT.get(tool.tool_id)
+        intent = TOOL_INTENT.get(tool.tool_id)
         if intent is not None and intent.search(brief) is None:
             continue
         tools.setdefault(

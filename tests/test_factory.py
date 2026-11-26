@@ -164,7 +164,7 @@ def test_unverifiable_coverage_can_be_recovered_with_a_focused_recheck(tmp_path:
     assert requirements.topics[1].status == "unsupported"
 
 
-def test_unsolicited_live_tools_are_omitted(tmp_path: Path) -> None:
+def test_unsolicited_calculation_and_live_tools_are_omitted(tmp_path: Path) -> None:
     (tmp_path / "policy.md").write_text("Permits expire on 31 March.", encoding="utf-8")
 
     class OverselectingFixture(FixtureModel):
@@ -182,6 +182,11 @@ def test_unsolicited_live_tools_are_omitted(tmp_path: Path) -> None:
                             "reason": "Could check weather.",
                             "topic_number": 1,
                         },
+                        {
+                            "tool_id": "calculator",
+                            "reason": "Could calculate how much time remains.",
+                            "topic_number": 1,
+                        },
                     ]
                 )
             return super().generate(schema_type, system=system, user=user)
@@ -190,6 +195,12 @@ def test_unsolicited_live_tools_are_omitted(tmp_path: Path) -> None:
         "Explain permits.", load_corpus(tmp_path), OverselectingFixture()
     )
     assert requirements.tools == []
+    calculated = collect_requirements(
+        "Explain permits and calculate remaining time when given a reference date.",
+        load_corpus(tmp_path),
+        OverselectingFixture(),
+    )
+    assert [item.tool_id for item in calculated.tools] == ["calculator"]
 
 
 def test_invalid_coverage_batch_retries_separately_without_discarding_supported_topics(
