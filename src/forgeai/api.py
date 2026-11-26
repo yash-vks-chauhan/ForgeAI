@@ -20,6 +20,8 @@ from threading import Lock
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -338,16 +340,21 @@ def create_app() -> FastAPI:
                 if job.status != "completed" or not definition.is_file():
                     raise HTTPException(409, "This run has no generated agent to chat with.")
                 runtime = load_runtime(definition, model=configured_model())
-            answer = runtime.answer(question)
-            paths = {document.id: document.path for document in runtime.corpus.documents}
+            answer, trace = runtime.answer_with_trace(question)
             citations = {
-                chunk.id: {
-                    "id": chunk.id,
-                    "name": paths[chunk.document_id],
-                    "locator": chunk.locator,
+                evidence.chunk_id: {
+                    "id": evidence.chunk_id,
+                    "name": evidence.source_path,
+                    "locator": evidence.locator,
                 }
-                for chunk in runtime.corpus.chunks
+                for evidence in trace.evidence
             }
+            for result in trace.tool_results:
+                tool_name = result.tool_id.replace("_", " ").capitalize()
+                for reference in result.citations:
+                    citations.setdefault(
+                        reference, {"id": reference, "name": tool_name, "locator": "Tool result"}
+                    )
             return {
                 "status": answer.status,
                 "text": answer.text,
@@ -359,6 +366,19 @@ def create_app() -> FastAPI:
             raise HTTPException(503, str(error)) from error
         finally:
             inference_lock.release()
+
+    if os.environ.get("FORGEAI_SERVE_WEB", "").strip().lower() == "true":
+        web_dist = Path("web/dist").resolve()
+        index = web_dist / "index.html"
+        assets = web_dist / "assets"
+        if not index.is_file() or not assets.is_dir():
+            raise RuntimeError("Build web/dist before enabling FORGEAI_SERVE_WEB.")
+
+        @application.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+        def web_index() -> FileResponse:
+            return FileResponse(index)
+
+        application.mount("/assets", StaticFiles(directory=assets), name="web-assets")
 
     return application
 

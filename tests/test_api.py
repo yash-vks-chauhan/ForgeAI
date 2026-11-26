@@ -5,9 +5,13 @@ import zipfile
 from threading import Event
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from forgeai import api
+from forgeai.contracts import ChatResponse
+from forgeai.runtime import AnswerEvidence, AnswerTrace
+from forgeai.tools import ToolResult
 
 
 def submit(
@@ -62,12 +66,27 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         assert definition.name == "agent.json"
         assert type(model) is api.OllamaModel
         return SimpleNamespace(
-            answer=lambda _question: SimpleNamespace(
-                status="answer", text="Three books.", citations=["chunk-1"]
-            ),
-            corpus=SimpleNamespace(
-                documents=[SimpleNamespace(id="doc-1", path="policy.md")],
-                chunks=[SimpleNamespace(id="chunk-1", document_id="doc-1", locator="words 1-5")],
+            answer_with_trace=lambda _question: (
+                ChatResponse(
+                    status="answer",
+                    text="Three books.",
+                    citations=["chunk-1", "tool:calculator", "tool:weather_forecast"],
+                ),
+                AnswerTrace(
+                    evidence=[
+                        AnswerEvidence(
+                            chunk_id="chunk-1",
+                            document_id="doc-1",
+                            source_path="policy.md",
+                            locator="words 1-5",
+                            text="Eligible members borrow three books.",
+                        )
+                    ],
+                    tool_results=[
+                        ToolResult("csv_lookup", {}, ("chunk-1",)),
+                        ToolResult("calculator", {"value": "3"}, ("tool:calculator",)),
+                    ],
+                ),
             ),
         )
 
@@ -121,7 +140,10 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         assert chat.json() == {
             "status": "answer",
             "text": "Three books.",
-            "citations": [{"id": "chunk-1", "name": "policy.md", "locator": "words 1-5"}],
+            "citations": [
+                {"id": "chunk-1", "name": "policy.md", "locator": "words 1-5"},
+                {"id": "tool:calculator", "name": "Calculator", "locator": "Tool result"},
+            ],
         }
 
         monkeypatch.setattr(api, "JOB_TTL_SECONDS", 0)
@@ -148,3 +170,55 @@ def test_rejected_uploads_leave_no_files(monkeypatch):
         monkeypatch.setattr(api, "MAX_UPLOAD_BYTES", 100)
         assert submit(client).status_code == 413
         assert list(client.app.state.workspace.iterdir()) == []
+
+
+@pytest.mark.parametrize("serve_web", [False, True])
+def test_built_web_is_opt_in_and_keeps_api_routes(tmp_path, monkeypatch, serve_web):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("FORGEAI_PROVIDER", "cloudflare")
+    monkeypatch.setenv("FORGEAI_REVIEWER_TOKEN", "review-token")
+    monkeypatch.delenv("FORGEAI_WEB_ORIGIN", raising=False)
+    monkeypatch.delenv("FORGEAI_SERVE_WEB", raising=False)
+    if serve_web:
+        monkeypatch.setenv("FORGEAI_SERVE_WEB", "true")
+
+    dist = tmp_path / "web" / "dist"
+    assets = dist / "assets"
+    assets.mkdir(parents=True)
+    index = b'<script type="module" src="/assets/index.js"></script>'
+    script = b"document.body.textContent = 'ForgeAI';"
+    (dist / "index.html").write_bytes(index)
+    (assets / "index.js").write_bytes(script)
+
+    with TestClient(api.create_app()) as client:
+        page = client.get("/")
+        asset = client.get("/assets/index.js")
+        if serve_web:
+            assert page.status_code == asset.status_code == 200
+            assert page.headers["content-type"].startswith("text/html")
+            assert page.content == index
+            assert asset.content == script
+            assert client.head("/").status_code == 200
+        else:
+            assert page.status_code == asset.status_code == 404
+            assert page.json() == {"detail": "Not Found"}
+
+        assert client.get("/api/health").json() == {
+            "status": "ok",
+            "provider": "cloudflare",
+            "reviewer_token_required": True,
+        }
+        assert client.get("/api/jobs").status_code == 405
+        assert client.get("/api/missing").json() == {"detail": "Not Found"}
+        assert submit(client).status_code == 401
+        authorized = client.post("/api/jobs", headers={"Authorization": "Bearer review-token"})
+        assert authorized.status_code == 415
+        assert "/" not in client.get("/openapi.json").json()["paths"]
+
+
+def test_frontend_opt_in_requires_a_build(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("FORGEAI_SERVE_WEB", "true")
+
+    with pytest.raises(RuntimeError, match="Build web/dist before enabling FORGEAI_SERVE_WEB"):
+        api.create_app()

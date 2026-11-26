@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: forgeai
+    runtime: python
+    plan: free
+    buildCommand: uv sync --locked --no-dev && npm --prefix web ci --include=dev && npm --prefix web run build
+    startCommand: uv run --no-sync uvicorn forgeai.api:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: FORGEAI_PROVIDER
+        value: cloudflare
+      - key: FORGEAI_SERVE_WEB
+        value: "true"
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: FORGEAI_REVIEWER_TOKEN
+        generateValue: true

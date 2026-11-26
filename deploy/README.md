@@ -32,4 +32,22 @@ render blueprints validate deploy/render.yaml --workspace WORKSPACE_ID
 
 For a Render Static Site instead of Vercel, use `web/` as its root, `npm ci && npm run build` as its build command, and `dist` as its publish directory. Use the same `VITE_API_BASE_URL` and set the API's allowed origin to the Static Site's HTTPS URL. [Render Static Sites](https://render.com/docs/static-sites)
 
+### Single Render service
+
+Use `deploy/render-single.yaml` as the Blueprint path to serve the frontend and API from one Free Render web service. Render's Python runtime includes Node and npm for the Vite build. The Blueprint enables `FORGEAI_SERVE_WEB=true` so FastAPI serves the built `web/dist` page and assets. Open the service's HTTPS URL to launch the app. Vite uses relative `/api` requests when `VITE_API_BASE_URL` is unset, so this setup omits both that variable and `FORGEAI_WEB_ORIGIN`. [Render native runtimes](https://render.com/docs/native-runtimes)
+
+Allow Render's GitHub app to read the private repository. Supply the account ID and a Workers AI REST API token through Render's environment settings. The Blueprint generates the reviewer token for protected API requests. [Render GitHub access](https://render.com/docs/git-provider) · [Workers AI token setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/)
+
+```sh
+render blueprints validate deploy/render-single.yaml --workspace WORKSPACE_ID
+```
+
+To check the same layout locally, build the web app and run the API from the repository root with the frontend enabled.
+
+```sh
+npm --prefix web ci --include=dev
+npm --prefix web run build
+FORGEAI_SERVE_WEB=true uv run --locked uvicorn forgeai.api:app --host 127.0.0.1 --port 8000
+```
+
 The API only runs one build or chat operation at a time. It stores runs in temporary per-job folders, removes completed jobs after one hour, and loses job state if the process restarts. Download material while the run is available.
