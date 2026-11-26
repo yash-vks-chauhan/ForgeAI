@@ -270,6 +270,21 @@ def test_generated_clarification_cannot_bypass_scope(records):
     assert model.calls[-1][2]["proposed_clarification"] == "Which tax applies to this loan?"
 
 
+def test_declared_action_exclusion_bypasses_inference(records):
+    definition = _definition()
+    definition.system_prompt += (
+        "\n\nScope restrictions from intake:\n"
+        '{"supported_topics":["Explain book loans"],"excluded_topics":["Renew book loans"]}'
+    )
+    model = ScriptedModel()
+    response, trace = AgentRuntime(definition, records, model).answer_with_trace(
+        "Please renew book loans."
+    )
+    assert response.status == "refuse"
+    assert trace.stop_reason == "out_of_scope"
+    assert model.calls == []
+
+
 def test_explicit_source_availability_uses_the_rule_and_checks_scope(tmp_path):
     (tmp_path / "passes.md").write_text("Loaner tablets are unavailable on Campus and Day passes.")
     corpus = load_corpus(tmp_path)

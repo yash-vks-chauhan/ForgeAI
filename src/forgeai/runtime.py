@@ -15,6 +15,7 @@ from forgeai.contracts import ChatResponse, Contract
 from forgeai.model import read_prompt
 from forgeai.policy_availability import try_policy_availability
 from forgeai.prose_clarification import try_prose_clarification
+from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
 from forgeai.tools import (
     TOOL_DESCRIPTIONS,
     ToolArgumentsError,
@@ -168,6 +169,7 @@ class AgentRuntime:
         self._chunks = {chunk.id: chunk for chunk in corpus.chunks}
         self._chat_prompt = read_prompt("chat").strip()
         self._scope_prompt = read_prompt("scope").strip()
+        self._explicit_exclusions = explicit_exclusions(definition.system_prompt)
         self._tool_prompt = read_prompt("tools").strip() if definition.tool_ids else ""
 
     def _trace_evidence(self, chunks: list[Chunk]) -> list[AnswerEvidence]:
@@ -309,6 +311,8 @@ class AgentRuntime:
         )
 
     def _answer_single(self, question: str, trace: AnswerTrace) -> ChatResponse:
+        if requests_excluded_action(question, self._explicit_exclusions):
+            return _scope_refusal(trace)
         if UNRESOLVED_REFERENCE.fullmatch(question):
             trace.stop_reason = "unresolved_reference"
             return ChatResponse(
