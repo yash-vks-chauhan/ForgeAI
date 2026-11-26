@@ -1,0 +1,14 @@
+/bc68f4d5-8264-48b2-af89-07c692289f40.pdf
+/runs/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.vercel/
+node_modules/
+/web/dist/
+.env
+.env.*
+
+/output/playwright/

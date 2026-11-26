@@ -1,0 +1,74 @@
+# ForgeAI
+
+ForgeAI builds a runnable, document-grounded agent from a short brief and a folder of files. It generates and freezes source-backed evaluation cases, scores the agent, and tries up to two targeted repairs. Runs include the evidence and the reasons for failures and stop decisions.
+
+## Setup
+
+Use Python 3.12 with SQLite FTS5, [uv](https://docs.astral.sh/uv/), and [Ollama](https://ollama.com/download). Start Ollama and run the following from the repository root.
+
+```sh
+uv sync --locked
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+```
+
+## Build and chat
+
+```sh
+uv run --locked forgeai build --unattended \
+  --brief examples/library/brief.md --docs examples/library/docs --out runs/library
+
+uv run --locked forgeai chat --definition runs/library/agent.json \
+  --question 'What card can a 15-year-old resident get with guardian consent, and what is its book loan limit?'
+
+uv run --locked forgeai build --unattended \
+  --brief examples/rental/brief.md --docs examples/rental/docs --out runs/rental
+```
+
+Omit `--question` to open interactive chat. A run includes its own source snapshot. Keep it with the definition when moving or downloading the run. Use a fresh output directory for each build.
+
+The document loader accepts UTF-8 Markdown, text, CSV, and PDFs with extractable text. It records skipped files and preserves PDF pages, CSV rows, and text spans. The library fixture deliberately omits the opening hours requested in its brief. The rental fixture uses a rate-card row and the rental terms to calculate a pickup quote.
+
+### Inspect the evidence
+
+- `requirements.json` holds the interview, coverage decisions, assumptions, and selected tools.
+- `evals.json` holds the frozen questions, expected behavior, facts, and source excerpts.
+- `scorecards.json` and `iteration-log.json` show each evaluated revision and why a repair was accepted or rejected.
+- `traces/` holds per-case retrieved evidence, tool results, verdicts, and response details.
+- `agent.json` is the selected runnable definition. `report.md` summarizes the result and `report.json` includes structured scores, budget usage, and remaining failures. An incomplete build may retain a runnable baseline and partial traces.
+
+The default suite aims for 10 single-document cases, four refusals, three clarifications, and three cross-document cases. If the corpus cannot support the required diversity, the build reports an incomplete evaluation and retains any validated partial cases. A completed scorecard can still miss the quality target. The target is at least 85% passing, all refusals passing, and zero unsupported claims or unscored cases.
+
+## Additional modes
+
+- **Prompt tournament.** Add `--tournament` to a build to compare two generated system prompts on the same cases. The first prompt wins ties.
+- **Budget.** The default limits are 900 seconds and 300,000 model tokens. Use `--budget-seconds` and `--token-budget` to override them. Reports distinguish provider token counts from conservatively reserved estimates.
+- **Human checkpoint.** Use `--review-requirements` in an interactive terminal instead of `--unattended`. Approve the requirements, edit them using `$EDITOR`, or cancel. Edits to the scope or supported topics trigger a new coverage check.
+- **Baseline comparison.** Run the factory first. Supply your own handwritten system prompt, and compare it with the selected factory agent using the same model, documents, retrieval, tool set, and cases.
+- **Regression.** Change a copy of a document folder and replay the original cases against a freshly generated agent. The report distinguishes changed or missing source quotes from regressions against still-current expectations.
+
+```sh
+uv run --locked forgeai compare-baseline --run runs/library \
+  --prompt examples/library/human-baseline.md --out runs/library-comparison
+
+uv run --locked forgeai regression --run runs/library \
+  --docs path/to/updated/docs --out runs/library-regression
+```
+
+## Browser app
+
+Start the API with `uv run --locked forgeai serve`. In a second terminal, run `npm ci` and `npm run dev` in `web/`, then open the URL Vite prints. The UI covers document uploads, run progress, results, artifact download, and chat. See the [local and free hosting configuration](deploy/README.md).
+
+To probe hosted inference, supply `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in the process environment and run `uv run --locked forgeai probe-hosted`. Use `--provider cloudflare` for an explicitly hosted CLI build. The browser API uses Ollama locally and selects Cloudflare when `FORGEAI_PROVIDER=cloudflare` is configured server-side.
+
+## Verify
+
+```sh
+uv run --locked pytest -q
+uv run --locked ruff check src tests
+uv run --locked ruff format --check src tests
+cd web
+npm ci
+npm run build
+```
+
+The [implementation plan](FORGEAI_PLAN.md) tracks the assignment criteria. The two development corpora are fictional, with [synthesis provenance](examples/SYNTHESIS_PROMPT.md).

@@ -1,0 +1,250 @@
+import React, { useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import './styles.css'
+
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+
+async function request(path, token, options = {}) {
+  const headers = new Headers(options.headers)
+  if (token.trim()) headers.set('Authorization', `Bearer ${token.trim()}`)
+  const response = await fetch(`${apiBase}/api${path}`, { ...options, headers })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    const failure = new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status}).`)
+    failure.status = response.status
+    throw failure
+  }
+  return response
+}
+
+function JsonDetails({ label, value }) {
+  if (value == null) return null
+  return (
+    <details>
+      <summary>{label}</summary>
+      <pre>{JSON.stringify(value, null, 2)}</pre>
+    </details>
+  )
+}
+
+function Results({ job, onDownload, downloading }) {
+  if (job.status !== 'completed') return null
+  const unsupported = job.requirements?.topics?.filter((topic) => topic.status === 'unsupported') || []
+  const score = job.report?.score
+  const failures = job.report?.remaining_failures || []
+  return (
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading">Results</h2>
+      {job.run_status && <p>Status: {job.run_status.replaceAll('_', ' ')}</p>}
+      {job.stop_reason && <p>{job.stop_reason.replaceAll('_', ' ')}</p>}
+      {score && (
+        <p><strong>{score.passed}/{score.total} passed</strong> · {score.unscored} unscored</p>
+      )}
+      {job.report?.error && <p role="alert">{job.report.error}</p>}
+      {unsupported.length > 0 && (
+        <>
+          <h3>Unsupported topics</h3>
+          <ul>{unsupported.map((topic) => <li key={topic.topic}>{topic.topic} — {topic.reason}</li>)}</ul>
+        </>
+      )}
+      {failures.length > 0 && (
+        <details>
+          <summary>Remaining evaluation problems ({failures.length})</summary>
+          <ul>{failures.map((item) => <li key={item.case_id}>{item.case_id} — {item.reason}</li>)}</ul>
+        </details>
+      )}
+      <JsonDetails label="Requirements" value={job.requirements} />
+      <JsonDetails label="Scorecards" value={job.scorecards} />
+      <JsonDetails label="Run report" value={job.report} />
+      {job.can_download && (
+        <button type="button" onClick={onDownload} disabled={downloading}>
+          {downloading ? 'Downloading…' : 'Download run ZIP'}
+        </button>
+      )}
+    </section>
+  )
+}
+
+function App() {
+  const [health, setHealth] = useState(null)
+  const [token, setToken] = useState('')
+  const [job, setJob] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const [chatting, setChatting] = useState(false)
+  const [transcript, setTranscript] = useState([])
+  const [question, setQuestion] = useState('')
+  const [error, setError] = useState('')
+  const [pollError, setPollError] = useState('')
+  const running = job?.status === 'running'
+  const jobId = job?.id
+
+  useEffect(() => {
+    let timeout
+    const controller = new AbortController()
+    async function connect() {
+      try {
+        const response = await request('/health', '', { signal: controller.signal })
+        setHealth(await response.json())
+      } catch {
+        if (!controller.signal.aborted) timeout = window.setTimeout(connect, 4000)
+      }
+    }
+    connect()
+    return () => { controller.abort(); window.clearTimeout(timeout) }
+  }, [])
+
+  useEffect(() => {
+    if (!running || !jobId) return undefined
+    const controller = new AbortController()
+    let timeout
+    async function poll() {
+      let next
+      try {
+        const response = await request(`/jobs/${jobId}`, token, { signal: controller.signal })
+        next = await response.json()
+        setJob(next)
+        setPollError('')
+      } catch (pollFailure) {
+        if (controller.signal.aborted) return
+        if (pollFailure.status === 404) {
+          setJob((previous) => ({ ...previous, status: 'failed', error: pollFailure.message }))
+          return
+        }
+        setPollError(pollFailure.message)
+      }
+      if (!controller.signal.aborted && (!next || next.status === 'running')) {
+        timeout = window.setTimeout(poll, 1800)
+      }
+    }
+    poll()
+    return () => { controller.abort(); window.clearTimeout(timeout) }
+  }, [jobId, running, token])
+
+  async function build(event) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    form.set('tournament', form.has('tournament') ? 'true' : 'false')
+    setSubmitting(true)
+    setError('')
+    try {
+      const response = await request('/jobs', token, { method: 'POST', body: form })
+      setJob(await response.json())
+      setTranscript([])
+      setQuestion('')
+      setPollError('')
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function download() {
+    setDownloading(true)
+    setError('')
+    try {
+      const response = await request(`/jobs/${jobId}/download`, token)
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `forgeai-${jobId.slice(0, 8)}.zip`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  async function chat(event) {
+    event.preventDefault()
+    const asked = question.trim()
+    if (!asked) return
+    setChatting(true)
+    setError('')
+    try {
+      const response = await request(`/jobs/${jobId}/chat`, token, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: asked }),
+      })
+      const answer = await response.json()
+      setTranscript((previous) => [...previous, { question: asked, answer }])
+      setQuestion('')
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setChatting(false)
+    }
+  }
+
+  return (
+    <main>
+      <header>
+        <h1>ForgeAI</h1>
+        <p role="status">{health ? (health.provider === 'cloudflare' ? 'Hosted inference' : 'Local inference') : 'Connecting to the API…'}</p>
+      </header>
+
+      <section aria-labelledby="build-heading">
+        <h2 id="build-heading">Build an agent</h2>
+        {health?.reviewer_token_required && (
+          <label htmlFor="reviewer-token">
+            Reviewer access token
+            <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
+          </label>
+        )}
+        <form onSubmit={build}>
+          <label htmlFor="brief">Brief</label>
+          <textarea id="brief" name="brief" rows="5" maxLength="4000" required />
+          <label htmlFor="documents">Source documents</label>
+          <input id="documents" name="files" type="file" accept=".pdf,.txt,.md,.csv" multiple required aria-describedby="upload-limits" />
+          <small id="upload-limits">PDF, TXT, MD or CSV. Up to 12 files, 5 MB each and 12 MB total.</small>
+          <label className="checkbox">
+            <input type="checkbox" name="tournament" /> Compare two candidate prompts
+          </label>
+          <button disabled={!health || running || submitting || chatting || (health.reviewer_token_required && !token.trim())}>
+            {submitting ? 'Uploading…' : running ? 'Building…' : 'Build agent'}
+          </button>
+        </form>
+      </section>
+
+      {error && <p role="alert">{error}</p>}
+      {job && (
+        <section aria-labelledby="progress-heading">
+          <h2 id="progress-heading">Run progress</h2>
+          <p role="status">{job.error || pollError || (running ? 'Running' : job.status === 'failed' ? 'Failed' : 'Finished')}</p>
+          {job.events?.length > 0 && <ol>{job.events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>}
+        </section>
+      )}
+      {job && <Results job={job} onDownload={download} downloading={downloading} />}
+
+      {job?.has_agent && (
+        <section aria-labelledby="chat-heading">
+          <h2 id="chat-heading">Chat with this agent</h2>
+          {transcript.map(({ question: asked, answer }, index) => (
+            <article key={index}>
+              <h3>{asked}</h3>
+              <p>{answer.text}</p>
+              {answer.citations.length > 0 && (
+                <ul aria-label="Sources">
+                  {answer.citations.map((source) => <li key={source.id}>{source.name}, {source.locator}</li>)}
+                </ul>
+              )}
+            </article>
+          ))}
+          <form onSubmit={chat}>
+            <label htmlFor="question">Question</label>
+            <input id="question" value={question} onChange={(event) => setQuestion(event.target.value)} maxLength="2000" required />
+            <button disabled={chatting || submitting || !question.trim()}>{chatting ? 'Answering…' : 'Ask'}</button>
+          </form>
+        </section>
+      )}
+    </main>
+  )
+}
+
+createRoot(document.getElementById('root')).render(<App />)

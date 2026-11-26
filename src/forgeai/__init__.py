@@ -1,0 +1,1 @@
+"""ForgeAI document agent factory."""

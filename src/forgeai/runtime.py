@@ -1,0 +1,229 @@
+"""Generic runtime for any saved ForgeAI agent definition."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import TYPE_CHECKING, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, create_model
+
+from forgeai.contracts import ChatResponse, Contract
+from forgeai.model import read_prompt
+from forgeai.tools import (
+    TOOL_DESCRIPTIONS,
+    ToolArgumentsError,
+    ToolError,
+    ToolRegistry,
+    ToolResult,
+)
+
+if TYPE_CHECKING:
+    from forgeai.contracts import AgentDefinition
+    from forgeai.documents import Chunk, Corpus
+    from forgeai.model import ModelClient
+
+MAX_TOOL_CALLS = 2
+# A standalone question with only a pronoun for its object has no prior turn
+# from which to resolve that reference.
+UNRESOLVED_REFERENCE = re.compile(
+    r"^(?:can|could|may|should|must|do|does|would|will)\s+"
+    r"(?:i|we|you|they|he|she)\s+(?:[a-z'-]+\s+){1,3}"
+    r"(?:it|them|this one|that one|these|those)\s*[?!.]*$",
+    re.IGNORECASE,
+)
+
+
+class ToolPlan(BaseModel):
+    """One proposed tool call, validated again against the runtime allowlist."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tool_id: Literal["none", "csv_lookup", "calculator", "current_date", "weather_forecast"]
+    arguments: dict[str, str | int | float] = Field(max_length=4)
+
+
+class AnswerEvidence(Contract):
+    chunk_id: str
+    document_id: str
+    source_path: str
+    locator: str
+    text: str
+
+
+class AnswerTrace(Contract):
+    retrieved_chunk_ids: list[str] = Field(default_factory=list)
+    evidence: list[AnswerEvidence] = Field(default_factory=list)
+    tool_results: list[ToolResult] = Field(default_factory=list)
+    rejected_responses: list[ChatResponse] = Field(default_factory=list)
+    stop_reason: (
+        Literal["generated", "unresolved_reference", "no_evidence", "invalid_citations"] | None
+    ) = None
+
+
+class AgentRuntime:
+    def __init__(self, definition: AgentDefinition, corpus: Corpus, model: ModelClient) -> None:
+        self.definition = definition
+        self.corpus = corpus
+        self.model = model
+        self.registry = ToolRegistry(corpus, definition.tool_ids)
+        self._sources = {document.id: document for document in corpus.documents}
+        self._chunks = {chunk.id: chunk for chunk in corpus.chunks}
+        self._chat_prompt = read_prompt("chat").strip()
+        self._tool_prompt = read_prompt("tools").strip() if definition.tool_ids else ""
+
+    def _trace_evidence(self, chunks: list[Chunk]) -> list[AnswerEvidence]:
+        return [
+            AnswerEvidence(
+                chunk_id=chunk.id,
+                document_id=chunk.document_id,
+                source_path=self._sources[chunk.document_id].path,
+                locator=str(chunk.locator),
+                text=chunk.text,
+            )
+            for chunk in chunks
+        ]
+
+    def _evidence(self, records: list[AnswerEvidence]) -> list[dict[str, str]]:
+        return [
+            {
+                "id": item.chunk_id,
+                "source": item.source_path,
+                "locator": item.locator,
+                "text": item.text,
+            }
+            for item in records
+        ]
+
+    def _tool_results(
+        self, question: str, evidence: list[dict[str, str]], trace: AnswerTrace
+    ) -> None:
+        available = {tool_id: TOOL_DESCRIPTIONS[tool_id] for tool_id in self.definition.tool_ids}
+        if not available:
+            return
+        csv_catalog = (
+            [
+                {"document_id": doc.id, "path": doc.path, "columns": list(doc.columns)}
+                for doc in self.corpus.documents
+                if doc.id in self.corpus.csv_rows
+            ]
+            if "csv_lookup" in available
+            else []
+        )
+        for _ in range(min(MAX_TOOL_CALLS, len(available))):
+            available_id = Literal[("none", *available)]
+            plan_schema = create_model(
+                "AvailableToolPlan", __base__=ToolPlan, tool_id=(available_id, ...)
+            )
+            context = {
+                "question": question,
+                "evidence": evidence,
+                "available_tools": available,
+                "csv_catalog": csv_catalog if "csv_lookup" in available else [],
+                "tool_results": [result.as_record() for result in trace.tool_results],
+            }
+            plan = self.model.generate(
+                plan_schema,
+                system=self._tool_prompt + "\n\nAgent profile:\n" + self.definition.system_prompt,
+                user=json.dumps(context, ensure_ascii=False),
+            )
+            if plan.tool_id == "none":
+                break
+            if plan.tool_id not in available:
+                raise ToolError(f"Tool plan selected unavailable tool {plan.tool_id!r}.")
+            try:
+                result = self.registry.run(plan.tool_id, plan.arguments)
+            except ToolArgumentsError as error:
+                corrected = self.model.generate(
+                    self.registry.argument_model(plan.tool_id),
+                    system=(
+                        self._tool_prompt
+                        + "\nReturn only the exact arguments for the selected tool. "
+                        + "Copy document IDs and column names from the CSV catalog."
+                    ),
+                    user=json.dumps(
+                        {
+                            **context,
+                            "selected_tool": plan.tool_id,
+                            "previous": plan.arguments,
+                        },
+                        ensure_ascii=False,
+                    ),
+                )
+                arguments = corrected.model_dump()
+                arguments.update(
+                    {
+                        key: value
+                        for key, value in plan.arguments.items()
+                        if key in arguments and key not in error.fields
+                    }
+                )
+                result = self.registry.run(plan.tool_id, arguments)
+            trace.tool_results.append(result)
+            del available[plan.tool_id]
+
+    def answer(self, question: str) -> ChatResponse:
+        response, _ = self.answer_with_trace(question)
+        return response
+
+    def answer_with_trace(
+        self, question: str, *, trace: AnswerTrace | None = None
+    ) -> tuple[ChatResponse, AnswerTrace]:
+        """Answer a question and retain the evidence used in this run."""
+        trace = trace if trace is not None else AnswerTrace()
+        question = question.strip()
+        if not question:
+            raise ValueError("A question is required.")
+        if UNRESOLVED_REFERENCE.fullmatch(question):
+            trace.stop_reason = "unresolved_reference"
+            return ChatResponse(
+                status="clarify", text="Which item are you referring to?", citations=[]
+            ), trace
+
+        chunks = self.corpus.search(question, top_k=self.definition.retrieval.top_k)
+        trace.retrieved_chunk_ids = [chunk.id for chunk in chunks]
+        trace.evidence = self._trace_evidence(chunks)
+        self._tool_results(question, self._evidence(trace.evidence), trace)
+        accessible = {chunk.id: chunk for chunk in chunks}
+        for result in trace.tool_results:
+            for citation in result.citations:
+                if citation in self._chunks:
+                    accessible[citation] = self._chunks[citation]
+        trace.evidence = self._trace_evidence(list(accessible.values()))
+        citation_ids = set(accessible).union(
+            ref for result in trace.tool_results for ref in result.citations
+        )
+        if not citation_ids:
+            trace.stop_reason = "no_evidence"
+            return ChatResponse(
+                status="refuse",
+                text="I could not find supporting evidence in the supplied sources.",
+                citations=[],
+            ), trace
+
+        user = json.dumps(
+            {
+                "question": question,
+                "evidence": self._evidence(trace.evidence),
+                "tool_results": [result.as_record() for result in trace.tool_results],
+            },
+            ensure_ascii=False,
+        )
+        system = "\n\n".join(
+            (self.definition.system_prompt, self.definition.output_contract, self._chat_prompt)
+        )
+        for _ in range(2):
+            response = self.model.generate(ChatResponse, system=system, user=user).for_output()
+            if set(response.citations) <= citation_ids and (
+                response.status != "answer" or response.citations
+            ):
+                trace.stop_reason = "generated"
+                return response, trace
+            trace.rejected_responses.append(response)
+            system += "\nRegenerate using only the exact citation IDs from this request."
+        trace.stop_reason = "invalid_citations"
+        return ChatResponse(
+            status="refuse",
+            text="I could not verify the citations for an answer.",
+            citations=[],
+        ), trace

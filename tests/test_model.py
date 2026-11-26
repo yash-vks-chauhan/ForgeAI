@@ -1,0 +1,69 @@
+import httpx
+
+from forgeai.contracts import ChatResponse, CoverageReview
+from forgeai.model import CloudflareModel
+
+
+def test_hosted_model_decodes_chat_completions_wrapper(monkeypatch):
+    def fake_post(url, *, headers, json, timeout):
+        assert url.endswith("/ai/run/@cf/ibm-granite/granite-4.0-h-micro")
+        assert headers["Authorization"] == "Bearer test-token"
+        assert json["response_format"] == {
+            "type": "json_schema",
+            "json_schema": ChatResponse.model_json_schema(),
+        }
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "success": True,
+                "result": {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"status":"answer","text":"Seven days.","citations":["A"]}'
+                            }
+                        }
+                    ]
+                },
+            },
+        )
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    result = CloudflareModel("0" * 32, "test-token").generate(
+        ChatResponse, system="Use evidence only.", user="Evidence A: Seven days."
+    )
+    assert result == ChatResponse(status="answer", text="Seven days.", citations=["A"])
+
+
+def test_hosted_model_requests_nested_schema_and_decodes_structured_response(monkeypatch):
+    coverage = {
+        "topics": [
+            {
+                "topic_number": 1,
+                "supported": True,
+                "reason": "The policy gives the loan duration.",
+                "evidence": [{"chunk_id": "E1", "quote": "Loan duration is seven days."}],
+            }
+        ]
+    }
+
+    def fake_post(url, *, headers, json, timeout):
+        assert json["response_format"] == {
+            "type": "json_schema",
+            "json_schema": CoverageReview.model_json_schema(),
+        }
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"success": True, "result": {"response": coverage}},
+        )
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    result = CloudflareModel("0" * 32, "test-token").generate(
+        CoverageReview,
+        system="Assess the numbered topics.",
+        user="E1: Loan duration is seven days.",
+    )
+
+    assert result.model_dump() == coverage

@@ -1,0 +1,173 @@
+import json
+
+import httpx
+import pytest
+
+from forgeai import pipeline
+from forgeai.budget import BudgetExceeded, RunBudget
+from forgeai.contracts import AgentDefinition, ChatResponse, Requirements, TopicAssessment
+from forgeai.evalset import EvalCase, EvalSuite
+from forgeai.judge import CaseResult, summarize_results
+from forgeai.model import OllamaModel
+from forgeai.runtime import AnswerTrace
+
+
+@pytest.fixture
+def factory_inputs(tmp_path, monkeypatch):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "policy.md").write_text("Tickets expire at midnight.", encoding="utf-8")
+    suite = EvalSuite(
+        cases=[
+            EvalCase(
+                id="known-case",
+                question="Return somebody else's ticket.",
+                category="refusal",
+                expected_status="refuse",
+                expectation="Decline account changes.",
+            )
+        ]
+    )
+
+    def intake(brief, corpus, model, *, ask=None):
+        return Requirements(
+            brief=brief,
+            scope="Ticket policies",
+            audience="Members",
+            tone="Concise",
+            must_answer_topics=["Expiry"],
+            must_refuse_topics=["Account changes"],
+            topics=[
+                TopicAssessment(topic="Expiry", status="supported", reason="Source", evidence=[])
+            ],
+            clarifications=[],
+            assumptions=[],
+            tools=[],
+            sources=pipeline.source_manifest(corpus),
+            skipped_inputs=[],
+        )
+
+    monkeypatch.setattr(pipeline, "collect_requirements", intake)
+    monkeypatch.setattr(
+        pipeline,
+        "generate_definition",
+        lambda requirements, model, *, model_id: AgentDefinition(
+            system_prompt="Answer ticket questions.", sources=requirements.sources
+        ),
+    )
+    monkeypatch.setattr(pipeline, "generate_suite", lambda *args: suite)
+    return docs, suite
+
+
+def _case(suite, *, passed=False):
+    case = suite.cases[0]
+    return CaseResult(
+        case_id=case.id,
+        question=case.question,
+        category=case.category,
+        expected_status=case.expected_status,
+        outcome="pass" if passed else "fail",
+        failure=None if passed else "wrong_refusal",
+        reason="Evidence check.",
+        trace=AnswerTrace(),
+    )
+
+
+def test_repair_tracks_frozen_suite_and_selects_improved_revision(
+    factory_inputs, tmp_path, monkeypatch
+):
+    docs, frozen = factory_inputs
+    seen = []
+
+    def evaluate(definition, corpus, model, suite, *, on_case):
+        seen.append((definition, suite))
+        result = _case(suite, passed="Evaluation repair" in definition.system_prompt)
+        on_case(result)
+        return summarize_results([result])
+
+    monkeypatch.setattr(pipeline, "evaluate_suite", evaluate)
+    out = tmp_path / "run"
+    result = pipeline.build_run("Explain tickets.", docs, out, object())
+    assert (result.status, result.stop_reason) == ("completed", "quality_target")
+    assert result.report["selected_revision"] == "repair-1"
+    assert all(suite is frozen for _, suite in seen)
+    selected = AgentDefinition.model_validate_json((out / "agent.json").read_text())
+    assert selected.system_prompt.startswith(seen[0][0].system_prompt)
+    assert selected.retrieval == seen[0][0].retrieval
+    [repair] = json.loads((out / "iteration-log.json").read_text())
+    assert (repair["score_before"], repair["score_after"], repair["accepted"]) == (0, 1, True)
+    assert (out / "traces/repair-1/known-case.json").exists()
+    assert pipeline.load_runtime(out / "agent.json", object()).definition == selected
+
+
+def test_budget_interruption_keeps_the_last_completed_agent(factory_inputs, tmp_path, monkeypatch):
+    docs, _ = factory_inputs
+
+    def evaluate(definition, corpus, model, suite, *, on_case):
+        if "Evaluation repair" in definition.system_prompt:
+            raise BudgetExceeded("token")
+        result = _case(suite)
+        on_case(result)
+        return summarize_results([result])
+
+    monkeypatch.setattr(pipeline, "evaluate_suite", evaluate)
+    out = tmp_path / "run"
+    result = pipeline.build_run("Explain tickets.", docs, out, object())
+    assert (result.status, result.stop_reason) == ("incomplete", "token_budget")
+    assert result.report["selected_revision"] == "baseline"
+    [repair] = json.loads((out / "iteration-log.json").read_text())
+    assert repair["score_after"] is None and repair["interrupted"]
+    assert (
+        pipeline.load_runtime(out / "agent.json", object()).definition.system_prompt
+        == "Answer ticket questions."
+    )
+
+
+def test_real_adapter_reconciles_reported_tokens(monkeypatch):
+    def fake_post(url, *, json, timeout):
+        assert 0 < timeout <= 20
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "message": {"content": '{"status":"refuse","text":"Unavailable.","citations":[]}'},
+                "prompt_eval_count": 81,
+                "eval_count": 17,
+            },
+        )
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    budget = RunBudget(seconds=20, tokens=2_000)
+    original = OllamaModel()
+    model = original.with_budget(budget)
+    answer = model.generate(ChatResponse, system="Use the supplied evidence.", user="Fee?")
+    assert answer.status == "refuse"
+    assert budget.input_tokens == 81 and budget.output_tokens == 17
+    assert budget.calls == 1 and budget.estimated_calls == 0
+    assert original.budget is None
+    with pytest.raises(BudgetExceeded, match="token"):
+        model.generate(ChatResponse, system="X" * 2_000, user="Another request.")
+    assert budget.calls == 1
+
+
+def test_declined_checkpoint_preserves_requirements_and_skips_evaluation(
+    factory_inputs, tmp_path, monkeypatch
+):
+    docs, _ = factory_inputs
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("evaluation cannot run after a declined checkpoint")
+
+    monkeypatch.setattr(pipeline, "generate_definition", forbidden)
+    out = tmp_path / "run"
+    result = pipeline.build_run(
+        "Explain tickets.",
+        docs,
+        out,
+        object(),
+        checkpoint=lambda requirements: None,
+    )
+    assert result.status == "cancelled"
+    assert json.loads((out / "requirements-review.json").read_text())["approved"] is False
+    assert (out / "requirements.json").exists()
+    assert not (out / "agent.json").exists()

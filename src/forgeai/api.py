@@ -1,0 +1,366 @@
+"""HTTP entry points for the same build and chat pipeline as the CLI."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import secrets
+import shutil
+import time
+import zipfile
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager, suppress
+from dataclasses import dataclass, field
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Lock
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
+
+from forgeai.documents import SUPPORTED_KINDS
+from forgeai.model import CloudflareModel, ModelError, OllamaModel
+from forgeai.pipeline import BuildOptions, build_run, load_runtime
+
+MAX_FILES = 12
+MAX_FILE_BYTES = 5 * 1024 * 1024
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 40 * 1024 * 1024
+MAX_BRIEF_CHARS = 4_000
+MAX_QUESTION_CHARS = 2_000
+JOB_TTL_SECONDS = 60 * 60
+MAX_JOBS = 8
+LOGGER = logging.getLogger(__name__)
+
+
+class UploadLimitExceeded(MultiPartException):
+    pass
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+
+
+@dataclass
+class Job:
+    home: Path
+    status: str = "running"
+    events: deque[str] = field(default_factory=lambda: deque(maxlen=60))
+    error: str | None = None
+    finished_at: float | None = None
+    run_status: str | None = None
+    stop_reason: str | None = None
+
+    @property
+    def output(self) -> Path:
+        return self.home / "run"
+
+    @property
+    def archive(self) -> Path:
+        return self.home / "artifacts.zip"
+
+
+async def _save_inputs(request: Request, docs: Path) -> tuple[str, BuildOptions]:
+    if request.headers.get("content-type", "").split(";", 1)[0] != "multipart/form-data":
+        raise HTTPException(415, "Upload the brief and documents as form data.")
+
+    async def capped_stream():
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > MAX_UPLOAD_BYTES:
+                raise UploadLimitExceeded("The upload exceeds 12 MB.")
+            yield chunk
+
+    parser = MultiPartParser(
+        request.headers, capped_stream(), max_files=MAX_FILES, max_fields=2, max_part_size=16_000
+    )
+    try:
+        form = await parser.parse()
+    except UploadLimitExceeded as error:
+        raise HTTPException(413, error.message) from error
+    except MultiPartException as error:
+        raise HTTPException(400, error.message) from error
+
+    try:
+        brief = form.get("brief")
+        if not isinstance(brief, str) or not brief.strip() or len(brief) > MAX_BRIEF_CHARS:
+            raise HTTPException(422, "Enter a brief of 1 to 4,000 characters.")
+        tournament = form.get("tournament", "false")
+        if tournament not in ("true", "false"):
+            raise HTTPException(422, "Tournament must be true or false.")
+        files = form.getlist("files")
+        if not files or any(not isinstance(upload, UploadFile) for upload in files):
+            raise HTTPException(422, "Upload at least one source document.")
+
+        names: set[str] = set()
+        for upload in files:
+            name = upload.filename or ""
+            if (
+                not name.isprintable()
+                or name in (".", "..")
+                or "/" in name
+                or "\\" in name
+                or len(name.encode("utf-8")) > 200
+                or Path(name).suffix.lower() not in SUPPORTED_KINDS
+            ):
+                raise HTTPException(422, "Use a plain PDF, TXT, MD, or CSV file name.")
+            if name.casefold() in names:
+                raise HTTPException(422, "Each uploaded file needs a distinct name.")
+            names.add(name.casefold())
+            if upload.size is not None and upload.size > MAX_FILE_BYTES:
+                raise HTTPException(413, "Each document must be 5 MB or smaller.")
+            data = await upload.read(MAX_FILE_BYTES + 1)
+            if not data:
+                raise HTTPException(422, f"{name} is empty.")
+            if len(data) > MAX_FILE_BYTES:
+                raise HTTPException(413, "Each document must be 5 MB or smaller.")
+            with (docs / name).open("xb") as destination:
+                destination.write(data)
+        return brief.strip(), BuildOptions(tournament=tournament == "true")
+    finally:
+        await form.close()
+
+
+def _write_archive(job: Job) -> None:
+    files = [
+        path for path in sorted(job.output.rglob("*")) if path.is_file() and not path.is_symlink()
+    ]
+    if sum(path.stat().st_size for path in files) > MAX_ARCHIVE_BYTES:
+        return
+    with zipfile.ZipFile(job.archive, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in files:
+            archive.write(path, path.relative_to(job.output).as_posix())
+
+
+def _read_json(path: Path):
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return None
+
+
+def create_app() -> FastAPI:
+    provider = os.environ.get("FORGEAI_PROVIDER", "ollama").strip().lower()
+    if provider not in {"ollama", "cloudflare"}:
+        raise ValueError("FORGEAI_PROVIDER must be ollama or cloudflare.")
+    reviewer_token = os.environ.get("FORGEAI_REVIEWER_TOKEN", "").strip()
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in os.environ.get("FORGEAI_WEB_ORIGIN", "").split(",")
+        if origin.strip()
+    ]
+    jobs: dict[str, Job] = {}
+    jobs_lock = Lock()
+    inference_lock = Lock()
+
+    def configured_model():
+        if provider == "cloudflare":
+            return CloudflareModel.from_environment()
+        return OllamaModel()
+
+    def prune_jobs() -> None:
+        now = time.monotonic()
+        with jobs_lock:
+            expired = [
+                key
+                for key, job in jobs.items()
+                if job.finished_at is not None and now - job.finished_at >= JOB_TTL_SECONDS
+            ]
+            for key in expired:
+                shutil.rmtree(jobs.pop(key).home, ignore_errors=True)
+
+    async def cleanup_expired() -> None:
+        while True:
+            await asyncio.sleep(60)
+            await asyncio.to_thread(prune_jobs)
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        with TemporaryDirectory(prefix="forgeai-web-") as workspace:
+            application.state.workspace = Path(workspace)
+            executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="forgeai-build")
+            application.state.executor = executor
+            cleanup = asyncio.create_task(cleanup_expired())
+            try:
+                yield
+            finally:
+                cleanup.cancel()
+                with suppress(asyncio.CancelledError):
+                    await cleanup
+                await asyncio.to_thread(executor.shutdown, wait=True)
+                jobs.clear()
+
+    def authenticate(authorization: str = Header(default="")) -> None:
+        if reviewer_token and not secrets.compare_digest(
+            authorization.encode("utf-8"), f"Bearer {reviewer_token}".encode("utf-8")
+        ):
+            raise HTTPException(401, "Enter a valid reviewer access token.")
+
+    def job_for(job_id: str) -> Job:
+        job = jobs.get(job_id)
+        if job is None:
+            raise HTTPException(404, "The run was not found or has expired.")
+        return job
+
+    def run_job(job: Job, brief: str, docs: Path, model, options: BuildOptions) -> None:
+        def progress(message: str) -> None:
+            with jobs_lock:
+                job.events.append(message[:500])
+
+        result = None
+        error_message = None
+        try:
+            result = build_run(brief, docs, job.output, model, options=options, progress=progress)
+            _write_archive(job)
+        except ModelError as error:
+            error_message = str(error)
+        except Exception:
+            LOGGER.exception("ForgeAI browser build failed")
+            error_message = "The build stopped unexpectedly. Check the server log and retry."
+        finally:
+            shutil.rmtree(docs, ignore_errors=True)
+            with jobs_lock:
+                job.status = "failed" if error_message else "completed"
+                job.error = error_message
+                if result is not None:
+                    job.run_status = result.status
+                    job.stop_reason = result.stop_reason
+                job.finished_at = time.monotonic()
+            inference_lock.release()
+
+    application = FastAPI(title="ForgeAI", lifespan=lifespan)
+    if origins:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
+
+    @application.get("/api/health")
+    def health() -> dict:
+        return {
+            "status": "ok",
+            "provider": provider,
+            "reviewer_token_required": bool(reviewer_token),
+        }
+
+    @application.post("/api/jobs", dependencies=[Depends(authenticate)], status_code=202)
+    async def start_job(request: Request) -> dict:
+        prune_jobs()
+        if not inference_lock.acquire(blocking=False):
+            raise HTTPException(409, "The server is busy with another build or chat request.")
+        job_id = secrets.token_urlsafe(24)
+        home = application.state.workspace / job_id
+        docs = home / "inputs"
+        started = False
+        try:
+            with jobs_lock:
+                if len(jobs) >= MAX_JOBS:
+                    raise HTTPException(
+                        429, "The server has too many recent runs. Try again later."
+                    )
+            docs.mkdir(parents=True)
+            brief, options = await _save_inputs(request, docs)
+            try:
+                model = configured_model()
+            except ModelError as error:
+                raise HTTPException(503, str(error)) from error
+            job = Job(home)
+            job.events.append("Inputs accepted.")
+            with jobs_lock:
+                jobs[job_id] = job
+            application.state.executor.submit(run_job, job, brief, docs, model, options)
+            started = True
+            return {"id": job_id, "status": "running"}
+        finally:
+            if not started:
+                with jobs_lock:
+                    jobs.pop(job_id, None)
+                shutil.rmtree(home, ignore_errors=True)
+                inference_lock.release()
+
+    @application.get("/api/jobs/{job_id}", dependencies=[Depends(authenticate)])
+    def job_status(job_id: str) -> dict:
+        prune_jobs()
+        with jobs_lock:
+            job = job_for(job_id)
+            result = {
+                "id": job_id,
+                "status": job.status,
+                "events": list(job.events),
+                "error": job.error,
+            }
+            if job.status == "completed":
+                result.update(
+                    run_status=job.run_status,
+                    stop_reason=job.stop_reason,
+                    has_agent=(job.output / "agent.json").is_file(),
+                    can_download=job.archive.is_file(),
+                    requirements=_read_json(job.output / "requirements.json"),
+                    report=_read_json(job.output / "report.json"),
+                    scorecards=_read_json(job.output / "scorecards.json"),
+                )
+            return result
+
+    @application.get("/api/jobs/{job_id}/download", dependencies=[Depends(authenticate)])
+    def download(job_id: str) -> Response:
+        prune_jobs()
+        with jobs_lock:
+            job = job_for(job_id)
+            if job.status != "completed" or not job.archive.is_file():
+                raise HTTPException(404, "No downloadable artifacts are available for this run.")
+            archive = job.archive.read_bytes()
+        return Response(
+            archive,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="forgeai-{job_id[:8]}.zip"'},
+        )
+
+    @application.post("/api/jobs/{job_id}/chat", dependencies=[Depends(authenticate)])
+    def chat(job_id: str, payload: Question) -> dict:
+        question = payload.question.strip()
+        if not question:
+            raise HTTPException(422, "Enter a question.")
+        prune_jobs()
+        if not inference_lock.acquire(blocking=False):
+            raise HTTPException(409, "The server is busy with another build or chat request.")
+        try:
+            with jobs_lock:
+                job = job_for(job_id)
+                definition = job.output / "agent.json"
+                if job.status != "completed" or not definition.is_file():
+                    raise HTTPException(409, "This run has no generated agent to chat with.")
+                runtime = load_runtime(definition, model=configured_model())
+            answer = runtime.answer(question)
+            paths = {document.id: document.path for document in runtime.corpus.documents}
+            citations = {
+                chunk.id: {
+                    "id": chunk.id,
+                    "name": paths[chunk.document_id],
+                    "locator": chunk.locator,
+                }
+                for chunk in runtime.corpus.chunks
+            }
+            return {
+                "status": answer.status,
+                "text": answer.text,
+                "citations": [
+                    citations[citation] for citation in answer.citations if citation in citations
+                ],
+            }
+        except ModelError as error:
+            raise HTTPException(503, str(error)) from error
+        finally:
+            inference_lock.release()
+
+    return application
+
+
+app = create_app()

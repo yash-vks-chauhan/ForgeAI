@@ -1,0 +1,26 @@
+# Browser app
+
+## Local
+
+With Ollama running, start the API from the repository root.
+
+```sh
+uv sync --locked
+uv run uvicorn forgeai.api:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, start the browser interface. Vite proxies `/api` to the local API.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+## Free hosting configuration
+
+- Render runs the API on one Free web service. Use `deploy/render.yaml` as the Blueprint path, with the repository root as the service directory. Supply the Cloudflare Workers AI Free account ID and token, and set `FORGEAI_WEB_ORIGIN` to the Vercel project's exact HTTPS origin. Render generates a reviewer token for the Blueprint, which the deployer can retrieve from the service environment and share privately. [Render Blueprint configuration](https://render.com/docs/infrastructure-as-code)
+- Vercel Hobby serves the Vite app. Set the project root to `web` and set `VITE_API_BASE_URL` to the Render service's base HTTPS URL. The browser sends requests directly to Render. `VITE_API_BASE_URL` is public. Keep Cloudflare credentials and the reviewer token out of the frontend environment. [Vercel Hobby](https://vercel.com/docs/plans/hobby)
+- Before relying on a hosted link, confirm that an independent browser can authenticate, upload documents, run evaluation, download artifacts, and chat. Keep the deployment on free plans. Render can sleep or restart, and Workers AI Free can exhaust its daily quota. [Render Free limits](https://render.com/docs/free) · [Cloudflare Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+
+The API only runs one build or chat operation at a time. It stores runs in temporary per-job folders, removes completed jobs after one hour, and loses job state if the process restarts. Download material while the run is available.
