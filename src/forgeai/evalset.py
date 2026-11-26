@@ -952,13 +952,16 @@ def generate_suite(
         )
         if use_atomic:
             normal_batches = max(normal_batches, target - accepted + MAX_EXTRA_BATCHES)
-        max_batches = normal_batches + MAX_RECOVERY_BATCHES
+        recovery_batches = max(MAX_RECOVERY_BATCHES, target) if use_atomic else MAX_RECOVERY_BATCHES
+        max_batches = normal_batches + recovery_batches
         for batch_index in range(max_batches):
             recovery = batch_index >= normal_batches
             source_single = (
                 category == "single"
                 and bool(atomic_prose)
-                and (use_atomic or (recovery and accepted > 0))
+                and (
+                    (use_atomic and not recovery) or (recovery and not use_atomic and accepted > 0)
+                )
             )
             if category == "refusal":
                 excerpts = _evidence_window(corpus.documents, groups, batch_index)
