@@ -19,7 +19,7 @@ from forgeai.contracts import (
     TopicAssessment,
     VerifiedExcerpt,
 )
-from forgeai.documents import Chunk, Corpus
+from forgeai.documents import Chunk, Corpus, find_exact_excerpt
 from forgeai.model import ModelClient, read_prompt
 
 MAX_EVIDENCE_CHARS = 12_000
@@ -97,7 +97,7 @@ def _assess_topics(
     review = model.generate(
         CoverageReview, system=read_prompt("coverage"), user=json.dumps(content)
     )
-    texts = {ref: " ".join(item["text"].split()) for ref, item in evidence_by_ref.items()}
+    texts = {ref: item["text"] for ref, item in evidence_by_ref.items()}
     chunks = {chunk.id: chunk for chunk in corpus.chunks}
     paths = {doc.id: doc.path for doc in corpus.documents}
     counts = Counter(decision.topic_number for decision in review.topics)
@@ -115,10 +115,11 @@ def _assess_topics(
                 )
             )
             continue
-        citations_valid = bool(decision.evidence) and all(
-            quote.chunk_id in texts and " ".join(quote.quote.split()) in texts[quote.chunk_id]
+        resolved = [
+            find_exact_excerpt(texts.get(quote.chunk_id, ""), quote.quote)
             for quote in decision.evidence
-        )
+        ]
+        citations_valid = bool(resolved) and all(resolved)
         supported = decision.supported and citations_valid
         reason = decision.reason
         if decision.supported and not citations_valid:
@@ -129,12 +130,12 @@ def _assess_topics(
             reason = "The coverage decision did not provide verifiable quotes from the sources."
         verified = []
         if supported:
-            for quote in decision.evidence:
+            for quote, exact in zip(decision.evidence, resolved, strict=True):
                 chunk = chunks[evidence_by_ref[quote.chunk_id]["chunk_id"]]
                 verified.append(
                     VerifiedExcerpt(
                         chunk_id=chunk.id,
-                        quote=quote.quote,
+                        quote=exact or quote.quote,
                         source_path=paths[chunk.document_id],
                         locator=chunk.locator,
                     )

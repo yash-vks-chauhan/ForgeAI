@@ -23,4 +23,13 @@ npm run dev
 - Vercel Hobby serves the Vite app. Set the project root to `web` and set `VITE_API_BASE_URL` to the Render service's base HTTPS URL. The browser sends requests directly to Render. `VITE_API_BASE_URL` is public. Keep Cloudflare credentials and the reviewer token out of the frontend environment. [Vercel Hobby](https://vercel.com/docs/plans/hobby)
 - Before relying on a hosted link, confirm that an independent browser can authenticate, upload documents, run evaluation, download artifacts, and chat. Keep the deployment on free plans. Render can sleep or restart, and Workers AI Free can exhaust its daily quota. [Render Free limits](https://render.com/docs/free) · [Cloudflare Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 
+Validate the backend Blueprint against your Render workspace before applying it.
+
+```sh
+render workspaces --output json
+render blueprints validate deploy/render.yaml --workspace WORKSPACE_ID
+```
+
+For a Render Static Site instead of Vercel, use `web/` as its root, `npm ci && npm run build` as its build command, and `dist` as its publish directory. Use the same `VITE_API_BASE_URL` and set the API's allowed origin to the Static Site's HTTPS URL. [Render Static Sites](https://render.com/docs/static-sites)
+
 The API only runs one build or chat operation at a time. It stores runs in temporary per-job folders, removes completed jobs after one hour, and loses job state if the process restarts. Download material while the run is available.

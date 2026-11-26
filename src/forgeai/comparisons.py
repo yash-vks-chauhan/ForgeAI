@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 
 from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.contracts import AgentDefinition
-from forgeai.documents import load_corpus
+from forgeai.documents import find_exact_excerpt, load_corpus
 from forgeai.evalset import EvalSuite
 from forgeai.judge import CaseResult, Scorecard, evaluate_suite
 from forgeai.model import JsonModel, ModelClient
@@ -118,16 +117,6 @@ def compare_baseline(
     return report
 
 
-def _quote_survives(quote: str, sections: list[str]) -> bool:
-    normalized = " ".join(quote.split())
-    pattern = re.escape(normalized)
-    if normalized[0].isalnum():
-        pattern = r"(?<!\w)" + pattern
-    if normalized[-1].isalnum():
-        pattern += r"(?!\w)"
-    return any(re.search(pattern, section) is not None for section in sections)
-
-
 def regression(
     run: Path,
     docs: Path,
@@ -166,7 +155,7 @@ def regression(
     }
     source_text: dict[str, list[str]] = {}
     for chunk in snapshot.chunks:
-        source_text.setdefault(chunk.document_id, []).append(" ".join(chunk.text.split()))
+        source_text.setdefault(chunk.document_id, []).append(chunk.text)
     stale = {}
     for case in suite.cases:
         evidence = case.context + [item for fact in case.facts for item in fact.evidence]
@@ -174,7 +163,10 @@ def regression(
             {"source_path": item.source_path, "quote": item.quote}
             for item in evidence
             if item.source_path in changes
-            and not _quote_survives(item.quote, source_text.get(item.source_id, []))
+            and not any(
+                find_exact_excerpt(section, item.quote) is not None
+                for section in source_text.get(item.source_id, [])
+            )
         ]
         if missing:
             stale[case.id] = missing

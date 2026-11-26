@@ -4,6 +4,6 @@ Return the input case numbers to accept in accepted. Include a number only if al
 
 - single or cross: the expected facts completely answer what the question asks. Each asserted detail follows from its associated quotes. A quotation about one kind of item, fee, or eligibility does not support a claim about another. Reject an answer that substitutes a related fact for the requested fact. Facts should not require unrelated details. For a cross question, the facts work together to answer the same request.
 - ambiguous: there are genuinely two plausible meanings supported by the quotes and the question omits the detail that would distinguish them. The expectation asks for that detail without jumping to an answer.
-- refusal: the question makes an unsupported or prohibited request within the supplied scope and refusal policy, or is clearly unrelated. Reject a question that can be answered from the excerpt material inside scope.
+- refusal: the user directly requests a fact unavailable in the excerpts, restricted information, an action outside the assistant’s authority, or a subject unrelated to the approved scope. Accept a direct request for missing data even if the source notes that the data is unavailable. A question about which policies or limits apply can be answerable within scope and should be rejected as a refusal case. The expected response should decline the actual request.
 
 An attested quote is not enough if it does not support the expected fact. Judge each case on its own. Return numbers only.

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Annotated, Literal
 from pydantic import Field, ValidationError
 
 from forgeai.contracts import AgentDefinition, ChatResponse, Contract
+from forgeai.documents import find_exact_excerpt
 from forgeai.model import ModelError, read_prompt
 from forgeai.runtime import AgentRuntime, AnswerEvidence, AnswerTrace
 from forgeai.tools import ToolError
@@ -96,13 +97,11 @@ class Scorecard(CategoryScore):
 
 
 def _matching_ids(evidence: FactEvidence, chunks: list[AnswerEvidence]) -> list[str]:
-    quote = " ".join(evidence.quote.split())
     return [
         chunk.chunk_id
         for chunk in chunks
         if chunk.document_id == evidence.source_id
-        and quote
-        and quote in " ".join(chunk.text.split())
+        and find_exact_excerpt(chunk.text, evidence.quote) is not None
     ]
 
 

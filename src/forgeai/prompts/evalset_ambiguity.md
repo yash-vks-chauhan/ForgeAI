@@ -7,4 +7,4 @@ For each test:
 
 For example, suppose a weekday badge lasts one day and a weekend badge lasts two days. An appropriate question is "How long is my badge valid?" and the expectation is "Ask whether the user has a weekday or weekend badge." The two quotes would come from that example's evidence. Do not reuse this example.
 
-The two answers must actually differ. Choose questions different from prior_questions. Return only the cases.
+The two answers must actually differ. Choose questions different from prior_questions. If rejection_feedback says an earlier question gave away the distinction, use an unspecified noun or pronoun instead of naming either alternative. If a quote or label was invalid, pick two alternatives stated explicitly in the current excerpts. Return only the cases.

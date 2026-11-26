@@ -23,6 +23,20 @@ QUERY_STOP_WORDS = frozenset(
 )
 
 
+def find_exact_excerpt(text: str, quote: str) -> str | None:
+    """Return the source's verbatim passage, allowing whitespace differences."""
+    terms = quote.split()
+    if not terms:
+        return None
+    pattern = r"\s+".join(map(re.escape, terms))
+    if re.match(r"\w", terms[0]):
+        pattern = r"(?<!\w)" + pattern
+    if re.search(r"\w$", terms[-1]):
+        pattern += r"(?!\w)"
+    match = re.search(pattern, text)
+    return match[0] if match is not None else None
+
+
 @dataclass(frozen=True)
 class Document:
     id: str

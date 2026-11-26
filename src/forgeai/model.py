@@ -234,6 +234,8 @@ class CloudflareModel(JsonModel):
                 else None,
             )
         except httpx.HTTPStatusError as error:
+            if error.response.status_code == 429:
+                raise BudgetExceeded("provider") from error
             raise ModelError(f"Workers AI returned HTTP {error.response.status_code}.") from error
         except (httpx.HTTPError, IndexError, KeyError, ValueError, TypeError) as error:
             raise ModelError("Could not read a Workers AI response.") from error

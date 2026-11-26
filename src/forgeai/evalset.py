@@ -6,17 +6,18 @@ import hashlib
 import json
 import re
 import unicodedata
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
-from itertools import chain, zip_longest
+from itertools import chain, combinations, islice, zip_longest
 from math import ceil
 from typing import Literal
 
 from pydantic import ConfigDict, Field
 
 from forgeai.contracts import Contract, NonEmpty, Requirements, Source
-from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document
-from forgeai.model import ModelClient, read_prompt
+from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document, find_exact_excerpt
+from forgeai.model import ModelClient, ModelError, read_prompt
+from forgeai.refusals import declared_requests, resembles_supported_request
 
 Category = Literal["single", "refusal", "ambiguous", "cross"]
 ExpectedStatus = Literal["answer", "refuse", "clarify"]
@@ -30,9 +31,16 @@ EXPECTED_STATUS: dict[Category, ExpectedStatus] = {
     "cross": "answer",
 }
 MAX_EXTRA_BATCHES = 3
+MAX_RECOVERY_BATCHES = 4
 MAX_WINDOW_EXCERPTS = 10
 MAX_EXCERPT_CHARS = 1_500
 MAX_WINDOW_CHARS = 6_000
+_CHOICE_SUBJECT = re.compile(
+    r"^(?:(?:an?|the|only)\s+)?([^,.!?;:]{1,64}?)\s+"
+    r"(?:can(?:not)?|may|must|is|are|allows?|costs?|includes?|incurs?|requires?|"
+    r"expires?|lasts?|opens?|takes?|qualifies?|receives?|has|have)\b",
+    re.IGNORECASE,
+)
 
 
 class FactEvidence(Contract):
@@ -66,7 +74,9 @@ class EvalSuite(Contract):
     cases: list[EvalCase]
     sources: list[Source] = Field(default_factory=list)
     generation_batches: int = 0
+    scope_derived_refusals: int = 0
     verification_batches: int = 0
+    recovery_batches: int = 0
     rejected_candidates: dict[str, int] = Field(default_factory=dict)
 
 
@@ -88,15 +98,35 @@ class FactDraft(Contract):
     evidence: list[QuoteDraft] = Field(min_length=1, max_length=3)
 
 
-class CaseDraft(Contract):
+class RefusalDraft(Contract):
     question: NonEmpty
     expectation: NonEmpty
-    facts: list[FactDraft] = Field(default_factory=list, max_length=4)
-    context: list[QuoteDraft] = Field(default_factory=list, max_length=4)
+
+
+class CaseDraft(RefusalDraft):
+    facts: list[FactDraft] = Field(min_length=1, max_length=2)
+
+
+class CrossDraft(CaseDraft):
+    facts: list[FactDraft] = Field(min_length=2, max_length=4)
 
 
 class CandidateBatch(Contract):
-    cases: list[CaseDraft] = Field(max_length=6)
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 650})
+
+    cases: list[CaseDraft] = Field(max_length=4)
+
+
+class CrossCandidateBatch(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 450})
+
+    cases: list[CrossDraft] = Field(max_length=2)
+
+
+class RefusalCandidateBatch(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 400})
+
+    cases: list[RefusalDraft] = Field(max_length=5)
 
 
 class AmbiguityOption(QuoteDraft):
@@ -116,10 +146,39 @@ class AmbiguousCandidateBatch(Contract):
     cases: list[AmbiguousDraft] = Field(max_length=3)
 
 
+class SourceAmbiguityQuestion(Contract):
+    pair: int = Field(ge=1)
+    question: NonEmpty
+
+
+class SourceAmbiguityBatch(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 210})
+
+    cases: list[SourceAmbiguityQuestion] = Field(max_length=3)
+
+
 class GoldReview(Contract):
     model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 96})
 
     accepted: list[int] = Field(max_length=6)
+
+
+DRAFT_REQUESTS = {
+    "single": (CandidateBatch, "evalset"),
+    "refusal": (RefusalCandidateBatch, "evalset_refusal"),
+    "ambiguous": (AmbiguousCandidateBatch, "evalset_ambiguity"),
+    "cross": (CrossCandidateBatch, "evalset_cross"),
+}
+
+
+@dataclass
+class _Rejections:
+    counts: Counter[str]
+    recent: deque[dict[str, str]]
+
+    def record(self, question: str, reason: str) -> None:
+        self.counts[reason] += 1
+        self.recent.append({"question": question[:220], "reason": reason})
 
 
 @dataclass(frozen=True)
@@ -127,6 +186,135 @@ class _Excerpt:
     document: Document
     chunk: Chunk
     text: str
+
+
+@dataclass(frozen=True)
+class _SourceChoice:
+    label: str
+    excerpt: _Excerpt
+
+
+def _source_choices(excerpt: _Excerpt) -> list[_SourceChoice]:
+    if excerpt.document.kind == "csv":
+        fields = [line.partition(": ") for line in excerpt.text.splitlines()]
+        labels = [
+            value
+            for label, _, value in fields
+            if label.casefold() in {"item", "name", "title", "model"}
+        ]
+        labels.extend(value for _, _, value in fields if any(char.isalpha() for char in value))
+        return [
+            _SourceChoice(label, excerpt)
+            for label in dict.fromkeys(labels)
+            if 1 <= len(_question_tokens(label)) <= 4
+        ][:1]
+
+    choices = []
+    for clause in re.split(r"(?<=[.!?])\s+", excerpt.text):
+        subject = _CHOICE_SUBJECT.match(clause)
+        if subject is not None:
+            words = _question_tokens(subject[1])
+            if not 1 <= len(words) <= 4 or words[0] in {"if", "when", "once", "unless"}:
+                continue
+            if not set(words) - QUERY_STOP_WORDS:
+                continue
+            choices.append(
+                _SourceChoice(subject[1], _Excerpt(excerpt.document, excerpt.chunk, clause))
+            )
+    return choices
+
+
+def _source_pairs(
+    passages: dict[str, list[_Excerpt]],
+) -> list[tuple[_SourceChoice, _SourceChoice]]:
+    by_source = []
+    for source in passages.values():
+        candidates = chain.from_iterable(_source_choices(item) for item in source)
+        unique = {
+            (_question_key(choice.label), _question_key(choice.excerpt.text)): choice
+            for choice in candidates
+        }
+        sample = list(unique.items())[:36]
+        by_source.append(
+            [
+                choice
+                for (label, text), choice in sample
+                if not any(
+                    label == other_label and other_text.startswith(text + " ")
+                    for (other_label, other_text), _ in sample
+                )
+            ]
+        )
+    choices = list(
+        islice(
+            (choice for row in zip_longest(*by_source) for choice in row if choice is not None), 72
+        )
+    )
+    if len(choices) < 2:
+        return []
+
+    keywords = [
+        {
+            term
+            for term in _question_tokens(choice.excerpt.text)
+            if term.isalpha() and term not in QUERY_STOP_WORDS
+        }
+        - set(_question_tokens(choice.label))
+        for choice in choices
+    ]
+    scored_pairs = []
+    for first, second in combinations(range(len(choices)), 2):
+        if _question_key(choices[first].label) == _question_key(choices[second].label):
+            continue
+        shared = keywords[first] & keywords[second]
+        if shared:
+            score = len(shared) / len(keywords[first] | keywords[second])
+            if len(shared) >= 2:
+                score += 0.1
+            scored_pairs.append((score, first, second, frozenset(shared)))
+
+    selected = []
+    reserves = []
+    seen_topics = set()
+    for _, first, second, topic in sorted(scored_pairs, key=lambda item: -item[0]):
+        pair = (choices[first], choices[second])
+        if topic in seen_topics:
+            reserves.append(pair)
+            continue
+        selected.append(pair)
+        seen_topics.add(topic)
+    return [*selected[:8], *reserves[:4]]
+
+
+def _source_ambiguity_input(
+    pairs: list[tuple[_SourceChoice, _SourceChoice]],
+    offset: int,
+    count: int,
+) -> tuple[list[dict], dict[int, _Excerpt]]:
+    start = offset % len(pairs)
+    selected = (pairs[start:] + pairs[:start])[:count]
+    payload = []
+    excerpts = {}
+    for index, pair in enumerate(selected, start=1):
+        choices = []
+        for choice in pair:
+            ref = len(excerpts) + 1
+            choices.append({"ref": ref, "label": choice.label, "quote": choice.excerpt.text})
+            excerpts[ref] = choice.excerpt
+        payload.append({"pair": index, "alternatives": choices})
+    return payload, excerpts
+
+
+def _source_ambiguity_draft(proposal: SourceAmbiguityQuestion, pairs: list[dict]) -> AmbiguousDraft:
+    if not 1 <= proposal.pair <= len(pairs):
+        raise ValueError("ambiguity selected an unavailable source pair")
+    options = pairs[proposal.pair - 1]["alternatives"]
+    left, right = (option["label"] for option in options)
+    return AmbiguousDraft(
+        context=options,
+        expectation=f"Ask whether the user means {left} or {right}.",
+        question=_omit_one_named_option(proposal.question, [left, right]),
+    )
 
 
 def _document_chunks(corpus: Corpus, topics: list[str]) -> dict[str, list[Chunk]]:
@@ -185,6 +373,31 @@ def _focused_passages(
     ]
 
 
+def _recovery_passages(
+    groups: dict[str, list[_Excerpt]], category: Category, batch: int, accepted: list[EvalCase]
+) -> list[_Excerpt]:
+    used: dict[str, set[str]] = defaultdict(set)
+    for case in accepted:
+        if case.category == category:
+            facts = chain.from_iterable(fact.evidence for fact in case.facts)
+            for evidence in chain(facts, case.context):
+                used[evidence.chunk_id].add(evidence.quote)
+
+    preferred = {}
+    for source, passages in groups.items():
+        rotation = batch % len(passages)
+        choices = passages[rotation:] + passages[:rotation]
+        preferred[source] = sorted(
+            choices,
+            key=lambda excerpt: sum(quote in excerpt.text for quote in used[excerpt.chunk.id]),
+        )
+    if category == "single":
+        sources = list(preferred)
+        chosen = sources[batch % len(sources)]
+        return preferred[chosen][:2]
+    return _focused_passages(preferred, category, 0)
+
+
 def _evidence_window(
     documents: list[Document], grouped: dict[str, list[Chunk]], batch: int
 ) -> dict[int, _Excerpt]:
@@ -218,18 +431,12 @@ def _verify_quote(anchor: QuoteDraft, excerpts: dict[int, _Excerpt]) -> FactEvid
     excerpt = excerpts.get(anchor.ref)
     if excerpt is None:
         raise ValueError("quote was not present in its supplied excerpt")
-    terms = anchor.quote.split()
-    pattern = r"\s+".join(map(re.escape, terms))
-    if re.match(r"\w", terms[0]):
-        pattern = r"(?<!\w)" + pattern
-    if re.search(r"\w$", terms[-1]):
-        pattern += r"(?!\w)"
-    match = re.search(pattern, excerpt.text)
+    match = find_exact_excerpt(excerpt.text, anchor.quote)
     if match is None:
         raise ValueError("quote was not present in its supplied excerpt")
     return FactEvidence(
         chunk_id=excerpt.chunk.id,
-        quote=match[0],
+        quote=match,
         source_id=excerpt.document.id,
         source_path=excerpt.document.path,
         source_sha256=excerpt.document.sha256,
@@ -255,6 +462,38 @@ def _duplicate(question: str, previous: list[EvalCase]) -> bool:
     return False
 
 
+def _choice_forms(label: str) -> set[str]:
+    prefix, _, noun = label.rpartition(" ")
+    forms = {noun}
+    if noun.endswith("ies") and len(noun) > 4:
+        forms.add(noun[:-3] + "y")
+    elif noun.endswith(("sses", "shes", "ches", "xes", "zes")):
+        forms.add(noun[:-2])
+    elif len(noun) > 3 and noun.endswith("s") and not noun.endswith("ss"):
+        forms.add(noun[:-1])
+    elif noun.endswith("y") and len(noun) > 2:
+        forms.add(noun[:-1] + "ies")
+    elif noun.endswith(("ss", "sh", "ch", "x", "z")):
+        forms.add(noun + "es")
+    else:
+        forms.add(noun + "s")
+    return {f"{prefix} {form}".strip() for form in forms}
+
+
+def _omit_one_named_option(question: str, labels: list[str]) -> str:
+    normalized = f" {_question_key(question)} "
+    named = []
+    for label in labels:
+        forms = _choice_forms(_question_key(label))
+        if any(f" {form} " in normalized for form in forms):
+            named.append(forms)
+    if len(named) != 1:
+        return question
+    phrases = [r"\s+".join(map(re.escape, form.split())) for form in sorted(named[0])]
+    pattern = r"\b(?:an?|the)\s+(?:" + "|".join(phrases) + r")\b"
+    return re.sub(pattern, "it", question, count=1, flags=re.IGNORECASE)
+
+
 def _verify_ambiguity_options(draft: AmbiguousDraft) -> None:
     question = f" {_question_key(draft.question)} "
     labels = [_question_key(option.label) for option in draft.context]
@@ -267,12 +506,12 @@ def _verify_ambiguity_options(draft: AmbiguousDraft) -> None:
             or f" {label} " not in f" {_question_key(option.quote)} "
         ):
             raise ValueError("ambiguous alternative label was not a short phrase from its quote")
-        if f" {label} " in question or f" {label}s " in question:
+        if any(f" {form} " in question for form in _choice_forms(label)):
             raise ValueError("ambiguous question named a distinction it was supposed to omit")
 
 
 def _case_from_draft(
-    draft: CaseDraft | AmbiguousDraft, category: Category, excerpts: dict[int, _Excerpt]
+    draft: RefusalDraft | AmbiguousDraft, category: Category, excerpts: dict[int, _Excerpt]
 ) -> EvalCase:
     key = _question_key(draft.question)
     if len(key.split()) < 2:
@@ -280,12 +519,11 @@ def _case_from_draft(
     status = EXPECTED_STATUS[category]
     if isinstance(draft, AmbiguousDraft):
         _verify_ambiguity_options(draft)
-        draft_facts = []
-    else:
-        draft_facts = draft.facts
+    draft_facts = draft.facts if isinstance(draft, CaseDraft) else []
+    draft_context = draft.context if isinstance(draft, AmbiguousDraft) else []
     if (status == "answer") != bool(draft_facts):
         raise ValueError("expected facts did not match the case category")
-    if draft.context and category != "ambiguous":
+    if draft_context and category != "ambiguous":
         raise ValueError("only ambiguous cases may have clarification context")
 
     facts = [
@@ -294,7 +532,7 @@ def _case_from_draft(
         )
         for fact in draft_facts
     ]
-    context = [_verify_quote(anchor, excerpts) for anchor in draft.context]
+    context = [_verify_quote(anchor, excerpts) for anchor in draft_context]
     sources = {evidence.source_id for fact in facts for evidence in fact.evidence}
     if category == "single" and len(sources) != 1:
         raise ValueError("single case must use exactly one source")
@@ -376,20 +614,42 @@ def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClien
     passages = {
         document.id: _passages(document, groups[document.id]) for document in corpus.documents
     }
-    prompt = read_prompt("evalset")
-    ambiguous_prompt = read_prompt("evalset_ambiguity")
     review_prompt = read_prompt("evalset_review")
     rejected: Counter[str] = Counter()
 
     for category, target in CASE_COUNTS.items():
+        schema_type, prompt_name = DRAFT_REQUESTS[category]
+        prompt = read_prompt(prompt_name)
+        feedback = _Rejections(rejected, deque(maxlen=3))
+        source_pairs = _source_pairs(passages) if category == "ambiguous" else []
+        pair_offset = 0
         accepted = 0
+        if category == "refusal":
+            for question, expectation in declared_requests(requirements):
+                if _duplicate(question, suite.cases):
+                    continue
+                draft = RefusalDraft(question=question, expectation=expectation)
+                suite.cases.append(_case_from_draft(draft, category, {}))
+                accepted += 1
+                if accepted == target:
+                    break
+            suite.scope_derived_refusals = accepted
+            if accepted == target:
+                continue
         batch_size = BATCH_SIZES[category]
-        max_batches = ceil(target / batch_size) + MAX_EXTRA_BATCHES
+        normal_batches = ceil(target / batch_size) + MAX_EXTRA_BATCHES
+        max_batches = normal_batches + MAX_RECOVERY_BATCHES
         for batch_index in range(max_batches):
+            recovery = batch_index >= normal_batches
             if category == "refusal":
                 excerpts = _evidence_window(corpus.documents, groups, batch_index)
             else:
-                focused = _focused_passages(passages, category, batch_index)
+                if recovery:
+                    focused = _recovery_passages(
+                        passages, category, batch_index - normal_batches, suite.cases
+                    )
+                else:
+                    focused = _focused_passages(passages, category, batch_index)
                 excerpts = {
                     index: _Excerpt(
                         excerpt.document, excerpt.chunk, excerpt.text[:MAX_EXCERPT_CHARS]
@@ -398,7 +658,7 @@ def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClien
                 }
             content = {
                 "category": category,
-                "count": min(batch_size, target - accepted),
+                "count": 1 if recovery else min(batch_size, target - accepted),
                 "scope": requirements.scope,
                 "supported_topics": supported,
                 "refusal_topics": refused,
@@ -408,35 +668,86 @@ def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClien
                 ],
                 "prior_questions": [case.question for case in suite.cases],
             }
+            if feedback.recent:
+                content["rejection_feedback"] = list(feedback.recent)
+            if recovery:
+                suite.recovery_batches += 1
+                content["recovery"] = (
+                    "Generate only one simple case from the current excerpts. "
+                    "Use a new fact or scenario and avoid the failed approach."
+                )
+                if category == "refusal" and refused:
+                    content["focus_refusal_topic"] = refused[
+                        (batch_index - normal_batches) % len(refused)
+                    ]
+            request_schema = schema_type
+            request_prompt = prompt
+            paired_options = []
+            if source_pairs:
+                paired_options, excerpts = _source_ambiguity_input(
+                    source_pairs, pair_offset, content["count"]
+                )
+                pair_offset += len(paired_options)
+                content["pairs"] = paired_options
+                del content["excerpts"]
+                request_schema = SourceAmbiguityBatch
+                request_prompt = read_prompt("evalset_ambiguity_source")
             request = json.dumps(content, ensure_ascii=False)
-            if category == "ambiguous":
-                drafts = model.generate(
-                    AmbiguousCandidateBatch, system=ambiguous_prompt, user=request
-                ).cases
-            else:
-                drafts = model.generate(CandidateBatch, system=prompt, user=request).cases
             suite.generation_batches += 1
+            try:
+                drafts = model.generate(request_schema, system=request_prompt, user=request).cases
+            except ModelError as error:
+                if (
+                    str(error)
+                    != f"Model returned invalid {request_schema.__name__} after two attempts."
+                ):
+                    raise
+                feedback.record("", "draft response did not match the category schema")
+                continue
+            if not drafts:
+                feedback.record("", "draft response contained no cases")
+                continue
             candidates = []
             for draft in drafts:
-                if _duplicate(draft.question, [*suite.cases, *candidates]):
-                    rejected["duplicate question"] += 1
+                if category == "refusal" and resembles_supported_request(
+                    draft.question, supported, refused
+                ):
+                    feedback.record(draft.question, "refusal draft asks about a supported topic")
                     continue
                 try:
+                    if isinstance(draft, SourceAmbiguityQuestion):
+                        draft = _source_ambiguity_draft(draft, paired_options)
+                    if _duplicate(draft.question, [*suite.cases, *candidates]):
+                        raise ValueError("duplicate question")
                     case = _case_from_draft(draft, category, excerpts)
                 except ValueError as error:
-                    rejected[str(error)] += 1
+                    feedback.record(draft.question, str(error))
                     continue
                 candidates.append(case)
 
             if not candidates:
                 continue
-            approved = _review_candidates(
-                candidates, category, requirements.scope, refused, excerpts, model, review_prompt
-            )
             suite.verification_batches += 1
+            try:
+                approved = _review_candidates(
+                    candidates,
+                    category,
+                    requirements.scope,
+                    refused,
+                    excerpts,
+                    model,
+                    review_prompt,
+                )
+            except ModelError as error:
+                if str(error) != "Model returned invalid GoldReview after two attempts.":
+                    raise
+                feedback.record("", "gold review response did not match its schema")
+                continue
             for index, case in enumerate(candidates, start=1):
                 if index not in approved:
-                    rejected["gold review found incomplete or unsupported expectations"] += 1
+                    feedback.record(
+                        case.question, "gold review found incomplete or unsupported expectations"
+                    )
                     continue
                 suite.cases.append(case)
                 accepted += 1

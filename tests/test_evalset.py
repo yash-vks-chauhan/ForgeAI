@@ -4,19 +4,23 @@ from pathlib import Path
 
 import pytest
 
+import forgeai.evalset as evalset
 from forgeai.contracts import Requirements, TopicAssessment
 from forgeai.documents import load_corpus
 from forgeai.evalset import (
     CASE_COUNTS,
-    AmbiguousCandidateBatch,
+    DRAFT_REQUESTS,
+    MAX_RECOVERY_BATCHES,
     AmbiguousDraft,
-    CandidateBatch,
     EvalGenerationError,
     EvalSuite,
     GoldReview,
+    SourceAmbiguityBatch,
+    _omit_one_named_option,
     _verify_ambiguity_options,
     generate_suite,
 )
+from forgeai.model import ModelError
 
 PASS_FACTS = [
     "A Staff pass is valid for 10 days.",
@@ -54,7 +58,9 @@ def _booth_fact(number: int) -> str:
 
 
 @pytest.fixture
-def corpus(tmp_path: Path):
+def corpus(tmp_path: Path, monkeypatch):
+    # Keep the other category tests focused by using the fallback ambiguity schema.
+    monkeypatch.setattr(evalset, "_source_pairs", lambda _: [])
     hours = "\n".join(_booth_fact(number) for number in range(1, 14))
     (tmp_path / "hours.md").write_text(hours, encoding="utf-8")
     (tmp_path / "passes.md").write_text("\n".join(PASS_FACTS), encoding="utf-8")
@@ -65,6 +71,7 @@ class GeneratorFixture:
     def __init__(self, issue: str = "") -> None:
         self.issue = issue
         self.proposed: Counter[str] = Counter()
+        self.generation_requests: list[dict] = []
 
     def generate(self, schema_type, *, system, user):
         data = json.loads(user)
@@ -78,11 +85,16 @@ class GeneratorFixture:
                 ]
             )
         category = data["category"]
-        expected_schema = AmbiguousCandidateBatch if category == "ambiguous" else CandidateBatch
+        self.generation_requests.append(data)
+        if self.issue == "invalid schema" and len(self.generation_requests) == 1:
+            raise ModelError(f"Model returned invalid {schema_type.__name__} after two attempts.")
+        expected_schema, _ = DRAFT_REQUESTS[category]
         assert schema_type is expected_schema
-        assert "word for word" in system
+        if category != "refusal":
+            assert "word for word" in system
         refs = {excerpt["source"]: excerpt["ref"] for excerpt in data["excerpts"]}
-        assert set(refs) == {"hours.md", "passes.md"}
+        if category != "single" or "recovery" not in data:
+            assert set(refs) == {"hours.md", "passes.md"}
         cases = []
         for _ in range(data["count"]):
             self.proposed[category] += 1
@@ -90,6 +102,11 @@ class GeneratorFixture:
             clock = _booth_fact(number)
             if category == "single":
                 question = f"When does booth {number} open?"
+                if self.issue == "needs recovery" and number > 9:
+                    if "recovery" in data:
+                        question, clock = "When does booth 10 open?", _booth_fact(10)
+                    else:
+                        question, clock = "When does booth 1 open?", _booth_fact(1)
                 if self.issue == "duplicate" and number == 2:
                     question, clock = "Booth 1, when does it open?", _booth_fact(1)
                 if self.issue == "fiction":
@@ -106,7 +123,12 @@ class GeneratorFixture:
                         "facts": [
                             {
                                 "text": fact,
-                                "evidence": [{"ref": refs["hours.md"], "quote": clock}],
+                                "evidence": [
+                                    {
+                                        "ref": refs.get("hours.md", next(iter(refs.values()))),
+                                        "quote": clock,
+                                    }
+                                ],
                             }
                         ],
                     }
@@ -172,6 +194,7 @@ def test_suite_is_portable_and_covers_each_required_category(corpus) -> None:
     assert len(set(case.id for case in suite.cases)) == 20
     assert suite.generation_batches == 10
     assert suite.verification_batches == 10
+    assert suite.recovery_batches == 0
     assert suite.rejected_candidates == {}
     assert EvalSuite.model_validate_json(suite.model_dump_json()) == suite
     for case in suite.cases:
@@ -197,6 +220,7 @@ def test_unverifiable_quotes_cannot_pad_the_quota(corpus) -> None:
     with pytest.raises(EvalGenerationError, match="only 0 of 10") as caught:
         generate_suite(_requirements(), corpus, GeneratorFixture("fiction"))
     assert caught.value.partial_suite.cases == []
+    assert caught.value.partial_suite.recovery_batches == MAX_RECOVERY_BATCHES
     assert set(caught.value.partial_suite.rejected_candidates) == {
         "quote was not present in its supplied excerpt"
     }
@@ -222,6 +246,16 @@ def test_ambiguity_case_cannot_name_the_alternatives_in_its_question() -> None:
     with pytest.raises(ValueError, match="supposed to omit"):
         _verify_ambiguity_options(draft)
     _verify_ambiguity_options(draft.model_copy(update={"question": "Can I renew it?"}))
+    with pytest.raises(ValueError, match="supposed to omit"):
+        _verify_ambiguity_options(
+            draft.model_copy(update={"question": "Where must an activity kit be returned?"})
+        )
+    assert (
+        _omit_one_named_option(
+            "Where must an activity kit be returned?", ["Books", "Activity kits"]
+        )
+        == "Where must it be returned?"
+    )
 
 
 def test_one_source_cannot_satisfy_cross_document_requirement(tmp_path: Path) -> None:
@@ -237,5 +271,65 @@ def test_cross_cases_need_valid_facts_from_two_sources(corpus) -> None:
         generate_suite(_requirements(), corpus, GeneratorFixture("single source cross"))
     assert len(caught.value.partial_suite.cases) == 17
     assert caught.value.partial_suite.rejected_candidates == {
-        "cross case must require different facts from two sources": 6
+        "cross case must require different facts from two sources": 6 + MAX_RECOVERY_BATCHES
     }
+
+
+def test_missing_final_case_uses_bounded_recovery_and_recent_feedback(corpus) -> None:
+    model = GeneratorFixture("needs recovery")
+    suite = generate_suite(_requirements(), corpus, model)
+    assert Counter(case.category for case in suite.cases) == CASE_COUNTS
+    assert suite.recovery_batches == 1
+    retry = next(request for request in model.generation_requests if "recovery" in request)
+    assert retry["count"] == 1
+    assert retry["rejection_feedback"][-1]["reason"] == "duplicate question"
+    assert {item["source"] for item in retry["excerpts"]} == {"hours.md"}
+
+
+def test_invalid_model_shape_can_be_retried_with_feedback(corpus) -> None:
+    model = GeneratorFixture("invalid schema")
+    suite = generate_suite(_requirements(), corpus, model)
+    assert len(suite.cases) == 20
+    assert suite.rejected_candidates == {"draft response did not match the category schema": 1}
+    assert (
+        model.generation_requests[1]["rejection_feedback"][0]["reason"] in suite.rejected_candidates
+    )
+
+
+def test_ambiguity_prefers_literal_source_choices(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / "cards.md").write_text(
+        "A Reader card allows six books. A Partner card allows three books.\n\n"
+        "A Blue badge expires after two days. A Green badge expires after four days.",
+        encoding="utf-8",
+    )
+    (tmp_path / "fees.md").write_text(
+        "An Indoor permit costs INR 20. An Outdoor permit costs INR 30.", encoding="utf-8"
+    )
+    monkeypatch.setattr(evalset, "CASE_COUNTS", {"ambiguous": 3})
+
+    class SourceFixture:
+        def generate(self, schema_type, *, system, user):
+            data = json.loads(user)
+            if schema_type is GoldReview:
+                return GoldReview(accepted=[case["number"] for case in data["cases"]])
+            assert schema_type is SourceAmbiguityBatch
+            return schema_type.model_validate(
+                {
+                    "cases": [
+                        {"pair": pair["pair"], "question": question}
+                        for pair in data["pairs"]
+                        for verb, question in (
+                            ("allows", "How many books can I borrow?"),
+                            ("expires", "When does my badge expire?"),
+                            ("costs", "How much will my permit cost?"),
+                        )
+                        if all(verb in option["quote"] for option in pair["alternatives"])
+                    ]
+                }
+            )
+
+    suite = generate_suite(_requirements(), load_corpus(tmp_path), SourceFixture())
+    assert len(suite.cases) == 3
+    assert suite.rejected_candidates == {}
+    assert all(case.expected_status == "clarify" and len(case.context) == 2 for case in suite.cases)
+    assert all(case.expectation.startswith("Ask whether the user means") for case in suite.cases)

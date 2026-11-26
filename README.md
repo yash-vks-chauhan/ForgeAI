@@ -36,12 +36,12 @@ The document loader accepts UTF-8 Markdown, text, CSV, and PDFs with extractable
 - `traces/` holds per-case retrieved evidence, tool results, verdicts, and response details.
 - `agent.json` is the selected runnable definition. `report.md` summarizes the result and `report.json` includes structured scores, budget usage, and remaining failures. An incomplete build may retain a runnable baseline and partial traces.
 
-The default suite aims for 10 single-document cases, four refusals, three clarifications, and three cross-document cases. If the corpus cannot support the required diversity, the build reports an incomplete evaluation and retains any validated partial cases. A completed scorecard can still miss the quality target. The target is at least 85% passing, all refusals passing, and zero unsupported claims or unscored cases.
+The default suite generates 10 single-document cases, four refusals, three clarifications, and three cross-document cases. Refusal tests can be derived directly from declared exclusions and verified scope gaps. Answer keys and ambiguity cases retain exact source excerpts. If the corpus cannot support the required diversity, the build reports an incomplete evaluation and retains any validated partial cases. A completed scorecard can still miss the quality target. The target is at least 85% passing, all refusals passing, and zero unsupported claims or unscored cases.
 
 ## Additional modes
 
 - **Prompt tournament.** Add `--tournament` to a build to compare two generated system prompts on the same cases. The first prompt wins ties.
-- **Budget.** The default limits are 900 seconds and 300,000 model tokens. Use `--budget-seconds` and `--token-budget` to override them. Reports distinguish provider token counts from conservatively reserved estimates.
+- **Budget.** The default limits are 900 seconds and 300,000 model tokens. Use `--budget-seconds` and `--token-budget` to override them. Reports distinguish provider token counts from conservatively reserved estimates. Cloudflare reports also estimate Workers AI neurons and surface provider limits.
 - **Human checkpoint.** Use `--review-requirements` in an interactive terminal instead of `--unattended`. Approve the requirements, edit them using `$EDITOR`, or cancel. Edits to the scope or supported topics trigger a new coverage check.
 - **Baseline comparison.** Run the factory first. Supply your own handwritten system prompt, and compare it with the selected factory agent using the same model, documents, retrieval, tool set, and cases.
 - **Regression.** Change a copy of a document folder and replay the original cases against a freshly generated agent. The report distinguishes changed or missing source quotes from regressions against still-current expectations.

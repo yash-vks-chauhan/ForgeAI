@@ -1,5 +1,7 @@
 import httpx
+import pytest
 
+from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.contracts import ChatResponse, CoverageReview
 from forgeai.model import CloudflareModel
 
@@ -67,3 +69,15 @@ def test_hosted_model_requests_nested_schema_and_decodes_structured_response(mon
     )
 
     assert result.model_dump() == coverage
+
+
+def test_cloudflare_limit_stops_the_run_without_an_extra_inference(monkeypatch):
+    def rate_limited(url, *, headers, json, timeout):
+        return httpx.Response(429, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", rate_limited)
+    budget = RunBudget()
+    model = CloudflareModel("0" * 32, "test-token").with_budget(budget)
+    with pytest.raises(BudgetExceeded, match="provider"):
+        model.generate(ChatResponse, system="Use evidence.", user="What is the limit?")
+    assert budget.calls == 1

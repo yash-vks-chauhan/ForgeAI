@@ -270,6 +270,17 @@ def _tracked(model: ModelClient, budget: RunBudget) -> ModelClient:
     return model.with_budget(budget) if isinstance(model, JsonModel) else model
 
 
+def _usage_summary(budget: RunBudget, provider: str) -> dict:
+    usage = budget.summary()
+    if provider == "cloudflare":
+        # Published Workers AI rates for Granite 4.0 H Micro, per million tokens.
+        usage["estimated_workers_ai_neurons"] = round(
+            (budget.input_tokens * 1_542 + budget.output_tokens * 10_158) / 1_000_000, 3
+        )
+        usage["workers_ai_free_daily_allowance"] = 10_000
+    return usage
+
+
 def _render_report(report: dict) -> str:
     lines = [
         "# ForgeAI quality report",
@@ -532,7 +543,7 @@ def build_run(
         ]
         if best is not None
         else [],
-        "usage": budget.summary(),
+        "usage": _usage_summary(budget, info["provider"]),
     }
     write_json(out / "report.json", report)
     out.joinpath("report.md").write_text(_render_report(report), encoding="utf-8")

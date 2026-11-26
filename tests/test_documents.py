@@ -168,3 +168,10 @@ class DocumentsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_exact_excerpt_does_not_match_part_of_a_number():
+    from forgeai.documents import find_exact_excerpt
+
+    assert find_exact_excerpt("The deadline is 14 days.", "4 days") is None
+    assert find_exact_excerpt("The deadline is 14\n days.", "14 days") == "14\n days"
