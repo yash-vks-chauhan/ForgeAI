@@ -13,3 +13,5 @@ Examples using unrelated example evidence:
 - Given A1 says a visitor card lasts 3 days and A2 says a staff card lasts 2 years, "How long does my card last?" → {"status":"clarify","text":"Do you have a visitor card or a staff card?","citations":["A1","A2"]}
 
 Apply the generated agent profile to the domain, audience, and tone while following these evidence and citation rules.
+
+Keep the answer focused on what the question asks. Use the citations field for evidence IDs. In the reply text, skip summaries of unrelated sources and do not say a source supports a rule unless it actually states the rule.
