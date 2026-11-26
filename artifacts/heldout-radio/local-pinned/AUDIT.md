@@ -14,6 +14,8 @@ Commit `8b727c01cac73c4993c62b124b2ff544aafc6733` replayed the two failed questi
 
 The same CLI loaded the emitted definition. A numbered question returned the WAV format, the programme intake deadline of at least 24 hours before transmission, and the instruction to send the show log with the episode. It cited studio operations and programme records. The original conversational phrasing returned the same facts with only the studio operations citation, leaving the show-log instruction uncited. The missing show-type request asked one focused question with the station rule cited. The current shift request returned a refusal. [Exact questions](chat/questions.json) · [Numbered answer](chat/numbered_answer.json) · [Conversational answer](chat/answer.json) · [Clarification](chat/clarify.json) · [Refusal](chat/refuse.json)
 
+Commit `9ec333374e9f90b4d61f431b0ececac486eba630` replayed the same conversational question through the saved agent with local Ollama. It retrieved evidence for each of the three explicit questions, kept the presenter's context, and returned both source citations. The replay took 16.1 seconds across three model requests. [Conversational replay](multipart-recheck.json)
+
 ## Reproduce the pinned build
 
 From the repository root with the locked Python environment and the local Ollama model ready, create a fresh archive directory and output path.

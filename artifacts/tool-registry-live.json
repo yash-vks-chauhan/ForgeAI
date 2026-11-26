@@ -1,0 +1,74 @@
+{
+  "verification": "Direct calls to the ForgeAI ToolRegistry. No model requests.",
+  "observed_at_utc": "2026-11-26T18:05:58+00:00",
+  "git_commit": "3f286ccaf0eedb486ef194071a64893ed1f0846f",
+  "tool_code_sha256": "516a177a1ba99935ade1fc42c9e2a8d19f7a2cb7d56907b614edc26cdb410643",
+  "weather_provider": {
+    "name": "Open-Meteo",
+    "endpoint": "https://api.open-meteo.com/v1/forecast",
+    "documentation": "https://open-meteo.com/en/docs",
+    "terms": "https://open-meteo.com/en/terms",
+    "access": "Keyless free API for non-commercial use",
+    "attribution": "Forecast data from Open-Meteo, licensed CC BY 4.0."
+  },
+  "observations": [
+    {
+      "input": {
+        "tool_id": "current_date",
+        "arguments": {
+          "timezone": "Asia/Kolkata"
+        }
+      },
+      "result": {
+        "tool_id": "current_date",
+        "data": {
+          "date": "2026-11-26",
+          "timezone": "Asia/Kolkata"
+        },
+        "citations": [
+          "tool:current_date"
+        ]
+      }
+    },
+    {
+      "input": {
+        "tool_id": "weather_forecast",
+        "arguments": {
+          "latitude": 13.08,
+          "longitude": 80.27
+        }
+      },
+      "result": {
+        "tool_id": "weather_forecast",
+        "data": {
+          "latitude": 13.08,
+          "longitude": 80.27,
+          "timezone": "UTC",
+          "temperature_unit": "C",
+          "precipitation_unit": "mm",
+          "forecast": {
+            "time": [
+              "2026-11-26",
+              "2026-11-27"
+            ],
+            "temperature_2m_max": [
+              29.6,
+              28.8
+            ],
+            "temperature_2m_min": [
+              25.2,
+              24.7
+            ],
+            "precipitation_sum": [
+              1.4,
+              2.2
+            ]
+          }
+        },
+        "citations": [
+          "tool:weather_forecast"
+        ]
+      }
+    }
+  ]
+}

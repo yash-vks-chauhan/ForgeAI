@@ -24,6 +24,8 @@ A [live scope check](rental-replay/scope-recheck.json) confirmed that the update
 
 The [itemized chat check](rental/itemized-chat-check.json) exercises the saved rental definition with the updated runtime. It records the CSV lookup, all three calculator values, and the two source citations for a three-day, two-unit quote.
 
+The [live tool registry check](tool-registry-live.json) records a time-zone-aware current date and a two-day Open-Meteo forecast through ForgeAI's validated tool contracts.
+
 `judge-calibration.json` records a live Granite judge test on four authored calibration fixtures outside the generated suites. The same fact passed in a concise answer and a verbose answer with reordered context. A wrong number and an invented citation failed. The judge receives one answer at a time without the agent version, and the runtime checks quote boundaries and citation IDs in code.
 
 `budget-stop.json` records a real CLI build with a one-token budget. ForgeAI held back the first model request and saved the stop reason and usage.
@@ -36,4 +38,4 @@ The [checkpoint approval and edit check](checkpoint-approval/AUDIT.md) records a
 
 The [Cedar Signal rehearsal](heldout-radio/local/AUDIT.md) exercised the unattended factory on a different fictional corpus. The local build generated 20 validated cases, kept its 13/20 baseline, and rejected a weaker repair. The audit documents prompt edits during that live run and a separate immutable replay of three failed cases. The [hosted intake and chat check](heldout-radio/hosted-intake/AUDIT.md) verifies fault reporting, recording submission, and a cited answer about trainee clearance.
 
-The [pinned Cedar Signal release rehearsal](heldout-radio/local-pinned/AUDIT.md) generated and scored 20 cases in a fresh unattended Ollama build from one fixed commit. It finished in 9 minutes 2 seconds and scored 18/20 with all four refusals passing. A [focused recheck](heldout-radio/local-pinned/clarification-recheck.json) verified fixes for both missed clarifications and replayed all four refusals. The audit also preserves a missing citation from a separate conversational chat check.
+The [pinned Cedar Signal release rehearsal](heldout-radio/local-pinned/AUDIT.md) generated and scored 20 cases in a fresh unattended Ollama build from one fixed commit. It finished in 9 minutes 2 seconds and scored 18/20 with all four refusals passing. A [focused recheck](heldout-radio/local-pinned/clarification-recheck.json) verified fixes for both missed clarifications and replayed all four refusals. A [separate chat replay](heldout-radio/local-pinned/multipart-recheck.json) verified both citations in the original three-part conversational question.

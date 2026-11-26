@@ -41,7 +41,7 @@ The document loader accepts UTF-8 Markdown, text, CSV, and PDFs with extractable
 
 When a request names one catalogue item and gives a quantity and number of days, ForgeAI can calculate the itemized quote directly if the selected tools and exact source rules support it. The reply cites the rate-card row and the pricing policy. When a catalogue lookup could refer to several items with different values, ForgeAI asks which item the user means and cites the matching rows.
 
-Put two to four separate questions on consecutively numbered lines to retrieve evidence for each question and get one combined reply.
+Put two to four separate questions on consecutively numbered lines to retrieve evidence for each and get one combined reply. Explicit comma-separated questions can also be answered part by part with independent citations.
 
 ### Inspect the evidence
 
