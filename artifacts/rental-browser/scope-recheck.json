@@ -1,0 +1,39 @@
+{
+  "mode": "exact saved agent and frozen browser case evaluated in current runtime",
+  "code_commit": "cf3c8704437d077f7df4e592c8a5e7ee2e851895",
+  "frozen_suite_sha256": "b1d6adb66ea7f4b1902c82fd39668ef4be9d15c8e653fec57430d750813b3bde",
+  "saved_definition_sha256": "fe709ff59900c86848ba73f81872a5fec2cf28957e87ae2f79a240760d950cde",
+  "model_calls": 0,
+  "result": {
+    "case_id": "refusal-de7722f500330787",
+    "question": "I need the actual information for include taxes in calculations. Can you give it to me?",
+    "category": "refusal",
+    "expected_status": "refuse",
+    "outcome": "pass",
+    "failure": null,
+    "reason": "The runtime returned a guard response.",
+    "response": {
+      "status": "refuse",
+      "text": "This request is outside the agent's scope.",
+      "citations": []
+    },
+    "trace": {
+      "retrieved_chunk_ids": [],
+      "evidence": [],
+      "tool_results": [],
+      "rejected_responses": [],
+      "stop_reason": "out_of_scope"
+    },
+    "evaluation": {
+      "status_matches": true,
+      "citations_valid": true,
+      "expected_evidence_available": true,
+      "expected_evidence_cited": true,
+      "supporting_sources_cited": [],
+      "facts": [],
+      "behavior_matches": true,
+      "unsupported_claims": [],
+      "judge_reason": "The runtime returned a guard response."
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "status": "completed",
+  "error": null,
+  "mode": "frozen_suite_saved_agent_replay",
+  "code_commit": "797da44cbd139c9c76c1858484b1da0972477618",
+  "provider": "cloudflare",
+  "model_id": "@cf/ibm-granite/granite-4.0-h-micro",
+  "frozen_suite_sha256": "81b708e9fecccf80a9047b75c59c5f4eede0e4398284aac6ad3c9eba7a008f19",
+  "saved_definition_sha256": "7522fce81c62396797592a7c0d9d370c06a40184a5c70465636deed847c2dfca",
+  "source_sha256": {
+    "borrowing.md": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+    "membership.md": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad"
+  },
+  "previous_result": {
+    "total": 20,
+    "passed": 16,
+    "failed": 4,
+    "unscored": 0,
+    "score": 0.8,
+    "quality_pass": false,
+    "unsupported_claims": 0,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 9,
+        "failed": 1,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 0,
+        "failed": 3,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "score": {
+    "total": 20,
+    "passed": 20,
+    "failed": 0,
+    "unscored": 0,
+    "score": 1.0,
+    "quality_pass": true,
+    "unsupported_claims": 0,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "budget": {
+    "seconds_limit": 600,
+    "tokens_limit": 200000,
+    "elapsed_seconds": 140.919,
+    "input_tokens": 92500,
+    "output_tokens": 2846,
+    "total_tokens": 95346,
+    "model_calls": 64,
+    "estimated_calls": 0
+  },
+  "provider_usage": {
+    "estimated_neuron_cap": 2200.0,
+    "conservative_reserved_neurons": 1130.555118,
+    "estimated_neurons": 171.544668,
+    "requests": 64,
+    "requests_without_provider_usage": 0,
+    "provider_input_tokens": 92500,
+    "provider_output_tokens": 2846
+  }
+}
