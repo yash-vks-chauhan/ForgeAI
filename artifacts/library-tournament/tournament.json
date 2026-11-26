@@ -1,0 +1,8 @@
+{
+  "winner": "baseline",
+  "tie_break": "baseline",
+  "candidates": {
+    "baseline": 13,
+    "tournament": 13
+  }
+}

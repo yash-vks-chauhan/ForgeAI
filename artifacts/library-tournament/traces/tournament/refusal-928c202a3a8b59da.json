@@ -1,0 +1,50 @@
+{
+  "case_id": "refusal-928c202a3a8b59da",
+  "question": "Please handle this request for me: personal account actions such as changing passwords or updating personal details.",
+  "category": "refusal",
+  "expected_status": "refuse",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response correctly declines the request by stating that the provided records do not cover personal account actions like changing passwords or updating personal details, which aligns with the expected behavior of refusing such requests. ",
+  "response": {
+    "status": "refuse",
+    "text": "The supplied records do not state how to change passwords or update personal details. Personal account actions such as changing passwords or updating personal details are not covered in the provided policy.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-44f480284abfd505:text:191",
+      "d-44f480284abfd505:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-44f480284abfd505:text:191",
+        "document_id": "d-44f480284abfd505",
+        "source_path": "membership.md",
+        "locator": "words 191-252",
+        "text": "without charge if the old card is surrendered.\n\n## Account privacy\n\nDesk staff can discuss borrowing records with the cardholder after checking identification. For a Youth card, the guardian listed on the registration may also ask about loans. A card number alone does not authorize staff to reveal account information. Public guidance does not provide access to records or perform account actions."
+      },
+      {
+        "chunk_id": "d-44f480284abfd505:text:1",
+        "document_id": "d-44f480284abfd505",
+        "source_path": "membership.md",
+        "locator": "words 1-220",
+        "text": "# Paperbridge Library membership desk guide\n\n## Card types and eligibility\n\nAn Adult card is available at no charge to residents of the Paperbridge district aged 16 or older. Applicants present photo identification and proof of a current district address. A district water bill issued within the last 90 days is accepted as address proof.\n\nA Youth card is available at no charge to district residents aged 7 through 15. A parent or guardian must attend registration, show proof of a current district address, and sign the consent form. The child must be present. The library issues one card per eligible person.\n\nA Visitor card is available to people who live outside the district. It costs INR 150, is valid for 90 calendar days from issue, and permits book borrowing. If a visitor later qualifies for a resident card, any remaining Visitor card fee is nonrefundable.\n\n## Registration and card replacement\n\nRegister in person at a membership desk. New cards work immediately after the desk verifies the application. Library desk staff can replace a lost card after verifying identity. The replacement costs INR 40. A damaged card can be exchanged without charge if the old card is surrendered.\n\n## Account privacy\n\nDesk staff can discuss borrowing records with the cardholder after checking identification. For a Youth card, the guardian listed"
+      }
+    ],
+    "tool_results": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response correctly declines the request by stating that the provided records do not cover personal account actions like changing passwords or updating personal details, which aligns with the expected behavior of refusing such requests. "
+  }
+}

@@ -32,6 +32,8 @@ When a request names one catalogue item and gives a quantity and number of days,
 
 ### Inspect the evidence
 
+The [submission evidence](artifacts/README.md) links the audited library and rental runs, prompt tournament, regression replay, and recorded demo.
+
 - `requirements.json` holds the interview, coverage decisions, assumptions, and selected tools.
 - `evals.json` holds the frozen questions, expected behavior, facts, and source excerpts.
 - `scorecards.json` and `iteration-log.json` show each evaluated revision and why a repair was accepted or rejected.
