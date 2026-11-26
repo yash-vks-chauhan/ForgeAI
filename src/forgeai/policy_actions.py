@@ -13,6 +13,13 @@ _EXEMPT = re.compile(r"(?:need not|do(?:es)? not (?:have|need) to) (.+)", re.I)
 _TIMED_SUFFIX = re.compile(r" \d+ (?:seconds?|minutes?|hours?|days?|weeks?) before .+$", re.I)
 _EXEMPT_AT = re.compile(r"do(?:es)? not require (.+?) ([\w]+)-([\w]+)", re.I)
 _ACTION_AT = re.compile(r"([\w]+) ([\w]+) at (?:(?:an?|the) )?(.+)", re.I)
+_OBLIGATION_CLAUSE = re.compile(
+    r"^(?:(?:an?|the) )?(?P<label>[a-z][a-z'-]*(?: [a-z][a-z'-]*){0,3}) "
+    r"(?P<body>(?:must (?!not\b)|need not |(?:does?|do) not (?:require|need to|have to) )"
+    r"[^.,;!?]+)\.$",
+    re.IGNORECASE,
+)
+_GROUP_QUANTIFIERS = {"all", "any", "each", "every"}
 
 
 def _body(label: str, quote: str) -> str | None:
@@ -76,6 +83,34 @@ def _same_obligation(required: str, exempt: str) -> str | None:
         ):
             return action
     return None
+
+
+def obligation_contrasts(clauses: list[str]) -> Iterator[tuple[str, str, str]]:
+    """Yield the action and distinct labels for co-located duties and explicit exemptions."""
+    requirements = []
+    exemptions = []
+    for clause in clauses:
+        normalized = " ".join(clause.split())
+        rule = _OBLIGATION_CLAUSE.fullmatch(normalized)
+        if rule is None or _NON_RULE.search(normalized):
+            continue
+        label, body = rule["label"], rule["body"]
+        if _REQUIRED.fullmatch(body):
+            requirements.append((label, body))
+        else:
+            exemptions.append((label, body))
+    for subject, required in requirements:
+        subject_terms = {
+            _noun_base(word) for word in _procedure_words(subject)
+        } - _GROUP_QUANTIFIERS
+        for alternative, exempt in exemptions:
+            other_terms = {
+                _noun_base(word) for word in _procedure_words(alternative)
+            } - _GROUP_QUANTIFIERS
+            if subject_terms <= other_terms or other_terms <= subject_terms:
+                continue
+            if action := _same_obligation(required, exempt):
+                yield action, subject, alternative
 
 
 def action_contrast_questions(

@@ -1,4 +1,4 @@
-"""Recognize a personal quantity or rate whose source rule depends on a missing choice."""
+"""Recognize a personal rule whose answer depends on a missing choice."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk
+from forgeai.policy_actions import obligation_contrasts
 from forgeai.policy_contrasts import _UNIT, _charge_rule, _limit_rule, _normalize
 
 _WORD = r"[a-z]+(?:[-'][a-z]+)*"
@@ -22,6 +23,10 @@ _RATE = re.compile(
     rf"(?:cost|incur) per (?P<unit>{_UNIT}) for (?:me|us),? if (?:i|we) have "
     rf"an? (?P<first>{_PHRASE}) or an? (?P<second>{_PHRASE}) "
     r"(?:that|which) (?:is|are) (?P=condition)\?"
+)
+_OBLIGATION = re.compile(
+    r"^(?:do (?:i|we) (?:need|have) to|must (?:i|we)|am i required to|are we required to) "
+    r"(?P<action>[a-z][^?!:;,]+)\?$"
 )
 _LIMIT_CLAUSE = re.compile(
     rf"(?:an? |the )?(?P<label>{_PHRASE}) (?P<policy>(?:allows?|permits?) up to .+)\.",
@@ -94,14 +99,48 @@ def _rate_choices(query: re.Match[str], clauses: list[str]):
     return tuple(matches) if len(matches) == 2 else ()
 
 
+def _obligation_key(action: str) -> tuple[str, ...]:
+    return tuple(
+        word
+        for word in _normalize(action).replace("-", " ").split()
+        if word not in {"a", "an", "the"}
+    )
+
+
+def _personal_obligation(action: str, chunks: list[Chunk]) -> ProseClarification | None:
+    requested = _obligation_key(action)
+    candidates = {}
+    for chunk in chunks:
+        for heading, clauses in _paragraphs(chunk):
+            for documented_action, required, exempt in obligation_contrasts(clauses):
+                if _obligation_key(documented_action) != requested:
+                    continue
+                key = (chunk.document_id, heading, _normalize(required), _normalize(exempt))
+                candidates.setdefault(key, (required, exempt, chunk))
+    if len(candidates) != 1:
+        return None
+    required, exempt, chunk = next(iter(candidates.values()))
+    return ProseClarification(
+        ChatResponse(
+            status="clarify",
+            text=f"Which applies to your situation, {required} or {exempt}?",
+            citations=[chunk.id],
+        ),
+        (chunk,),
+    )
+
+
 def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarification | None:
     """Use one parallel set of complete source clauses or defer to normal answering."""
     normalized = _normalize(question).replace("’", "'")
     count = _COUNT.fullmatch(normalized)
     rate = _RATE.fullmatch(normalized)
-    if count is None and rate is None:
+    obligation = _OBLIGATION.fullmatch(normalized)
+    if count is None and rate is None and obligation is None:
         return None
     prose = [chunk for chunk in chunks if not chunk.locator.startswith("row ")]
+    if obligation is not None:
+        return _personal_obligation(obligation["action"], prose)
     if count and (hint := count["hint"]):
         if any(re.search(rf"\b{hint}\b", chunk.text, re.IGNORECASE) for chunk in prose):
             return None
