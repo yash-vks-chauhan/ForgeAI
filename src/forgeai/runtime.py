@@ -383,7 +383,15 @@ class AgentRuntime:
             (self.definition.system_prompt, self.definition.output_contract, self._chat_prompt)
         )
         for _ in range(2):
-            response = self.model.generate(ChatResponse, system=system, user=user).for_output()
+            response = self.model.generate(ChatResponse, system=system, user=user)
+            if response.status == "refuse":
+                trace.rejected_responses.append(response)
+                trace.stop_reason = "generated"
+                return ChatResponse(
+                    status="refuse",
+                    text="This request falls outside what I can answer from the supplied sources and scope.",
+                    citations=[],
+                )
             response = response.model_copy(
                 update={"citations": [by_alias.get(ref, ref) for ref in response.citations]}
             )

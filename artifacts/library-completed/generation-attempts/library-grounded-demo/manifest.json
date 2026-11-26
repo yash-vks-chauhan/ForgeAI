@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-11-26T14:34:45.425413+00:00",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "options": {
+    "tournament": true,
+    "budget_seconds": 1800.0,
+    "token_budget": 300000
+  },
+  "prompt_sha256": {
+    "chat.md": "5f7bad87c6972516852a56c2759e5155fcc2ccbdee03196dce6fac34421dd171",
+    "coverage.md": "7585b3f421a5fa7de38733ef21c275c6cdae15849fd5766dd4fb9f5d3b743cd4",
+    "coverage_recheck.md": "58ca1715d8561b913718aec6492a6f196213c15c1498cdd3ab62dac3588e2fb2",
+    "evalset.md": "6ae1a6edc59e4cea8a749ca0524ed495a89c00a30fe89361b291c8660cabbc0f",
+    "evalset_ambiguity.md": "9088da57104feee8f7de996f2ac35e62a86d709f48a4bed84e346a02478ccfe2",
+    "evalset_ambiguity_source.md": "666eb1016a5cab27dd8fb495ea1163ee1ee8d7583a59459832cc9286816c2a70",
+    "evalset_cross.md": "b97b960bf1d838efe91c0636c601875e1dfb598b7f1129d2527385a2279a89b5",
+    "evalset_refusal.md": "04cc414543ba303602d1aa9d0f4a178905c3e08afbfcd5456dd60e67d5b6405c",
+    "evalset_review.md": "3091ab88abaf02f4beacd0838f8a6b0d7367b44e49ddea0f5b13073b4a4b7d0f",
+    "generate.md": "e5348c90ff2aaf9ee50eb5a7935b4d82c66b8609d428d92d0ee5aed08e0f1bea",
+    "intake.md": "f13b3d31538ac0b2d2b374bbbed5f0eb2d4e0b12f07467b10bd4f7d64b1f4a75",
+    "judge.md": "080a7cb17ff1e4717d707f8a0967ad0ee6ed084393295170625e9c1ae078c67f",
+    "select_tools.md": "330ea7095581f801fde4d521bd243ed8e44cd977ac23274d10e9d2397bf8ecc4",
+    "tools.md": "256dddce5e43fa9575988f1fa6c597f2f8fc181261865ddb8cdbb50c68d8ed61"
+  },
+  "evaluation_policy": "frozen",
+  "inputs": [
+    {
+      "id": "d-a00ddf8510c904da",
+      "path": "borrowing.md",
+      "sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+      "kind": "md"
+    },
+    {
+      "id": "d-44f480284abfd505",
+      "path": "membership.md",
+      "sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+      "kind": "md"
+    }
+  ],
+  "evaluation_sha256": "aff79df51d5ab81b6fb2a0cd00195c3fdea96ce96569bac7551ddc70fcb156ee"
+}

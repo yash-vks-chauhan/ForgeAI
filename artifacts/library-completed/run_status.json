@@ -1,0 +1,6 @@
+{
+  "status": "completed",
+  "stop_reason": "quality_target",
+  "provider": "cloudflare",
+  "model_id": "@cf/ibm-granite/granite-4.0-h-micro"
+}

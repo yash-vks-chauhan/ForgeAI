@@ -1,8 +1,10 @@
 # Run evidence
 
-The [recorded demonstration](forgeai-demo.mp4) runs for 4 minutes 54 seconds. It includes both saved demo reports, the itemized quote, a browser rehearsal, and replay instructions.
+The [recorded demonstration](forgeai-demo.mp4) runs for 4 minutes 54 seconds. It shows the earlier library and rental reports, the itemized quote, a browser rehearsal, and replay instructions.
 
-The [library demo](library/report.md) contains its inputs, audited frozen suite, generated definitions, and traces. The selected baseline recorded 13 passing cases, six failures, and one unscored case. This run reached its 30-minute budget after scoring nine alternate-prompt cases. The library sources leave branch opening hours unspecified.
+The [completed library demo](library-completed/AUDIT.md) scored 19/20 with all four refusals passing and zero unscored cases. It reused a reviewed frozen suite of previously generated cases. The audit records a judge error and unsupported details that the judge missed.
+
+The [earlier local library run](library/report.md) recorded 13 passing cases, six failures, and one unscored case. It reached its 30-minute budget after scoring nine alternate-prompt cases. The library sources leave branch opening hours unspecified.
 
 The [library prompt tournament](library-tournament/tournament.json) scores both prompts on the same 20 frozen cases. The separate continuation reused the nine recorded alternate traces and evaluated the remaining eleven. Each prompt passed 13 cases, so the baseline won the tie.
 

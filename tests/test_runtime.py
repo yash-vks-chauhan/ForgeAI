@@ -240,14 +240,21 @@ def test_source_backed_clarification_cannot_bypass_scope(tmp_path):
     }
 
 
-def test_refusal_drops_unneeded_citations(records):
+def test_refusal_omits_unverified_details_and_citations(records):
     cite = records.chunks[0].id
-    model = ScriptedModel(
-        {"status": "refuse", "text": "The loan fee is unspecified.", "citations": [cite]}
+    raw = {
+        "status": "refuse",
+        "text": "Staff cannot change any account setting.",
+        "citations": [cite],
+    }
+    model = ScriptedModel(raw)
+    response, trace = AgentRuntime(_definition(), records, model).answer_with_trace(
+        "What is the book loan fee?"
     )
-    response = AgentRuntime(_definition(), records, model).answer("What is the book loan fee?")
     assert response.status == "refuse"
     assert response.citations == []
+    assert "Staff" not in response.text
+    assert trace.rejected_responses == [ChatResponse.model_validate(raw)]
     assert len(model.calls) == 1
 
 

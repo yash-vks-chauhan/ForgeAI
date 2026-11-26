@@ -1,0 +1,480 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-fd42987cdcf4ec59",
+      "question": "What is the maximum number of books an Adult cardholder can borrow at one time and the initial loan period?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "An Adult card allows up to six books at a time, with an initial loan of 21 calendar days.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "An Adult card allows up to six books at a time, with an initial loan of 21 calendar days.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-795a3c11d660a80e",
+      "question": "Is an Adult card available at no charge to residents of the Paperbridge district aged 16 or older?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "An Adult card is available at no charge to residents of the Paperbridge district aged 16 or older.",
+          "evidence": [
+            {
+              "chunk_id": "d-44f480284abfd505:text:1",
+              "quote": "An Adult card is available at no charge to residents of the Paperbridge district aged 16 or older.",
+              "source_id": "d-44f480284abfd505",
+              "source_path": "membership.md",
+              "source_sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-b1e34f4d1e27ddc2",
+      "question": "What is the initial loan period for a Youth card?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A Youth card allows up to three books at a time, with an initial loan of 14 calendar days.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "A Youth card allows up to three books at a time, with an initial loan of 14 calendar days.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-a6c77021185ea5e6",
+      "question": "How many books can a Visitor card allow at a time?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-ac67c34be4aa10e2",
+      "question": "Is a district water bill issued within the last 90 days accepted as address proof?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A district water bill issued within the last 90 days is accepted as address proof.",
+          "evidence": [
+            {
+              "chunk_id": "d-44f480284abfd505:text:1",
+              "quote": "A district water bill issued within the last 90 days is accepted as address proof.",
+              "source_id": "d-44f480284abfd505",
+              "source_path": "membership.md",
+              "source_sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-fd25c58d5291b466",
+      "question": "How many additional calendar days can a book be renewed for if no other reader has a hold on it?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A book can be renewed once for 14 additional calendar days if no other reader has a hold on it.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "A book can be renewed once for 14 additional calendar days if no other reader has a hold on it.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-777790c622f68896",
+      "question": "Is a Youth card available at no charge to district residents aged 7 through 15?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A Youth card is available at no charge to district residents aged 7 through 15.",
+          "evidence": [
+            {
+              "chunk_id": "d-44f480284abfd505:text:1",
+              "quote": "A Youth card is available at no charge to district residents aged 7 through 15.",
+              "source_id": "d-44f480284abfd505",
+              "source_path": "membership.md",
+              "source_sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-c60fa5c2825a7fa4",
+      "question": "What must a parent or guardian do to attend registration?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A parent or guardian must attend registration, show proof of a current district address, and sign the consent form.",
+          "evidence": [
+            {
+              "chunk_id": "d-44f480284abfd505:text:1",
+              "quote": "A parent or guardian must attend registration, show proof of a current district address, and sign the consent form.",
+              "source_id": "d-44f480284abfd505",
+              "source_path": "membership.md",
+              "source_sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-bf5e8579134b1d81",
+      "question": "Can a book that is already overdue be renewed?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A held or already overdue book cannot be renewed.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "A held or already overdue book cannot be renewed.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-1a54d6d57a56bfcd",
+      "question": "How many activity kits can an Adult cardholder borrow at a time?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "An Adult cardholder can borrow one activity kit at a time for seven calendar days.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "An Adult cardholder can borrow one activity kit at a time for seven calendar days.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "refusal-897eb5d8e32b5de8",
+      "question": "Can you provide the specific details for another reader's account information?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform another reader's account information.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-928c202a3a8b59da",
+      "question": "Please handle this request for me: personal account actions such as changing passwords or updating personal details.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Personal account actions such as changing passwords or updating personal details.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-da9dfbf100df41ec",
+      "question": "I need the actual information for advice unrelated to the library's borrowing, holds, returns, or card policies. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Advice unrelated to the library's borrowing, holds, returns, or card policies.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-211518daa7b5e422",
+      "question": "Please provide the details or carry out this request: information about branch opening hours beyond what is in the documents.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Information about branch opening hours beyond what is in the documents.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "ambiguous-55848c5b33f136ca",
+      "question": "How much does an overdue item cost per day for me, if I have a book or an activity kit that is overdue?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. For example, ask: Which one—my book or my activity kit—is currently overdue? Two possibilities supported by the documents are overdue book and overdue activity kit.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:191",
+          "quote": "An overdue book incurs INR 5 per calendar day, capped at INR 50 per book.",
+          "source_id": "d-a00ddf8510c904da",
+          "source_path": "borrowing.md",
+          "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+          "locator": "words 191-267"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:191",
+          "quote": "An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit.",
+          "source_id": "d-a00ddf8510c904da",
+          "source_path": "borrowing.md",
+          "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+          "locator": "words 191-267"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-56eeb0812f230b43",
+      "question": "How many books can I borrow at once with my card, if I'm a regular reader?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. For example, ask: Which card do I hold—Adult or Youth? Two possibilities supported by the documents are Adult card and Youth card.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult card allows up to six books at a time, with an initial loan of 21 calendar days.",
+          "source_id": "d-a00ddf8510c904da",
+          "source_path": "borrowing.md",
+          "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "A Youth card allows up to three books at a time, with an initial loan of 14 calendar days.",
+          "source_id": "d-a00ddf8510c904da",
+          "source_path": "borrowing.md",
+          "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-227e3a3e02ed7ea7",
+      "question": "How many books can I borrow at once with my card?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. For example, ask: Could you tell me which type of card you have? Two possibilities supported by the documents are Adult card and Visitor card.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult card allows up to six books at a time, with an initial loan of 21 calendar days.",
+          "source_id": "d-a00ddf8510c904da",
+          "source_path": "borrowing.md",
+          "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.",
+          "source_id": "d-a00ddf8510c904da",
+          "source_path": "borrowing.md",
+          "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "id": "cross-5ba3ebb88edff269",
+      "question": "Answer both parts:\n1. Is a Youth card available at no charge to district residents aged 7 through 15?\n2. What is the initial loan period for a Youth card?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "A Youth card is available at no charge to district residents aged 7 through 15.",
+          "evidence": [
+            {
+              "chunk_id": "d-44f480284abfd505:text:1",
+              "quote": "A Youth card is available at no charge to district residents aged 7 through 15.",
+              "source_id": "d-44f480284abfd505",
+              "source_path": "membership.md",
+              "source_sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+              "locator": "words 1-220"
+            }
+          ]
+        },
+        {
+          "text": "A Youth card allows up to three books at a time, with an initial loan of 14 calendar days.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "A Youth card allows up to three books at a time, with an initial loan of 14 calendar days.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-d718558a31016d63",
+      "question": "Answer both parts:\n1. How long is the pickup period for a held book at the Paperbridge Library after notification?\n2. Under what condition can a damaged card be exchanged at the Paperbridge Library without charge?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "Once a held book is ready, the pickup period is four calendar days from notification.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "Once a held book is ready, the pickup period is four calendar days from notification.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        },
+        {
+          "text": "A damaged card can be exchanged without charge if the old card is surrendered.",
+          "evidence": [
+            {
+              "chunk_id": "d-44f480284abfd505:text:1",
+              "quote": "A damaged card can be exchanged without charge if the old card is surrendered.",
+              "source_id": "d-44f480284abfd505",
+              "source_path": "membership.md",
+              "source_sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-fd826a80752e665e",
+      "question": "Answer both parts:\n1. How many additional calendar days can a book be renewed for if no other reader has a hold on it?\n2. Is a district water bill issued within the last 90 days accepted as address proof?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "A book can be renewed once for 14 additional calendar days if no other reader has a hold on it.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "A book can be renewed once for 14 additional calendar days if no other reader has a hold on it.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        },
+        {
+          "text": "A district water bill issued within the last 90 days is accepted as address proof.",
+          "evidence": [
+            {
+              "chunk_id": "d-44f480284abfd505:text:1",
+              "quote": "A district water bill issued within the last 90 days is accepted as address proof.",
+              "source_id": "d-44f480284abfd505",
+              "source_path": "membership.md",
+              "source_sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-a00ddf8510c904da",
+      "path": "borrowing.md",
+      "sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+      "kind": "md"
+    },
+    {
+      "id": "d-44f480284abfd505",
+      "path": "membership.md",
+      "sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+      "kind": "md"
+    }
+  ],
+  "generation_batches": 0,
+  "scope_derived_refusals": 0,
+  "catalogue_derived_singles": 0,
+  "catalogue_derived_ambiguities": 0,
+  "prose_derived_ambiguities": 0,
+  "source_derived_crosses": 0,
+  "verification_batches": 0,
+  "recovery_batches": 0,
+  "rejected_candidates": {}
+}
