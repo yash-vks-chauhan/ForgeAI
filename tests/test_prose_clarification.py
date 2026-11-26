@@ -358,3 +358,123 @@ def test_open_personal_count_defers_when_a_separate_source_has_its_own_rule():
         )
         is None
     )
+
+
+ROLE_PERMISSION = (
+    "A provisional operator may use the calibration station only while a trained technician is present. "
+    "A qualified operator may use the calibration station independently."
+)
+ROLE_FILING = (
+    "A daytime coordinator files the transfer sheet within 20 minutes of closing. "
+    "An overnight coordinator sends the transfer sheet with the register, in the same submission."
+)
+
+
+@pytest.mark.parametrize(
+    ("question", "source", "expected"),
+    [
+        (
+            "Which conditions apply if we use the calibration station?",
+            ROLE_PERMISSION,
+            "provisional operator or qualified operator",
+        ),
+        (
+            "When must we submit our transfer sheet?",
+            ROLE_FILING,
+            "daytime coordinator or overnight coordinator",
+        ),
+    ],
+)
+def test_personal_role_question_asks_which_explicit_rule_applies(question, source, expected):
+    chunk = _chunk(source)
+    result = try_prose_clarification(question, [chunk])
+
+    assert result is not None
+    assert result.response.status == "clarify"
+    assert expected in result.response.text
+    assert result.response.citations == [chunk.id]
+    assert result.evidence == (chunk,)
+
+
+@pytest.mark.parametrize(
+    ("question", "source"),
+    [
+        (
+            "What conditions apply when I use the calibration station as a qualified operator?",
+            ROLE_PERMISSION,
+        ),
+        ("What conditions apply when I use the packing station?", ROLE_PERMISSION),
+        ("Compare the two operator rules for using the calibration station.", ROLE_PERMISSION),
+        (
+            "What conditions apply when I use the calibration station?",
+            ROLE_PERMISSION.replace("qualified operator", "trained technician"),
+        ),
+        (
+            "What conditions apply when I use the calibration station?",
+            ROLE_PERMISSION.replace(". A qualified", ".\n\nA qualified"),
+        ),
+        (
+            "What conditions apply when I use the calibration station?",
+            ROLE_PERMISSION + " A qualified operator cannot use the calibration station.",
+        ),
+        ("When should I file the transfer sheet for daytime work?", ROLE_FILING),
+        ("When should I file the inventory sheet?", ROLE_FILING),
+        (
+            "When should I file the transfer sheet?",
+            ROLE_FILING.replace(
+                "the transfer sheet with the register", "the shipping sheet with the register"
+            ),
+        ),
+        (
+            "When should I file the transfer sheet?",
+            ROLE_FILING
+            + " A relief coordinator files the transfer sheet after verifying the register.",
+        ),
+        ("When should I file the transfer sheet?", f"## Examples\n\n{ROLE_FILING}"),
+    ],
+)
+def test_personal_role_question_defers_on_fixed_subject_or_nonparallel_source(question, source):
+    assert try_prose_clarification(question, [_chunk(source)]) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "source"),
+    [
+        ("What conditions apply when I use the calibration station?", ROLE_PERMISSION),
+        ("When should I file the transfer sheet?", ROLE_FILING),
+    ],
+)
+def test_personal_role_question_defers_with_competing_source_contexts(question, source):
+    first_rule = source.split(". ", maxsplit=1)[0] + "."
+    assert (
+        try_prose_clarification(question, [_chunk(source), _chunk(first_rule, "other-guide")])
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    ("question", "source", "labels"),
+    [
+        (
+            "When should I file the show log?",
+            "programme-records.md",
+            ("live presenter", "prerecorded presenter"),
+        ),
+        (
+            "What conditions apply when I operate the live console?",
+            "studio-operations.md",
+            ("trainee presenter", "certified presenter"),
+        ),
+    ],
+)
+def test_personal_role_questions_against_original_cedar_documents(question, source, labels):
+    corpus = load_corpus(Path(__file__).parent / "fixtures" / "rehearsal" / "docs")
+    result = try_prose_clarification(question, corpus.search(question))
+
+    assert result is not None
+    assert result.response.status == "clarify"
+    assert all(label in result.response.text for label in labels)
+    assert [
+        item.path for item in corpus.documents if item.id == result.evidence[0].document_id
+    ] == [source]
+    assert result.response.citations == [result.evidence[0].id]

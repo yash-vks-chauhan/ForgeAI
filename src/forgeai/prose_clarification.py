@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk
-from forgeai.policy_actions import obligation_contrasts
+from forgeai.policy_actions import ActionContrastKind, obligation_contrasts, role_action_rules
 from forgeai.policy_contrasts import _UNIT, _charge_rule, _duration_rules, _limit_rule, _normalize
 
 _WORD = r"[a-z]+(?:[-'][a-z]+)*"
@@ -35,6 +36,14 @@ _RATE = re.compile(
     rf"an? (?P<first>{_PHRASE}) or an? (?P<second>{_PHRASE}) "
     r"(?:that|which) (?:is|are) (?P=condition)\?"
 )
+_PERSONAL_PERMISSION = re.compile(
+    r"(?:what|which) conditions apply (?:when|if) (?:i|we) (?P<target>[a-z][^?!:;,]+)\?"
+)
+_PERSONAL_FILING = re.compile(
+    rf"when (?:should|must|do) (?:i|we) (?:file|send|submit) "
+    rf"(?:(?:the|an?|my|our) )?(?P<target>{_PHRASE})\?"
+)
+_EXAMPLE_HEADING = re.compile(r"(?:examples?|samples?|illustrations?|hypotheticals?)\b")
 _OBLIGATION = re.compile(
     r"^(?:do (?:i|we) (?:need|have) to|must (?:i|we)|am i required to|are we required to) "
     r"(?P<action>[a-z][^?!:;,]+)\?$"
@@ -72,8 +81,8 @@ def _paragraphs(chunk: Chunk):
             yield heading, re.split(r"(?<=[.!?])\s+", " ".join(" ".join(lines).split()))
 
 
-def _same_label_family(choices) -> bool:
-    labels = [_normalize(label).split() for label, _ in choices]
+def _same_label_family(names: Iterable[str]) -> bool:
+    labels = [_normalize(name).split() for name in names]
     return all(len(words) >= 2 for words in labels) and len({words[-1] for words in labels}) == 1
 
 
@@ -190,6 +199,53 @@ def _personal_obligation(action: str, chunks: list[Chunk]) -> ProseClarification
     )
 
 
+def _personal_role_action(
+    target: str, kind: ActionContrastKind, chunks: list[Chunk]
+) -> ProseClarification | None:
+    requested = _obligation_key(target)
+    alternatives = (
+        {"conditional", "independent"} if kind == "permission" else {"interval", "together"}
+    )
+    candidates = {}
+    observed = set()
+    for chunk in chunks:
+        for heading, clauses in _paragraphs(chunk):
+            if _EXAMPLE_HEADING.match(heading):
+                continue
+            matched = [
+                rule
+                for rule in role_action_rules(clauses, kind)
+                if _obligation_key(rule.target) == requested
+            ]
+            rules = frozenset(
+                (_normalize(rule.label), _normalize(rule.predicate)) for rule in matched
+            )
+            observed.update((chunk.document_id, *rule) for rule in rules)
+            labels = tuple(rule.label for rule in matched)
+            if (
+                len(matched) != 2
+                or {rule.condition for rule in matched} != alternatives
+                or not _same_label_family(labels)
+                or len({_normalize(label) for label in labels}) != 2
+            ):
+                continue
+            candidates.setdefault((chunk.document_id, rules), (labels, chunk))
+    if len(candidates) != 1:
+        return None
+    (document, rules), (labels, chunk) = next(iter(candidates.items()))
+    if observed.difference((document, *rule) for rule in rules):
+        return None
+    first, second = labels
+    return ProseClarification(
+        ChatResponse(
+            status="clarify",
+            text=f"Which applies to your situation, {first} or {second}?",
+            citations=[chunk.id],
+        ),
+        (chunk,),
+    )
+
+
 def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarification | None:
     """Use one parallel set of complete source clauses or defer to normal answering."""
     normalized = _normalize(question).replace("’", "'")
@@ -197,9 +253,15 @@ def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarific
     duration = _DURATION.fullmatch(normalized)
     rate = _RATE.fullmatch(normalized) or _OPEN_RATE.fullmatch(normalized)
     obligation = _OBLIGATION.fullmatch(normalized)
-    if count is None and duration is None and rate is None and obligation is None:
+    permission = _PERSONAL_PERMISSION.fullmatch(normalized)
+    filing = _PERSONAL_FILING.fullmatch(normalized)
+    if not any((count, duration, rate, obligation, permission, filing)):
         return None
     prose = [chunk for chunk in chunks if not chunk.locator.startswith("row ")]
+    if permission is not None:
+        return _personal_role_action(permission["target"], "permission", prose)
+    if filing is not None:
+        return _personal_role_action(filing["target"], "filing", prose)
     if obligation is not None:
         return _personal_obligation(obligation["action"], prose)
     if count and (hint := count["hint"]):
@@ -232,7 +294,7 @@ def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarific
                 or len(labels) != len(choices)
                 or len(signatures) != 1
                 or len(amounts) < 2
-                or (needs_family and not _same_label_family(choices))
+                or (needs_family and not _same_label_family(labels))
             ):
                 continue
             key = (chunk.document_id, heading if count else "", rules)

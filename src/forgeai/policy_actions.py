@@ -2,6 +2,8 @@
 
 import re
 from collections.abc import Iterator
+from dataclasses import dataclass
+from typing import Literal
 
 _MODAL = re.compile(r"(?:can|may) (.+)", re.I)
 _CONDITIONAL = re.compile(r"(.+?) only (?:while|if|with) .+", re.I)
@@ -19,7 +21,28 @@ _OBLIGATION_CLAUSE = re.compile(
     r"[^.,;!?]+)\.$",
     re.IGNORECASE,
 )
+_ROLE_ACTION = re.compile(
+    r"^(?:(?:an?|the) )?(?P<label>[a-z][a-z'-]*(?: [a-z][a-z'-]*){0,3}) "
+    r"(?P<body>(?:cannot|can|may|must not|(?:must )?(?:files?|sends?|submits?)) [^.!?]+)\.$",
+    re.IGNORECASE,
+)
+_FILING_FOCUS = re.compile(
+    r"(?:files?|sends?|submits?) the (.+?) (?:within|with|before|after|at|when|by)\b",
+    re.IGNORECASE,
+)
+_PERMISSION_FOCUS = re.compile(r" (?:if|while|after|before|with|without|except)\b", re.IGNORECASE)
+_UNCLASSIFIED_PERMISSION = re.compile(r"(?:cannot|can|may|must not) (?:not )?(.+)", re.I)
+ActionContrastKind = Literal["permission", "filing"]
+
 _GROUP_QUANTIFIERS = {"all", "any", "each", "every"}
+
+
+@dataclass(frozen=True)
+class RoleActionRule:
+    label: str
+    target: str
+    condition: str | None
+    predicate: str
 
 
 def _body(label: str, quote: str) -> str | None:
@@ -113,6 +136,27 @@ def obligation_contrasts(clauses: list[str]) -> Iterator[tuple[str, str, str]]:
                 yield action, subject, alternative
 
 
+def role_action_rules(clauses: list[str], kind: ActionContrastKind) -> Iterator[RoleActionRule]:
+    """Find exact role-labeled rules and retain competing unclassified conditions."""
+    for clause in clauses:
+        normalized = " ".join(clause.split())
+        rule = _ROLE_ACTION.fullmatch(normalized)
+        if rule is None or _NON_RULE.search(normalized):
+            continue
+        body = rule["body"]
+        if kind == "permission":
+            parsed = _permission(body)
+            if parsed is None and (modal := _UNCLASSIFIED_PERMISSION.fullmatch(body)) is not None:
+                parsed = (_PERMISSION_FOCUS.split(modal[1], maxsplit=1)[0], None)
+        else:
+            filing = body.casefold().removeprefix("must ")
+            parsed = _filing(filing)
+            if parsed is None and (focus := _FILING_FOCUS.match(filing)) is not None:
+                parsed = (focus[1], None)
+        if parsed is not None:
+            yield RoleActionRule(rule["label"], parsed[0], parsed[1], body)
+
+
 def action_contrast_questions(
     left_label: str, left_quote: str, right_label: str, right_quote: str
 ) -> Iterator[tuple[str, str]]:
@@ -160,7 +204,9 @@ _PROCEDURE_ACTION = re.compile(
     r"(?P<step>[^.;]+)\.$",
     re.IGNORECASE,
 )
-_NON_RULE = re.compile(r"^(?:for example|example|illustration|hypothetically)\b|^[\"'“‘>]", re.I)
+_NON_RULE = re.compile(
+    r"^(?:for example|examples?|illustrations?|hypothetically)\b|^[\"'“‘>]", re.I
+)
 _PROCEDURE_OBJECT_STOP = {"a", "an", "the", "my", "our", "your", "their", "his", "her"}
 _OBJECT_LINK = {"and", "except", "for", "of", "or", "to", "while", "without"}
 _STEP_REFERENCE = re.compile(
