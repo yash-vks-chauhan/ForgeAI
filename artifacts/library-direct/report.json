@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "stop_reason": "no_improvement",
+  "error": null,
+  "model": {
+    "provider": "cloudflare",
+    "model_id": "@cf/ibm-granite/granite-4.0-h-micro"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 16,
+    "failed": 4,
+    "unscored": 0,
+    "score": 0.8,
+    "quality_pass": false,
+    "unsupported_claims": 0,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 9,
+        "failed": 1,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 0,
+        "failed": 3,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "Branch opening hours",
+      "status": "unsupported",
+      "reason": "The excerpts do not provide specific branch opening hours or any procedural steps for determining branch operating times. They only describe return policies, overdue charges, and card borrowing limits.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "baseline",
+      "passed": 16,
+      "total": 20,
+      "unscored": 0
+    },
+    {
+      "revision": "repair-1",
+      "phase": "repair",
+      "passed": 16,
+      "total": 20,
+      "unscored": 0
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "single-bd028f311503800d",
+      "question": "Are activity kits available for Youth and Visitor cardholders?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The answer missed or contradicted one or more expected facts.",
+      "response": {
+        "status": "answer",
+        "text": "Activity kits are available for Youth and Visitor cardholders, but they cannot be renewed or held. An Adult cardholder can borrow one activity kit at a time for seven calendar days, while Youth and Visitor cardholders can also borrow one activity kit at a time, with a seven-day loan period. Activity kits must be returned to the desk at the branch that lent them, as they cannot be renewed or placed on hold.",
+        "citations": [
+          "d-a00ddf8510c904da:text:1",
+          "d-a00ddf8510c904da:text:191"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [
+          "d-a00ddf8510c904da"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "contradicted"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response incorrectly states that activity kits are available for Youth and Visitor cardholders, contradicting the cited evidence which clearly states they are unavailable on these card types."
+      }
+    },
+    {
+      "case_id": "ambiguous-68cf65ec5fd23eed",
+      "question": "How much am I charged per calendar day for my overdue item?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "Expected clarify, got answer.",
+      "response": {
+        "status": "answer",
+        "text": "An overdue book incurs INR 5 per calendar day, capped at INR 50 per book. An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit.",
+        "citations": [
+          "d-a00ddf8510c904da:text:191"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response directly answers the question about overdue item charges without clarification or unsupported claims."
+      }
+    },
+    {
+      "case_id": "ambiguous-e92dcf5edee9963f",
+      "question": "How long is my initial loan for books?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "Expected clarify, got answer.",
+      "response": {
+        "status": "answer",
+        "text": "An Adult cardholder may borrow up to six books at once, with an initial loan period of 21 calendar days.",
+        "citations": [
+          "d-a00ddf8510c904da:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response directly answers the question about the initial loan period for books using the provided evidence."
+      }
+    },
+    {
+      "case_id": "ambiguous-233d2fa377a1d476",
+      "question": "How many books am I allowed at a time?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "Expected clarify, got answer.",
+      "response": {
+        "status": "answer",
+        "text": "An Adult cardholder may borrow up to six books at a time, with an initial loan period of 21 calendar days. Youth cardholders are limited to three books, with a 14‑day loan. Visitor cardholders may borrow two books, with a 7‑day loan.",
+        "citations": [
+          "d-a00ddf8510c904da:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response directly answers the question about book borrowing limits for different card types, matching the expected behavior of asking for clarification on the specific card type."
+      }
+    }
+  ],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 420.581,
+    "input_tokens": 235531,
+    "output_tokens": 9312,
+    "total_tokens": 244843,
+    "model_calls": 178,
+    "estimated_calls": 0,
+    "estimated_workers_ai_neurons": 457.78,
+    "workers_ai_free_daily_allowance": 10000
+  }
+}

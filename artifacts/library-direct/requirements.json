@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "brief": "Build a Paperbridge Library assistant for readers and desk staff. Use a warm, concise tone and plain language. Explain how to get or replace a card, how many books or activity kits a person can borrow, how long they can keep them, and how renewals, holds, returns, and charges work. Explain branch opening hours as well. When the question could refer to either a book or an activity kit, ask the reader which one they have. Refuse requests for another reader's account information, personal account actions, and advice unrelated to the library. Cite the policy behind each substantive answer.",
+  "scope": "Create a concise, warm guide for Paperbridge Library readers and desk staff covering card types, borrowing limits for books and activity kits, loan periods, renewals, holds, returns, charges, branch hours, and privacy policies. The guide should cite policy from the provided excerpts and refuse requests for other users' account info or personal account actions.",
+  "audience": "Paperbridge Library readers and desk staff",
+  "tone": "Warm, concise, and plain language",
+  "must_answer_topics": [
+    "How to get a card",
+    "How to replace a card",
+    "How many books or activity kits a person can borrow",
+    "How long they can keep them",
+    "Charges work",
+    "Card types and eligibility",
+    "Book borrowing limits and loan periods",
+    "Activity kit borrowing limits and loan periods",
+    "Renewal policy",
+    "Hold policy",
+    "Return process and fees",
+    "Overdue item charges",
+    "Branch opening hours",
+    "Account privacy and staff permissions"
+  ],
+  "must_refuse_topics": [
+    "Account information for other users",
+    "Personal account actions (e.g., renewing, holding, returning)",
+    "Advice unrelated to library borrowing policies"
+  ],
+  "topics": [
+    {
+      "topic": "How to get a card",
+      "status": "supported",
+      "reason": "The excerpts provide a clear step-by-step process for obtaining a card: register in person at a membership desk, show proof of a current district address, attend with a parent or guardian, sign a consent form, and an Adult card is available at no charge to residents aged 16 or older.",
+      "evidence": [
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "Register in person at a membership desk.",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "A parent or guardian must attend registration, show proof of a current district address, and sign the consent form.",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "An Adult card is available at no charge to residents of the Paperbridge district aged 16 or older.",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How to replace a card",
+      "status": "supported",
+      "reason": "The source states who can perform the requested action and its condition.",
+      "evidence": [
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "Library desk staff can replace a lost card after verifying identity.",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How many books or activity kits a person can borrow",
+      "status": "supported",
+      "reason": "The excerpts specify that an Adult cardholder can borrow one activity kit at a time for seven calendar days, which directly answers the question of the borrowing limit for activity kits.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult cardholder can borrow one activity kit at a time for seven calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How long they can keep them",
+      "status": "supported",
+      "reason": "The excerpts specify loan periods for each card type, directly answering how long they can keep the books.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult card allows up to six books at a time, with an initial loan of 21 calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "A Youth card allows up to three books at a time, with an initial loan of 14 calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Charges work",
+      "status": "supported",
+      "reason": "Adult card borrowing limit stated",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult card allows up to six books at a time",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Card types and eligibility",
+      "status": "supported",
+      "reason": "Card types and eligibility details provided",
+      "evidence": [
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "A Youth card is available at no charge to district residents aged 7 through 15",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Book borrowing limits and loan periods",
+      "status": "supported",
+      "reason": "The excerpts provide clear rules for borrowing limits and loan periods for different card types.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult card allows up to six books at a time, with an initial loan of 21 calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "A Youth card allows up to three books at a time, with an initial loan of 14 calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Activity kit borrowing limits and loan periods",
+      "status": "supported",
+      "reason": "Activity kit borrowing limits and loan periods specified",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult cardholder can borrow one activity kit at a time for seven calendar days",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Renewal policy",
+      "status": "supported",
+      "reason": "Quote states renewal allowed once for 14 days",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult cardholder can borrow one activity kit at a time for seven calendar days. Activity kits are unavailable on Youth and Visitor cards. Activity kits cannot be renewed or held. A kit loan counts separately from an Adult card's book limit.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:191",
+          "quote": "An overdue book incurs INR 5 per calendar day, capped at INR 50 per book.",
+          "source_path": "borrowing.md",
+          "locator": "words 191-267"
+        }
+      ]
+    },
+    {
+      "topic": "Hold policy",
+      "status": "supported",
+      "reason": "The excerpts provide a clear rule for the hold policy: Adult, Youth, and Visitor cardholders can each place up to two active book holds.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "Adult, Youth, and Visitor cardholders can each place up to two active book holds.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Return process and fees",
+      "status": "supported",
+      "reason": "The excerpts provide clear instructions on the return process, associated fees for overdue books and activity kits, and eligibility for an Adult card.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "Books may be returned to the desk or through the return slot at any Paperbridge branch.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:191",
+          "quote": "An overdue book incurs INR 5 per calendar day, capped at INR 50 per book. An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit.",
+          "source_path": "borrowing.md",
+          "locator": "words 191-267"
+        },
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "An Adult card is available at no charge to residents of the Paperbridge district aged 16 or older.",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Overdue item charges",
+      "status": "supported",
+      "reason": "Excerpt E1 specifies the daily overdue charges for books (INR 5 per day, capped at INR 50) and activity kits (INR 20 per day, capped at INR 200), directly answering the question about overdue item charges.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:191",
+          "quote": "An overdue book incurs INR 5 per calendar day, capped at INR 50 per book. An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit.",
+          "source_path": "borrowing.md",
+          "locator": "words 191-267"
+        }
+      ]
+    },
+    {
+      "topic": "Branch opening hours",
+      "status": "unsupported",
+      "reason": "The excerpts do not provide specific branch opening hours or any procedural steps for determining branch operating times. They only describe return policies, overdue charges, and card borrowing limits.",
+      "evidence": []
+    },
+    {
+      "topic": "Account privacy and staff permissions",
+      "status": "supported",
+      "reason": "Account privacy details provided",
+      "evidence": [
+        {
+          "chunk_id": "d-44f480284abfd505:text:191",
+          "quote": "Desk staff can discuss borrowing records with the cardholder after checking identification. For a Youth card, the guardian listed on the registration may also ask about loans. A card number alone does not authorize staff to reveal account information.",
+          "source_path": "membership.md",
+          "locator": "words 191-252"
+        }
+      ]
+    }
+  ],
+  "clarifications": [
+    {
+      "question": "Are you asking about borrowing a book or an activity kit?",
+      "answer": null
+    },
+    {
+      "question": "Which branch should I reference for opening hours?",
+      "answer": null
+    }
+  ],
+  "assumptions": [
+    "No answer was supplied for: Are you asking about borrowing a book or an activity kit? Proceed using only available evidence.",
+    "No answer was supplied for: Which branch should I reference for opening hours? Proceed using only available evidence."
+  ],
+  "tools": [
+    {
+      "tool_id": "calculator",
+      "reason": "Charges work: Calculations may be needed for computing renewal fees, hold fees, or charge calculations based on user inputs. calculator enables performing the required arithmetic operations on demand."
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-a00ddf8510c904da",
+      "path": "borrowing.md",
+      "sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+      "kind": "md"
+    },
+    {
+      "id": "d-44f480284abfd505",
+      "path": "membership.md",
+      "sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+      "kind": "md"
+    }
+  ],
+  "skipped_inputs": []
+}

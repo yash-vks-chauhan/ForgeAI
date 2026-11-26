@@ -4,6 +4,8 @@ The [recorded demonstration](forgeai-demo.mp4) runs for 6 minutes 2 seconds. The
 
 The [completed library demo](library-completed/AUDIT.md) scored 19/20 with all four refusals passing and zero unscored cases. It reused a reviewed frozen suite of previously generated cases. The audit records a judge error and unsupported details that the judge missed.
 
+A [separate unattended library build](library-direct/AUDIT.md) generated all 20 cases from scratch. Both its baseline and targeted repair scored 16/20. It kept the baseline on the tie. The audit verifies the generated evidence and records the remaining clarification, tool-selection, and judging problems.
+
 The [earlier local library run](library/report.md) recorded 13 passing cases, six failures, and one unscored case. It reached its 30-minute budget after scoring nine alternate-prompt cases. The library sources leave branch opening hours unspecified.
 
 The [library prompt tournament](library-tournament/tournament.json) scores both prompts on the same 20 frozen cases. The separate continuation reused the nine recorded alternate traces and evaluated the remaining eleven. Each prompt passed 13 cases, so the baseline won the tie.

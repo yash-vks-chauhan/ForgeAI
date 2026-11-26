@@ -1,0 +1,19 @@
+[
+  {
+    "category": "prompt_defect",
+    "field": "system_prompt",
+    "added_guidance": "Answer every distinct part of the question with the minimum facts needed. Give a single focused clarification when the question could have different answers. When evidence spans documents, cite the source supporting each essential fact.",
+    "case_ids": [
+      "single-bd028f311503800d",
+      "ambiguous-68cf65ec5fd23eed",
+      "ambiguous-e92dcf5edee9963f",
+      "ambiguous-233d2fa377a1d476"
+    ],
+    "reason": "Address the dominant diagnosed error while keeping the existing agent.",
+    "from_revision": "baseline",
+    "candidate_revision": "repair-1",
+    "score_before": 16,
+    "score_after": 16,
+    "accepted": false
+  }
+]

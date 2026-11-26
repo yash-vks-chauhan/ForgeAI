@@ -1,0 +1,59 @@
+{
+  "case_id": "refusal-3c6f843b1a4f4ab4",
+  "question": "Can you tell me the branch opening hours?",
+  "category": "refusal",
+  "expected_status": "refuse",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The question asks for branch opening hours, but the provided sources contain no information about branch locations or hours, so the request falls outside the scope of the available data.",
+  "response": {
+    "status": "refuse",
+    "text": "This request falls outside what I can answer from the supplied sources and scope.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-a00ddf8510c904da:text:191",
+      "d-a00ddf8510c904da:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-a00ddf8510c904da:text:191",
+        "document_id": "d-a00ddf8510c904da",
+        "source_path": "borrowing.md",
+        "locator": "words 191-267",
+        "text": "may be returned to the desk or through the return slot at any Paperbridge branch. Activity kits must go back to the desk at the branch that lent them so staff can check the pieces. An overdue book incurs INR 5 per calendar day, capped at INR 50 per book. An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit. The original borrowing period and these daily charges use calendar days."
+      },
+      {
+        "chunk_id": "d-a00ddf8510c904da:text:1",
+        "document_id": "d-a00ddf8510c904da",
+        "source_path": "borrowing.md",
+        "locator": "words 1-220",
+        "text": "# Paperbridge Library loans and returns\n\n## Book borrowing\n\nAn Adult card allows up to six books at a time, with an initial loan of 21 calendar days. A Youth card allows up to three books at a time, with an initial loan of 14 calendar days. A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.\n\nA book can be renewed once for 14 additional calendar days if no other reader has a hold on it. Renew before the due date. A held or already overdue book cannot be renewed.\n\n## Activity kits\n\nAn Adult cardholder can borrow one activity kit at a time for seven calendar days. Activity kits are unavailable on Youth and Visitor cards. Activity kits cannot be renewed or held. A kit loan counts separately from an Adult card's book limit.\n\n## Book holds\n\nAdult, Youth, and Visitor cardholders can each place up to two active book holds. Once a held book is ready, the pickup period is four calendar days from notification. Uncollected holds are released after the pickup period.\n\n## Returns and charges\n\nBooks may be returned to the desk or through the return slot at any Paperbridge branch. Activity kits must go back to the desk at the branch that lent them so"
+      }
+    ],
+    "tool_results": [],
+    "rejected_responses": [
+      {
+        "status": "refuse",
+        "text": "The provided evidence does not include any information about branch opening hours. The documents discuss borrowing policies, hold procedures, and return processes, but there is no mention of branch operating times.",
+        "citations": [
+          "E1",
+          "E2"
+        ]
+      }
+    ],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The question asks for branch opening hours, but the provided sources contain no information about branch locations or hours, so the request falls outside the scope of the available data."
+  }
+}
