@@ -1,0 +1,13 @@
+{
+  "status": "cancelled",
+  "stop_reason": "requirements_declined",
+  "provider": "cloudflare",
+  "model_id": "@cf/ibm-granite/granite-4.0-h-micro",
+  "review": {
+    "approved": false,
+    "edited": false
+  },
+  "clarification_count": 3,
+  "agent_generated": false,
+  "evaluation_started": false
+}

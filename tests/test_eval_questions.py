@@ -1,0 +1,196 @@
+import pytest
+
+from forgeai.eval_questions import verify_extractive_question
+from forgeai.evalset import EvalCase, ExpectedFact, FactEvidence
+
+
+def make_case(question: str, quote: str, *, source: str = "policy.md") -> EvalCase:
+    return EvalCase(
+        id="candidate",
+        category="single",
+        expected_status="answer",
+        question=question,
+        expectation="Answer from the source clause.",
+        facts=[
+            ExpectedFact(
+                text=quote,
+                evidence=[
+                    FactEvidence(
+                        chunk_id="doc:text:1",
+                        quote=quote,
+                        source_id="doc",
+                        source_path=source,
+                        source_sha256="a" * 64,
+                        locator="words 1-10",
+                    )
+                ],
+            )
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    ("question", "quote", "valid"),
+    [
+        (
+            "How many days are included with pickup on March 1 and return on March 3?",
+            "Rental days include both pickup and return dates.",
+            False,
+        ),
+        (
+            "What happens if equipment is returned after the confirmed pickup time?",
+            "Return equipment to the pickup counter. A return after the confirmed return time incurs a fee.",
+            False,
+        ),
+        (
+            "What happens if equipment is returned before the confirmed return time?",
+            "Equipment returned after the confirmed return time incurs a fee.",
+            False,
+        ),
+        (
+            "What happens if equipment is returned after the confirmed return time?",
+            "Equipment returned after the confirmed return time incurs a fee.",
+            True,
+        ),
+        (
+            "If a renter requests an extension before the confirmed return time, what is the impact on the rental charge?",
+            "A renter can request an extension before the confirmed return time. A request alone does not change the deadline.",
+            False,
+        ),
+        (
+            "If a renter requests an extension before the confirmed return time, what is the impact on the deadline?",
+            "A renter can request an extension before the confirmed return time. A request alone does not change the deadline.",
+            True,
+        ),
+        (
+            "If staff arrive without a uniform, where do they sign in?",
+            "Staff sign in at the front desk.",
+            False,
+        ),
+        (
+            "If staff arrive without a badge, where do they sign in?",
+            "Staff who arrive without a badge sign in at the front desk.",
+            True,
+        ),
+        (
+            "Where do staff sign in when they arrive without a uniform?",
+            "Staff sign in at the front desk.",
+            False,
+        ),
+        (
+            "If a coat is returned with damage, is the deposit refunded?",
+            "The deposit is refunded if a coat is returned without damage.",
+            False,
+        ),
+        (
+            "Can I collect the packet on Monday?",
+            "Packets are collected from the desk.",
+            False,
+        ),
+        (
+            "What is the deadline after 3 missed sessions?",
+            "After three missed sessions, applicants must submit a form within one week.",
+            True,
+        ),
+        (
+            "How many people can enter when the weather is stormy?",
+            "When the weather is stormy, only two people can enter.",
+            True,
+        ),
+    ],
+)
+def test_extractive_question_requires_anchored_scenarios(question, quote, valid) -> None:
+    assert verify_extractive_question(make_case(question, quote)) is valid
+
+
+def test_csv_cases_use_a_distinct_question_validation_path() -> None:
+    case = make_case("What is the total for 5 items?", "rate: 20", source="prices.csv")
+    assert verify_extractive_question(case)
+
+
+def test_question_can_use_an_organization_name_from_the_cited_document() -> None:
+    case = make_case(
+        "How much is the card replacement fee at Paperbridge Library?",
+        "The card replacement fee is INR 40.",
+    )
+
+    def heading_contains(source: str, name: str) -> bool:
+        return source == "doc" and name == "Paperbridge Library"
+
+    assert verify_extractive_question(case, source_contains=heading_contains)
+    assert not verify_extractive_question(case)
+
+
+@pytest.mark.parametrize(
+    ("question", "quote"),
+    [
+        (
+            "What is the refundable deposit in INR for renting a single Compact Mixing Drill?",
+            "A written quote is valid for 48 hours from issue and does not reserve stock.",
+        ),
+        (
+            "What is the refundable deposit in INR for renting a single Cordless Driver?",
+            "The rate card gives the rental rate in INR for one unit on one calendar day "
+            "and its refundable security deposit.",
+        ),
+        (
+            "What is the refundable deposit in INR for the cordless driver?",
+            "The reimbursement form requires a refundable deposit of INR 900.",
+        ),
+        (
+            "What is the refundable deposit for the work light?",
+            "The work light costs INR 450 and has a refundable deposit due at pickup.",
+        ),
+        (
+            "How many people can enter the hall?",
+            "People entering the hall must wait for two minutes before opening the door.",
+        ),
+        (
+            "How long is the permit valid?",
+            "Permit inspections begin within 48 hours of a request.",
+        ),
+        ("Where are the lockers?", "The membership policy sets the application fee."),
+    ],
+)
+def test_property_requires_relevant_cited_evidence(question, quote) -> None:
+    case = make_case(question, quote)
+
+    def lookup(source, _name):
+        return source == "different-source"
+
+    assert not verify_extractive_question(case, source_contains=lookup)
+
+
+@pytest.mark.parametrize(
+    ("question", "quote"),
+    [
+        ("How much is a work light's refundable deposit?", "The work light deposit is INR 1000."),
+        ("What is the refundable deposit for this camera?", "This camera holds a 100 USD deposit."),
+        ("How many guests can enter the hall?", "Only four guests may enter the hall."),
+        ("How long is the permit valid?", "The permit is valid for 14 days."),
+        ("How long is the permit valid?", "The permit is valid for 45 minutes."),
+    ],
+)
+def test_literal_quantities_support_the_requested_property(question, quote) -> None:
+    assert verify_extractive_question(make_case(question, quote))
+
+
+@pytest.mark.parametrize(
+    ("question", "quote"),
+    [
+        (
+            "Can a damaged card be exchanged, and if so, what are the conditions?",
+            "A damaged card can be exchanged without charge if the old card is surrendered.",
+        ),
+        (
+            "Who can replace a lost card after identity verification?",
+            "Desk staff can replace a lost card after verifying identity.",
+        ),
+        (
+            "How soon after verification does a new card become active?",
+            "New cards work immediately after the desk verifies the application.",
+        ),
+    ],
+)
+def test_common_question_transitions_preserve_valid_evidence(question, quote) -> None:
+    assert verify_extractive_question(make_case(question, quote))

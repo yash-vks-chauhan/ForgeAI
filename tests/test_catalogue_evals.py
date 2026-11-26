@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import forgeai.evalset as evalset
-from forgeai.catalogue_evals import catalogue_cases
+from forgeai.catalogue_evals import catalogue_cases, catalogue_lookup_cases
 from forgeai.contracts import Requirements, TopicAssessment
 from forgeai.documents import load_corpus
 
@@ -44,9 +44,9 @@ def test_catalogue_fills_three_ambiguity_slots_without_model(tmp_path: Path, mon
     assert suite.catalogue_derived_ambiguities == 3
     assert suite.generation_batches == suite.verification_batches == 0
     assert [case.question for case in suite.cases] == [
-        "What is the unit price in USD for this item?",
-        "What is the refundable hold in USD for this item?",
-        "What are the unit price in USD and refundable hold in USD for this item?",
+        "What is the unit price in USD for this display rack?",
+        "What is the refundable hold in USD for this display rack?",
+        "What are the unit price in USD and refundable hold in USD for this display rack?",
     ]
     for case in suite.cases:
         assert case.expected_status == "clarify"
@@ -85,3 +85,45 @@ def test_duplicate_human_names_fall_back_to_distinct_identifiers(tmp_path: Path)
     assert len(cases) == 3
     assert [option.label for option in cases[0].options] == ["A-01", "B-01"]
     assert list(catalogue_cases(corpus, ["Safety instructions"])) == []
+
+
+def test_lookup_cases_rotate_scoped_fields_and_require_unique_row_identity(tmp_path):
+    (tmp_path / "rates.csv").write_text(
+        "SKU,Item,daily_rate_inr,refundable_deposit_inr,shipping_rate_inr\n"
+        "A-01,Utility Rack,450,1000,20\n"
+        "B-02,Safety Cone,300,900,25\n"
+        "C-03,Utility Rack,250,750,22\n"
+        "D-04,Clamp,unavailable,800,18\n",
+        encoding="utf-8",
+    )
+    cases = list(
+        catalogue_lookup_cases(load_corpus(tmp_path), ["Daily rates by SKU", "Refundable deposits"])
+    )
+    assert [case.question for case in cases] == [
+        "What is the daily rate in INR for A-01?",
+        "What is the refundable deposit in INR for Safety Cone?",
+        "What is the daily rate in INR for C-03?",
+        "What is the refundable deposit in INR for Clamp?",
+    ]
+    assert [case.option.chunk.locator for case in cases] == ["row 2", "row 3", "row 4", "row 5"]
+    assert all(case.document.path == "rates.csv" for case in cases)
+    assert cases[0].option.quote == cases[0].option.chunk.text
+    assert "SKU: A-01" in cases[0].option.quote
+    assert list(catalogue_lookup_cases(load_corpus(tmp_path), ["Outlet locations"])) == []
+
+
+def test_more_than_two_matches_uses_an_illustrative_pair(tmp_path):
+    (tmp_path / "rates.csv").write_text(
+        "SKU,Item,daily_rate_inr,refundable_deposit_inr\n"
+        "A-01,LED Work Light,450,1000\n"
+        "B-02,Tripod Area Light,750,1800\n"
+        "C-03,Light Guard,250,750\n"
+        "D-04,Extension Reel,200,800\n",
+        encoding="utf-8",
+    )
+    corpus = load_corpus(tmp_path)
+    cases = list(catalogue_cases(corpus, ["Daily rates", "Refundable deposits"]))
+    assert len(cases) == 3
+    assert all(case.qualifier is None and "for this item?" in case.question for case in cases)
+    assert all("are examples with different answers." in case.expectation for case in cases)
+    assert all("Ask which catalogue item or identifier" in case.expectation for case in cases)

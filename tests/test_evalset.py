@@ -271,6 +271,52 @@ def test_ambiguity_case_cannot_provide_the_unique_value_of_one_option() -> None:
         _verify_ambiguity_options(draft)
 
 
+def test_ambiguity_quantity_must_apply_to_both_alternatives() -> None:
+    draft = AmbiguousDraft(
+        question="How many keys can a pass holder take at a time?",
+        expectation="Ask the requester which pass they have.",
+        context=[
+            {"ref": 1, "label": "Visitor", "quote": "A Visitor may borrow two keys at a time."},
+            {"ref": 2, "label": "Staff", "quote": "Staff can borrow one radio at a time."},
+        ],
+    )
+    with pytest.raises(ValueError, match="only one ambiguity alternative"):
+        _verify_ambiguity_options(draft)
+    case = evalset.EvalCase(
+        id="ambiguity",
+        category="ambiguous",
+        expected_status="clarify",
+        question=draft.question,
+        expectation=draft.expectation,
+    )
+    assert evalset._duplicate_ambiguity("How many keys can a pass holder take at one time?", [case])
+
+
+def test_source_choices_must_address_the_same_property_as_the_question() -> None:
+    options = [
+        {"label": "Youth card", "quote": "A Youth card is available to ages 7 to 15."},
+        {"label": "Visitor card", "quote": "A Visitor card is available to nonresidents."},
+    ]
+    with pytest.raises(ValueError, match="do not share the requested property"):
+        evalset._verify_shared_ambiguity_focus(
+            "Do I need a specific card to borrow activity kits?", options
+        )
+    evalset._verify_shared_ambiguity_focus("Which card am I eligible for?", options)
+
+
+def test_ambiguity_cannot_ask_for_a_direct_policy_classification() -> None:
+    draft = AmbiguousDraft(
+        question="Which pass type lets me borrow a ladder?",
+        expectation="Ask the requester which pass they hold.",
+        context=[
+            {"ref": 1, "label": "Visitor", "quote": "A Visitor may borrow a key."},
+            {"ref": 2, "label": "Staff", "quote": "Staff can borrow a ladder."},
+        ],
+    )
+    with pytest.raises(ValueError, match="which named category"):
+        _verify_ambiguity_options(draft)
+
+
 def test_one_source_cannot_satisfy_cross_document_requirement(tmp_path: Path) -> None:
     (tmp_path / "only.md").write_text("One document", encoding="utf-8")
     model = GeneratorFixture()

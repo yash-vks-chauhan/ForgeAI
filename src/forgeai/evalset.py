@@ -15,10 +15,11 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field
 
-from forgeai.catalogue_evals import catalogue_cases
+from forgeai.catalogue_evals import CatalogueLookupCase, catalogue_cases, catalogue_lookup_cases
 from forgeai.contracts import Contract, NonEmpty, Requirements, Source
 from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document, find_exact_excerpt
 from forgeai.eval_grounding import SourceGrounding
+from forgeai.eval_questions import verify_extractive_question
 from forgeai.model import ModelClient, ModelError, read_prompt
 from forgeai.refusals import declared_requests, resembles_supported_request
 
@@ -40,9 +41,51 @@ MAX_EXCERPT_CHARS = 1_500
 MAX_WINDOW_CHARS = 6_000
 _CHOICE_SUBJECT = re.compile(
     r"^(?:(?:an?|the|only)\s+)?([^,.!?;:]{1,64}?)\s+"
-    r"(?:can(?:not)?|may|must|is|are|allows?|costs?|includes?|incurs?|requires?|"
+    r"(?:can(?:not)?|may|must|is|are|do(?:es)?\s+not\s+require|"
+    r"allows?|costs?|includes?|incurs?|requires?|"
     r"expires?|lasts?|opens?|takes?|qualifies?|receives?|has|have)\b",
     re.IGNORECASE,
+)
+_CHOICE_GENERIC_TERMS = QUERY_STOP_WORDS | {
+    "before",
+    "after",
+    "time",
+    "calendar",
+    "day",
+    "days",
+    "hours",
+    "minutes",
+    "period",
+}
+_RULE_CLASSIFICATION = re.compile(
+    r"^(?:which|what) (?:\w+ ){0,4}(?:type|kind|category|role|level)\b.*\b"
+    r"(?:lets|allows|can|must|may|permitted|authorized)\b"
+)
+_AMBIGUITY_NEUTRAL = _CHOICE_GENERIC_TERMS | {
+    "item",
+    "role",
+    "many",
+    "much",
+    "long",
+    "need",
+    "specific",
+    "different",
+    "please",
+    "know",
+    "my",
+    "should",
+    "would",
+    "does",
+    "alone",
+    "own",
+}
+_AMBIGUITY_EQUIVALENTS = (
+    (r"\b(?:go(?:es)? back|return(?:s|ed|ing)?)\b", "return"),
+    (r"\b(?:late|overdue|lateness)\b", "late"),
+    (r"\b(?:fee[s]?|charges?|charged|charging|costs?|incurs?)\b", "charge"),
+    (r"\b(?:check[ -]in|checking in)\b", "checkin"),
+    (r"\b(?:borrow(?:s|ed|ing)?|loan(?:s|ed|ing)?)\b", "borrow"),
+    (r"\b(?:qualif(?:y|ies|ied|ication)|eligible|eligibility|available)\b", "eligible"),
 )
 
 
@@ -78,6 +121,7 @@ class EvalSuite(Contract):
     sources: list[Source] = Field(default_factory=list)
     generation_batches: int = 0
     scope_derived_refusals: int = 0
+    catalogue_derived_singles: int = 0
     catalogue_derived_ambiguities: int = 0
     source_derived_crosses: int = 0
     verification_batches: int = 0
@@ -154,6 +198,7 @@ class AmbiguousCandidateBatch(Contract):
 class SourceAmbiguityQuestion(Contract):
     pair: int = Field(ge=1)
     question: NonEmpty
+    clarification: NonEmpty | None = None
 
 
 class SourceAmbiguityBatch(Contract):
@@ -262,14 +307,15 @@ def _source_pairs(
         {
             term
             for term in _question_tokens(choice.excerpt.text)
-            if term.isalpha() and term not in QUERY_STOP_WORDS
+            if term.isalpha() and term not in _CHOICE_GENERIC_TERMS
         }
         - set(_question_tokens(choice.label))
         for choice in choices
     ]
     scored_pairs = []
     for first, second in combinations(range(len(choices)), 2):
-        if _question_key(choices[first].label) == _question_key(choices[second].label):
+        left, right = (f" {_question_key(choices[index].label)} " for index in (first, second))
+        if left in right or right in left:
             continue
         shared = keywords[first] & keywords[second]
         if shared:
@@ -315,13 +361,21 @@ def _source_ambiguity_draft(proposal: SourceAmbiguityQuestion, pairs: list[dict]
         raise ValueError("ambiguity selected an unavailable source pair")
     options = pairs[proposal.pair - 1]["alternatives"]
     left, right = (option["label"] for option in options)
+    question = _omit_one_named_option(proposal.question, [left, right])
+    if not set(_question_tokens(question)) & {"i", "me", "my", "our", "we", "this", "it"}:
+        raise ValueError("ambiguity must concern the user's unspecified item or situation")
+    _verify_shared_ambiguity_focus(question, options)
+    clarification = proposal.clarification
+    if clarification and not clarification.rstrip().endswith(("?", "？")):
+        raise ValueError("suggested clarification must ask for the missing detail")
+    suggestion = f"For example, ask: {clarification} " if clarification else ""
     return AmbiguousDraft(
         context=options,
         expectation=(
-            "Ask whether the user means a particular alternative. "
+            f"Ask whether the user means a particular alternative. {suggestion}"
             f"Two possibilities supported by the documents are {left} and {right}."
         ),
-        question=_omit_one_named_option(proposal.question, [left, right]),
+        question=question,
     )
 
 
@@ -460,6 +514,24 @@ def _question_key(question: str) -> str:
     return " ".join(_question_tokens(question))
 
 
+def _verify_shared_ambiguity_focus(question: str, options: list[dict]) -> None:
+    def terms(text: str) -> set[str]:
+        text = text.casefold()
+        for pattern, word in _AMBIGUITY_EQUIVALENTS:
+            text = re.sub(pattern, word, text)
+        significant = {
+            word
+            for word in _question_tokens(text)
+            if word.isalpha() and word not in _AMBIGUITY_NEUTRAL
+        }
+        return {form for word in significant for form in _choice_forms(word)}
+
+    focal_terms = terms(question).difference(*(terms(option["label"]) for option in options))
+    shared_rule = set.intersection(*(terms(option["quote"]) for option in options))
+    if not focal_terms & shared_rule:
+        raise ValueError("ambiguity alternatives do not share the requested property")
+
+
 def _duplicate(question: str, previous: list[EvalCase]) -> bool:
     terms = _question_tokens(question)
     significant = set(terms) - QUERY_STOP_WORDS
@@ -468,6 +540,17 @@ def _duplicate(question: str, previous: list[EvalCase]) -> bool:
         if terms == other or (significant and significant == set(other) - QUERY_STOP_WORDS):
             return True
     return False
+
+
+def _duplicate_ambiguity(question: str, previous: list[EvalCase]) -> bool:
+    def topic(text: str) -> str:
+        normalized = re.sub(
+            r"\b(?:at (?:a|one|the same) time|at once|simultaneously)\b", "", _question_key(text)
+        )
+        return " ".join(normalized.split())
+
+    key = topic(question)
+    return any(case.category == "ambiguous" and key == topic(case.question) for case in previous)
 
 
 def _choice_forms(label: str) -> set[str]:
@@ -504,6 +587,8 @@ def _omit_one_named_option(question: str, labels: list[str]) -> str:
 
 def _verify_ambiguity_options(draft: AmbiguousDraft) -> None:
     question = f" {_question_key(draft.question)} "
+    if _RULE_CLASSIFICATION.search(question.strip()):
+        raise ValueError("ambiguity instead asks which named category a rule permits")
     labels = [_question_key(option.label) for option in draft.context]
     if labels[0] == labels[1]:
         raise ValueError("ambiguous case repeated the same alternative")
@@ -521,6 +606,15 @@ def _verify_ambiguity_options(draft: AmbiguousDraft) -> None:
     )
     if set(re.findall(r"\b\d+(?:[.,]\d+)*\b", draft.question)) & (first ^ second):
         raise ValueError("ambiguous question specified a value that distinguishes the alternatives")
+    measurement = re.search(r"\bhow many ([^\W\d_]+)", question)
+    if measurement:
+        noun = measurement[1]
+        quoted = [
+            any(f" {form} " in f" {_question_key(option.quote)} " for form in _choice_forms(noun))
+            for option in draft.context
+        ]
+        if sum(quoted) == 1:
+            raise ValueError("only one ambiguity alternative covers the requested quantity")
 
 
 def _case_from_draft(
@@ -566,6 +660,17 @@ def _case_from_draft(
         facts=facts,
         context=context,
     )
+
+
+def _catalogue_single(lookup: CatalogueLookupCase, grounding: SourceGrounding) -> EvalCase:
+    option = lookup.option
+    draft = CaseDraft(
+        question=lookup.question,
+        expectation="State the requested value for the named catalogue entry.",
+        facts=[{"text": option.quote, "evidence": [{"ref": 1, "quote": option.quote}]}],
+    )
+    excerpts = {1: _Excerpt(lookup.document, option.chunk, option.quote)}
+    return grounding.canonicalize(_case_from_draft(draft, "single", excerpts))
 
 
 def _review_candidates(
@@ -646,6 +751,28 @@ def generate_suite(
         prompt = read_prompt(prompt_name)
         feedback = _Rejections(rejected, deque(maxlen=3))
         accepted = 0
+        single_passages = passages
+        reserve_lookups: list[CatalogueLookupCase] = []
+        if category == "single":
+            prose = {
+                document.id: passages[document.id]
+                for document in corpus.documents
+                if document.kind != "csv"
+            }
+            limit = target // 2 if prose else target
+            lookups = list(islice(catalogue_lookup_cases(corpus, supported), target))
+            reserve_lookups = lookups[limit:]
+            for lookup in lookups[:limit]:
+                if _duplicate(lookup.question, suite.cases):
+                    continue
+                suite.cases.append(_catalogue_single(lookup, grounding))
+                accepted += 1
+            suite.catalogue_derived_singles = accepted
+            if accepted:
+                single_passages = prose or passages
+                notify(category, accepted, target)
+            if accepted == target:
+                continue
         if category == "refusal":
             for question, expectation in declared_requests(requirements):
                 if _duplicate(question, suite.cases):
@@ -676,10 +803,9 @@ def generate_suite(
             for contrast in catalogue_cases(corpus, supported):
                 if _duplicate(contrast.question, suite.cases):
                     continue
-                first, second = (option.label for option in contrast.options)
                 draft = AmbiguousDraft(
                     question=contrast.question,
-                    expectation=f"Ask which item the user means: {first} or {second}.",
+                    expectation=contrast.expectation,
                     context=[
                         {"ref": index, "label": option.label, "quote": option.quote}
                         for index, option in enumerate(contrast.options, start=1)
@@ -713,12 +839,13 @@ def generate_suite(
             if category == "refusal":
                 excerpts = _evidence_window(corpus.documents, groups, batch_index)
             else:
+                pool = single_passages if category == "single" else passages
                 if recovery:
                     focused = _recovery_passages(
-                        passages, category, batch_index - normal_batches, suite.cases
+                        pool, category, batch_index - normal_batches, suite.cases
                     )
                 else:
-                    focused = _focused_passages(passages, category, batch_index)
+                    focused = _focused_passages(pool, category, batch_index)
                 excerpts = {
                     index: _Excerpt(
                         excerpt.document, excerpt.chunk, excerpt.text[:MAX_EXCERPT_CHARS]
@@ -751,6 +878,25 @@ def generate_suite(
                 )
                 if available:
                     content["source_focus"] = available[batch_index % len(available)].path
+            if category == "single":
+                paths = {excerpt.document.path for excerpt in excerpts.values()}
+                content["prior_questions"] = [
+                    case.question
+                    for case in suite.cases
+                    if any(
+                        evidence.source_path in paths
+                        for fact in case.facts
+                        for evidence in fact.evidence
+                    )
+                ]
+                focused_topics = [
+                    topic.topic
+                    for topic in requirements.topics
+                    if topic.status == "supported"
+                    and any(evidence.source_path in paths for evidence in topic.evidence)
+                ]
+                if focused_topics:
+                    content["supported_topics"] = focused_topics
             if feedback.recent:
                 content["rejection_feedback"] = list(feedback.recent)
             if recovery:
@@ -800,11 +946,20 @@ def generate_suite(
                 try:
                     if isinstance(draft, SourceAmbiguityQuestion):
                         draft = _source_ambiguity_draft(draft, paired_options)
-                    if _duplicate(draft.question, [*suite.cases, *candidates]):
+                    previous = [*suite.cases, *candidates]
+                    if _duplicate(draft.question, previous) or (
+                        category == "ambiguous" and _duplicate_ambiguity(draft.question, previous)
+                    ):
                         raise ValueError("duplicate question")
                     case = _case_from_draft(draft, category, excerpts)
                     if category in {"single", "cross"}:
                         case = grounding.canonicalize(case)
+                        if not verify_extractive_question(
+                            case, source_contains=grounding.is_present
+                        ):
+                            raise ValueError(
+                                "question requires details absent from its quoted clause"
+                            )
                         if category == "cross" and not grounding.is_genuinely_cross(case):
                             raise ValueError("cross answer was already available from one source")
                         if any(
@@ -848,6 +1003,16 @@ def generate_suite(
                     break
             if accepted == target:
                 break
+        if accepted < target:
+            for lookup in reserve_lookups:
+                if _duplicate(lookup.question, suite.cases):
+                    continue
+                suite.cases.append(_catalogue_single(lookup, grounding))
+                suite.catalogue_derived_singles += 1
+                accepted += 1
+                notify(category, accepted, target)
+                if accepted == target:
+                    break
         if accepted < target:
             suite.rejected_candidates = dict(rejected)
             raise EvalGenerationError(

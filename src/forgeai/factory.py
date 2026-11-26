@@ -5,26 +5,34 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterable
 
+from pydantic import ConfigDict, Field
+
 from forgeai.contracts import (
     AgentDefinition,
     AgentDraft,
     Clarification,
-    CoverageDecision,
+    Contract,
     CoverageReview,
     IntakeDraft,
+    NonEmpty,
     Requirements,
     SkippedInput,
     Source,
+    SourceExcerpt,
     ToolNeed,
     ToolSelection,
     TopicAssessment,
     VerifiedExcerpt,
 )
-from forgeai.documents import Chunk, Corpus, find_exact_excerpt
+from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, find_exact_excerpt
+from forgeai.intake_scope import preserve_explicit_topics
 from forgeai.model import ModelClient, ModelError, read_prompt
 
 MAX_EVIDENCE_CHARS = 12_000
 COVERAGE_BATCH_SIZE = 4
+FOCUSED_WINDOW_CHARS = 480
+FOCUSED_WINDOWS = 6
+_CLAUSE_BREAK = re.compile(r"(?<=[.!?])\s+|\n[ \t]*\n+")
 LIVE_TOOL_INTENT = {
     "current_date": re.compile(
         r"\b(?:today|current date|what day is it|what date is it|the date now)\b", re.I
@@ -33,6 +41,64 @@ LIVE_TOOL_INTENT = {
         r"\b(?:weather|forecast|current temperature|live precipitation)\b", re.I
     ),
 }
+PROCEDURE_WORDS = {"procedure", "procedures", "process", "instruction", "instructions", "steps"}
+
+
+class CoverageQuoteReview(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 64})
+
+    relevant: bool
+
+
+class FocusedCoverageDecision(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 320})
+
+    supported: bool
+    reason: NonEmpty
+    evidence: list[SourceExcerpt] = Field(max_length=3)
+
+
+def _word_forms(word: str) -> set[str]:
+    forms = {word}
+    for ending in ("ness", "ing", "ed", "al", "es", "s"):
+        if word.endswith(ending) and len(word) >= len(ending) + 3:
+            stem = word[: -len(ending)]
+            forms.update((stem, stem + "e"))
+            if len(stem) > 3 and stem[-1] == stem[-2]:
+                forms.add(stem[:-1])
+    return forms
+
+
+def _missing_actions(topic: str, quotes: list[VerifiedExcerpt]) -> list[str]:
+    words = re.findall(r"[^\W\d_]+", topic.casefold())
+    actions = [word for word in words if len(word) > 5 and word.endswith("ing")]
+    if len(words) > 1 and words[-1] in PROCEDURE_WORDS:
+        actions.append(words[-2])
+    if "how to" in topic.casefold() and len(words) > 2 and words[:2] == ["how", "to"]:
+        actions.append(words[2])
+    cited_words = {
+        form
+        for quote in quotes
+        for word in re.findall(r"[^\W\d_]+", quote.quote.casefold())
+        for form in _word_forms(word)
+    }
+    return [action for action in dict.fromkeys(actions) if not _word_forms(action) & cited_words]
+
+
+def _review_quote_actions(
+    topic: str, actions: list[str], quotes: list[VerifiedExcerpt], model: ModelClient
+) -> bool:
+    content = {"topic": topic, "actions": actions, "quotes": [quote.quote for quote in quotes]}
+    try:
+        return model.generate(
+            CoverageQuoteReview,
+            system=read_prompt("coverage_quote_review"),
+            user=json.dumps(content),
+        ).relevant
+    except ModelError as error:
+        if str(error) != "Model returned invalid CoverageQuoteReview after two attempts.":
+            raise
+        return False
 
 
 def source_manifest(corpus: Corpus) -> list[Source]:
@@ -65,6 +131,58 @@ def _survey(corpus: Corpus, query: str) -> list[Chunk]:
     return [*corpus.search(query, top_k=12), *first_chunks.values()]
 
 
+def _focused_evidence(corpus: Corpus, topic: str) -> list[dict[str, str]]:
+    words = re.findall(r"[^\W\d_]+", topic.casefold())
+    terms = [_word_forms(word) for word in dict.fromkeys(words) if word not in QUERY_STOP_WORDS]
+    query = " ".join([topic, *sorted(set().union(*terms))])
+    ranked = corpus.search(query, top_k=FOCUSED_WINDOWS)
+    positions = {chunk.id: index for index, chunk in enumerate(corpus.chunks)}
+    first_chunks: dict[str, Chunk] = {}
+    for chunk in corpus.chunks:
+        first_chunks.setdefault(chunk.document_id, chunk)
+    candidates = {chunk.id: chunk for chunk in ranked}
+    for chunk in ranked:
+        position = positions[chunk.id]
+        for neighbor in corpus.chunks[max(0, position - 1) : position + 2]:
+            if neighbor.document_id == chunk.document_id:
+                candidates.setdefault(neighbor.id, neighbor)
+    for chunk in list(first_chunks.values())[:FOCUSED_WINDOWS]:
+        candidates.setdefault(chunk.id, chunk)
+
+    windows: list[tuple[tuple[bool, ...], bool, dict[str, str]]] = []
+    for chunk in candidates.values():
+        if len(chunk.text) <= FOCUSED_WINDOW_CHARS:
+            clauses = [chunk.text]
+        else:
+            clauses = _CLAUSE_BREAK.split(chunk.text)
+        for clause in clauses:
+            excerpt = clause.strip()
+            if not excerpt or len(excerpt) > FOCUSED_WINDOW_CHARS:
+                continue
+            forms = {
+                form
+                for word in re.findall(r"[^\W\d_]+", excerpt.casefold())
+                for form in _word_forms(word)
+            }
+            hits = tuple(bool(term & forms) for term in terms)
+            complete = excerpt[0].isupper() and excerpt[-1] in ".!?"
+            evidence = {"chunk_id": chunk.id, "locator": chunk.locator, "text": excerpt}
+            windows.append((hits, complete, evidence))
+
+    windows.sort(key=lambda row: (sum(row[0]), row[1], row[0]), reverse=True)
+    selected: dict[str, dict[str, str]] = {}
+    for _, _, evidence in windows:
+        selected.setdefault(evidence["text"], evidence)
+        if len(selected) == FOCUSED_WINDOWS:
+            break
+    if selected:
+        return list(selected.values())
+    return [
+        {"chunk_id": chunk.id, "locator": chunk.locator, "text": chunk.text[:FOCUSED_WINDOW_CHARS]}
+        for chunk in list(candidates.values())[:FOCUSED_WINDOWS]
+    ]
+
+
 def _interview(questions: list[str], ask: Callable[[str], str] | None) -> list[Clarification]:
     clarifications = []
     for question in dict.fromkeys(questions):
@@ -78,43 +196,51 @@ def _interview(questions: list[str], ask: Callable[[str], str] | None) -> list[C
     return clarifications
 
 
-def _assess_topics(
-    topics: list[str], corpus: Corpus, model: ModelClient, *, recheck: bool = True
-) -> list[TopicAssessment]:
-    query = " ".join(topics)
-    matches = [corpus.search(topic, top_k=4) for topic in topics]
-    topic_chunks = [group[index] for index in range(4) for group in matches if len(group) > index]
-    evidence = _evidence([*topic_chunks, *_survey(corpus, query)])
+def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> list[TopicAssessment]:
+    is_batch = len(topics) > 1
+    if is_batch:
+        matches = [corpus.search(topic, top_k=4) for topic in topics]
+        topic_chunks = [
+            group[index] for index in range(4) for group in matches if len(group) > index
+        ]
+        evidence = _evidence([*topic_chunks, *_survey(corpus, " ".join(topics))])
+    else:
+        evidence = _focused_evidence(corpus, topics[0])
     evidence_by_ref = {f"E{number}": item for number, item in enumerate(evidence, 1)}
-    content = {
-        "topics": [
-            {"topic_number": index, "topic": topic} for index, topic in enumerate(topics, 1)
-        ],
-        "excerpts": [
-            {"chunk_id": ref, "locator": item["locator"], "text": item["text"]}
-            for ref, item in evidence_by_ref.items()
-        ],
-    }
-    prompt = read_prompt("coverage" if recheck else "coverage_recheck")
-    try:
-        review = model.generate(CoverageReview, system=prompt, user=json.dumps(content))
-    except ModelError as error:
-        if str(error) != "Model returned invalid CoverageReview after two attempts.":
-            raise
-        if len(topics) > 1:
-            return [
-                result
-                for topic in topics
-                for result in _assess_topics([topic], corpus, model, recheck=False)
-            ]
+    excerpts = [
+        {"chunk_id": ref, "locator": item["locator"], "text": item["text"]}
+        for ref, item in evidence_by_ref.items()
+    ]
+    if is_batch:
+        content = {
+            "topics": [
+                {"topic_number": index, "topic": topic} for index, topic in enumerate(topics, 1)
+            ],
+            "excerpts": excerpts,
+        }
+        try:
+            review = model.generate(
+                CoverageReview, system=read_prompt("coverage"), user=json.dumps(content)
+            )
+        except ModelError as error:
+            if str(error) != "Model returned invalid CoverageReview after two attempts.":
+                raise
+            return [_assess_topics([topic], corpus, model)[0] for topic in topics]
+        counts = Counter(decision.topic_number for decision in review.topics)
+        decisions = {
+            decision.topic_number: decision
+            for decision in review.topics
+            if counts[decision.topic_number] == 1
+        }
+    else:
         try:
             decision = model.generate(
-                CoverageDecision,
-                system=prompt + "\nReturn only the coverage decision for topic 1.",
-                user=json.dumps(content),
+                FocusedCoverageDecision,
+                system=read_prompt("coverage_recheck"),
+                user=json.dumps({"topic": topics[0], "excerpts": excerpts}),
             )
-        except ModelError as fallback_error:
-            if str(fallback_error) != "Model returned invalid CoverageDecision after two attempts.":
+        except ModelError as error:
+            if str(error) != "Model returned invalid FocusedCoverageDecision after two attempts.":
                 raise
             return [
                 TopicAssessment(
@@ -124,16 +250,14 @@ def _assess_topics(
                     evidence=[],
                 )
             ]
-        review = CoverageReview(topics=[decision])
+        decisions = {1: decision}
     texts = {ref: item["text"] for ref, item in evidence_by_ref.items()}
     chunks = {chunk.id: chunk for chunk in corpus.chunks}
     paths = {doc.id: doc.path for doc in corpus.documents}
-    counts = Counter(decision.topic_number for decision in review.topics)
-    decisions = {decision.topic_number: decision for decision in review.topics}
     assessments = []
     for number, topic in enumerate(topics, 1):
         decision = decisions.get(number)
-        if decision is None or counts[number] != 1:
+        if decision is None:
             assessments.append(
                 TopicAssessment(
                     topic=topic,
@@ -164,6 +288,15 @@ def _assess_topics(
                         locator=chunk.locator,
                     )
                 )
+            missing = _missing_actions(topic, verified)
+            if missing and (is_batch or not _review_quote_actions(topic, missing, verified, model)):
+                supported = False
+                reason = (
+                    "Verified quotes did not establish the requested action: "
+                    + ", ".join(missing)
+                    + "."
+                )
+                verified = []
         assessments.append(
             TopicAssessment(
                 topic=topic,
@@ -172,10 +305,10 @@ def _assess_topics(
                 evidence=verified,
             )
         )
-    if recheck:
+    if is_batch:
         for index, assessment in enumerate(assessments):
             if assessment.status == "unsupported":
-                focused = _assess_topics([assessment.topic], corpus, model, recheck=False)[0]
+                focused = _assess_topics([assessment.topic], corpus, model)[0]
                 if focused.status == "supported":
                     assessments[index] = focused
     return assessments
@@ -255,7 +388,7 @@ def collect_requirements(
     if any(item.answer for item in clarifications):
         content["clarifications"] = [item.model_dump() for item in clarifications if item.answer]
         draft = model.generate(IntakeDraft, system=prompt, user=json.dumps(content))
-    topics = list(dict.fromkeys(draft.must_answer_topics))
+    topics = preserve_explicit_topics(brief, draft.must_answer_topics)
     assessments = [
         assessment
         for start in range(0, len(topics), COVERAGE_BATCH_SIZE)

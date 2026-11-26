@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from forgeai.contracts import (
     AgentDraft,
     CoverageReview,
@@ -9,7 +11,29 @@ from forgeai.contracts import (
     ToolSelection,
 )
 from forgeai.documents import load_corpus
-from forgeai.factory import _assess_topics, collect_requirements, generate_definition
+from forgeai.factory import (
+    FOCUSED_WINDOW_CHARS,
+    FOCUSED_WINDOWS,
+    CoverageQuoteReview,
+    FocusedCoverageDecision,
+    _assess_topics,
+    collect_requirements,
+    generate_definition,
+)
+
+
+def coverage_reply(schema_type, data, decision_for):
+    if schema_type is FocusedCoverageDecision:
+        return FocusedCoverageDecision.model_validate(decision_for(data["topic"]))
+    assert schema_type is CoverageReview
+    return CoverageReview.model_validate(
+        {
+            "topics": [
+                {"topic_number": topic["topic_number"], **decision_for(topic["topic"])}
+                for topic in data["topics"]
+            ]
+        }
+    )
 
 
 class FixtureModel:
@@ -29,28 +53,24 @@ class FixtureModel:
                 must_refuse_topics=["Account edits"],
                 clarifying_questions=["Should answers identify the printed form?"],
             )
-        if schema_type is CoverageReview:
+        if schema_type in (CoverageReview, FocusedCoverageDecision):
             chunk_id = data["excerpts"][0]["chunk_id"]
-            return CoverageReview.model_validate(
-                {
-                    "topics": [
+
+            def decision_for(topic):
+                return {
+                    "supported": topic == "Permit expiry",
+                    "reason": "Checked the supplied policy.",
+                    "evidence": [
                         {
-                            "topic_number": topic["topic_number"],
-                            "supported": topic["topic"] == "Permit expiry",
-                            "reason": "Checked the supplied policy.",
-                            "evidence": [
-                                {
-                                    "chunk_id": chunk_id,
-                                    "quote": "31 April" if self.bad_quote else "31 March",
-                                }
-                            ]
-                            if topic["topic"] == "Permit expiry"
-                            else [],
+                            "chunk_id": chunk_id,
+                            "quote": "31 April" if self.bad_quote else "31 March",
                         }
-                        for topic in data["topics"]
                     ]
+                    if topic == "Permit expiry"
+                    else [],
                 }
-            )
+
+            return coverage_reply(schema_type, data, decision_for)
         if schema_type is ToolSelection:
             assert data["supported_topics"] == [{"topic_number": 1, "topic": "Permit expiry"}]
             return ToolSelection(
@@ -131,13 +151,14 @@ def test_unverifiable_coverage_can_be_recovered_with_a_focused_recheck(tmp_path:
 
     class RecheckFixture(FixtureModel):
         def generate(self, schema_type, *, system, user):
-            if schema_type is CoverageReview:
-                self.bad_quote = bool(len(json.loads(user)["topics"]) > 1)
+            if schema_type in (CoverageReview, FocusedCoverageDecision):
+                self.bad_quote = schema_type is CoverageReview
             return super().generate(schema_type, system=system, user=user)
 
     model = RecheckFixture()
     requirements = collect_requirements("Explain permits.", load_corpus(tmp_path), model)
-    assert model.calls.count(CoverageReview) == 3
+    assert model.calls.count(CoverageReview) == 1
+    assert model.calls.count(FocusedCoverageDecision) == 2
     assert requirements.topics[0].status == "supported"
     assert requirements.topics[0].evidence[0].quote == "31 March"
     assert requirements.topics[1].status == "unsupported"
@@ -181,28 +202,21 @@ def test_invalid_coverage_batch_retries_separately_without_discarding_supported_
     class FragileCoverage:
         def generate(self, schema_type, *, system, user):
             content = json.loads(user)
-            topics = content["topics"]
-            if len(topics) > 1:
+            if schema_type is CoverageReview:
                 raise ModelError("Model returned invalid CoverageReview after two attempts.")
-            supported = topics[0]["topic"] == "Admission time"
-            return CoverageReview.model_validate(
-                {
-                    "topics": [
-                        {
-                            "topic_number": 1,
-                            "supported": supported,
-                            "reason": "Checked the source.",
-                            "evidence": [
-                                {
-                                    "chunk_id": content["excerpts"][0]["chunk_id"],
-                                    "quote": "Admission starts at noon.",
-                                }
-                            ]
-                            if supported
-                            else [],
-                        }
-                    ]
-                }
+            assert schema_type is FocusedCoverageDecision
+            supported = content["topic"] == "Admission time"
+            return FocusedCoverageDecision(
+                supported=supported,
+                reason="Checked the source.",
+                evidence=[
+                    {
+                        "chunk_id": content["excerpts"][0]["chunk_id"],
+                        "quote": "Admission starts at noon.",
+                    }
+                ]
+                if supported
+                else [],
             )
 
     results = _assess_topics(
@@ -213,6 +227,99 @@ def test_invalid_coverage_batch_retries_separately_without_discarding_supported_
     assert [item.status for item in results] == ["supported", "unsupported"]
 
 
+def test_unusable_batch_indices_get_numberless_focused_decisions(tmp_path: Path) -> None:
+    quotes = {
+        "Pickup quote components": "The amount due at pickup is the rental charge plus the refundable deposit.",
+        "Late fees": "A return after the confirmed time incurs one extra day of the booked daily rate.",
+        "Refund dates": "Deposit refunds are issued within two business days.",
+        "Quote validity": "Written quotes remain valid for 48 hours.",
+    }
+    (tmp_path / "terms.md").write_text("\n\n".join(quotes.values()), encoding="utf-8")
+    corpus = load_corpus(tmp_path)
+    focused_topics = []
+
+    class UnusableBatch:
+        def generate(self, schema_type, *, system, user):
+            data = json.loads(user)
+
+            def decision_for(topic):
+                quote = quotes[topic]
+                ref = next(item["chunk_id"] for item in data["excerpts"] if quote in item["text"])
+                return {
+                    "supported": True,
+                    "reason": "The supplied terms state the policy.",
+                    "evidence": [{"chunk_id": ref, "quote": quote}],
+                }
+
+            if schema_type is CoverageReview:
+                return CoverageReview.model_validate(
+                    {
+                        "topics": [
+                            {"topic_number": 2, **decision_for("Late fees")},
+                            {"topic_number": 2, **decision_for("Late fees")},
+                            {"topic_number": 7, **decision_for("Refund dates")},
+                            {"topic_number": 4, **decision_for("Quote validity")},
+                        ]
+                    }
+                )
+            assert schema_type is FocusedCoverageDecision
+            assert "topics" not in data
+            assert "topic_number" not in schema_type.model_json_schema()["properties"]
+            focused_topics.append(data["topic"])
+            return schema_type.model_validate(decision_for(data["topic"]))
+
+    model = UnusableBatch()
+    results = _assess_topics(list(quotes), corpus, model)
+    assert focused_topics == list(quotes)[:3]
+    assert all(result.status == "supported" for result in results)
+    assert {result.topic: result.evidence[0].quote for result in results} == quotes
+
+    focused_topics.clear()
+    [result] = _assess_topics(["Late fees"], corpus, model)
+    assert focused_topics == ["Late fees"]
+    assert result.evidence[0].quote == quotes["Late fees"]
+
+
+def test_focused_evidence_keeps_complete_policy_in_neighboring_chunk() -> None:
+    docs = Path(__file__).resolve().parents[1] / "examples" / "rental" / "docs"
+    corpus = load_corpus(docs)
+    clause = (
+        "A return after the confirmed time incurs one extra day of the booked daily rate "
+        "per unit for each started 24-hour period of lateness."
+    )
+    [exact_hit] = corpus.search("Late fees", top_k=1)
+    assert clause not in exact_hit.text
+    [full_source] = [chunk for chunk in corpus.chunks if clause in chunk.text]
+    quote = "A return after the confirmed time incurs one extra day of the booked daily rate"
+    calls = []
+
+    class ArchiveCoverage:
+        def generate(self, schema_type, *, system, user):
+            assert schema_type is FocusedCoverageDecision
+            content = json.loads(user)
+            excerpts = content["excerpts"]
+            calls.append(content["topic"])
+            assert len(excerpts) <= FOCUSED_WINDOWS
+            assert all(len(item["text"]) <= FOCUSED_WINDOW_CHARS for item in excerpts)
+            source = next(item for item in excerpts[:2] if item["text"] == clause)
+            assert source["locator"] == full_source.locator
+            return FocusedCoverageDecision(
+                supported=True,
+                reason="The source specifies the charge for a late return.",
+                evidence=[{"chunk_id": source["chunk_id"], "quote": quote}],
+            )
+
+    [result] = _assess_topics(["Late fees"], corpus, ArchiveCoverage())
+    assert calls == ["Late fees"]
+    assert result.status == "supported"
+    [evidence] = result.evidence
+    assert (evidence.chunk_id, evidence.locator, evidence.quote) == (
+        full_source.id,
+        full_source.locator,
+        quote,
+    )
+
+
 def test_focused_recheck_recovers_missed_procedures_without_filling_gaps(tmp_path: Path) -> None:
     arrival = "Live presenters must check in at the studio 15 minutes before transmission"
     handover = "The outgoing presenter leaves console settings and cue notes at the desk"
@@ -220,40 +327,94 @@ def test_focused_recheck_recovers_missed_procedures_without_filling_gaps(tmp_pat
     (tmp_path / "transition.md").write_text(f"# Handover\n\n{handover}.", encoding="utf-8")
     supported = {"studio arrival procedures": arrival, "Handing over a live show": handover}
     calls = []
+    quote_reviews = []
 
     class MissedProcedures:
         def generate(self, schema_type, *, system, user):
-            assert schema_type is CoverageReview
             content = json.loads(user)
-            topics = content["topics"]
-            calls.append(len(topics))
-            if len(topics) == 1:
+            if schema_type is CoverageQuoteReview:
+                quote_reviews.append(content)
+                assert content["quotes"] == [supported[content["topic"]]]
+                return CoverageQuoteReview(relevant=True)
+            single = schema_type is FocusedCoverageDecision
+            calls.append(1 if single else len(content["topics"]))
+            if single:
                 assert "equivalent wording" in system
-            results = []
-            for topic in topics:
-                quote = supported.get(topic["topic"]) if len(topics) == 1 else None
+
+            def decision_for(topic):
+                quote = supported.get(topic) if single else None
                 evidence = [
                     {"chunk_id": excerpt["chunk_id"], "quote": quote}
                     for excerpt in content["excerpts"]
                     if quote and quote in excerpt["text"]
                 ]
-                results.append(
-                    {
-                        "topic_number": topic["topic_number"],
-                        "supported": bool(evidence),
-                        "reason": "Checked for a substantive answer.",
-                        "evidence": evidence,
-                    }
-                )
-            return CoverageReview.model_validate({"topics": results})
+                return {
+                    "supported": bool(evidence),
+                    "reason": "Checked for a substantive answer.",
+                    "evidence": evidence,
+                }
+
+            return coverage_reply(schema_type, content, decision_for)
 
     results = _assess_topics(
         [*supported, "Studio hire fees"], load_corpus(tmp_path), MissedProcedures()
     )
     assert calls == [3, 1, 1, 1]
+    assert [item["topic"] for item in quote_reviews] == list(supported)
     assert [item.status for item in results] == ["supported", "supported", "unsupported"]
     assert [(item.evidence[0].source_path, item.evidence[0].quote) for item in results[:2]] == [
         ("arrival.md", arrival),
         ("transition.md", handover),
     ]
     assert results[2].evidence == []
+
+
+@pytest.mark.parametrize("find_return_policy", [True, False])
+def test_adjacent_actions_need_relevant_quotes(tmp_path: Path, find_return_policy: bool) -> None:
+    borrow = "Members can borrow up to six books and one kit."
+    hold = "Members can place two active holds for books."
+    returned = "Books and kits must be returned to the lending desk."
+    (tmp_path / "rules.md").write_text("\n\n".join([borrow, hold, returned]), encoding="utf-8")
+    topics = ["Holding books", "Returning books and kits"]
+    focused = []
+    quote_reviewed = []
+
+    class AdjacentRules:
+        def generate(self, schema_type, *, system, user):
+            data = json.loads(user)
+            if schema_type is CoverageQuoteReview:
+                quote_reviewed.append(data)
+                assert data["actions"] == ["returning"]
+                assert data["quotes"] == [borrow]
+                return CoverageQuoteReview(relevant=False)
+            single = schema_type is FocusedCoverageDecision
+
+            def decision_for(name):
+                quote = borrow
+                if single:
+                    focused.append(name)
+                    if name == topics[0]:
+                        quote = hold
+                    elif find_return_policy:
+                        quote = returned
+                source = next(item for item in data["excerpts"] if quote in item["text"])
+                return {
+                    "supported": True,
+                    "reason": "Lists a policy.",
+                    "evidence": [{"chunk_id": source["chunk_id"], "quote": quote}],
+                }
+
+            return coverage_reply(schema_type, data, decision_for)
+
+    results = _assess_topics(topics, load_corpus(tmp_path), AdjacentRules())
+    assert focused == topics
+    assert results[0].status == "supported"
+    assert results[0].evidence[0].quote == hold
+    if find_return_policy:
+        assert results[1].status == "supported"
+        assert results[1].evidence[0].quote == returned
+        assert not quote_reviewed
+    else:
+        assert results[1].status == "unsupported"
+        assert not results[1].evidence
+        assert len(quote_reviewed) == 1
