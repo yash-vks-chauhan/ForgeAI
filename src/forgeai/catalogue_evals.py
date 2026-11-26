@@ -45,6 +45,38 @@ _WEAK_TERMS = {"amount", "value", "numeric", "per", "item", "number", "unit"}
 _NAME_COLUMNS = ("name", "item", "product", "equipment", "title", "model", "label", "variant")
 _ID_COLUMNS = {"id", "identifier", "sku", "code", "serial", "upc", "ean", "barcode"}
 _MAX_ROWS = 64
+_RATE_PERIODS = {
+    "hour": "hour",
+    "hourly": "hour",
+    "day": "day",
+    "daily": "day",
+    "week": "week",
+    "weekly": "week",
+    "month": "month",
+    "monthly": "month",
+    "quarter": "quarter",
+    "quarterly": "quarter",
+    "year": "year",
+    "yearly": "year",
+    "annual": "year",
+}
+_CATALOGUE_DIRECTIVE = re.compile(
+    r"^(?:please\s+)?(?:look\s+up|lookup|quote|show|display)\s*:?\s+", re.IGNORECASE
+)
+_REFUSAL = re.compile(
+    r"\b(?:refus\w*|declin\w*|avoid\w*|never|unsupported|(?:do|must|should|will|can)\s+not|cannot|don['’]t)\b",
+    re.IGNORECASE,
+)
+_CATALOGUE_BOUNDARY = re.compile(
+    r"\b(?:except|excluding|without|not)\b|"
+    r"(?:,\s*|\band\s+)(?:and\s+)?(?:then\s+)?"
+    r"(?:calculate|cite|explain|describe|reserve|process|accept|perform|handle|take|submit)\b",
+    re.IGNORECASE,
+)
+_CATALOGUE_CONTEXT = re.compile(
+    r"\b(?:as|by|in|from|using|according to|for|with|including|before|after)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -118,13 +150,53 @@ def _scope_terms(text: str) -> set[str]:
     }
 
 
+def _topics(supported: list[str], brief: str) -> list[set[str]]:
+    topics = [
+        _scope_terms(topic)
+        for topic in supported
+        if not _REFUSAL.search(topic)
+        and not re.match(r"\s*(?:cite|reference)\b", topic, re.IGNORECASE)
+    ]
+    for sentence in re.split(r"[.!?;](?=\s|$)|\n+", brief):
+        directive = _CATALOGUE_DIRECTIVE.match(sentence.strip(" \t-*>"))
+        if directive is None:
+            continue
+        body = directive.string[directive.end() :]
+        boundary = [
+            match.start()
+            for pattern in (_REFUSAL, _CATALOGUE_BOUNDARY)
+            if (match := pattern.search(body))
+        ]
+        if boundary:
+            body = body[: min(boundary)]
+        for phrase in re.split(r",|\b(?:and|or)\b", body, flags=re.IGNORECASE):
+            named_field = _CATALOGUE_CONTEXT.split(phrase, maxsplit=1)[0]
+            if terms := _scope_terms(named_field):
+                topics.append(terms)
+    return topics
+
+
+def _within_scope(field: set[str], topic: set[str]) -> bool:
+    if field <= topic:
+        return True
+    if "rate" not in field or not field.difference(_RATE_PERIODS) <= topic:
+        return False
+    explicit_periods = {_RATE_PERIODS[word] for word in topic if word in _RATE_PERIODS}
+    field_periods = {_RATE_PERIODS[word] for word in field if word in _RATE_PERIODS}
+    return not explicit_periods or field_periods <= explicit_periods
+
+
 def _metrics(
     document: Document, rows: list[CsvRow], identities: list[str], topics: list[set[str]]
 ) -> dict[str, list[Decimal | None]]:
     metrics = {}
     for field in document.columns:
         terms = _scope_terms(field)
-        if field in identities or not terms or not any(terms <= topic for topic in topics):
+        if (
+            field in identities
+            or not terms
+            or not any(_within_scope(terms, topic) for topic in topics)
+        ):
             continue
         values = [_numeric(row.values[field]) for row in rows]
         if any(value is not None for value in values):
@@ -160,10 +232,10 @@ def _catalogues(corpus: Corpus) -> list[Document]:
 
 
 def catalogue_lookup_cases(
-    corpus: Corpus, supported_topics: list[str]
+    corpus: Corpus, supported_topics: list[str], *, brief: str = ""
 ) -> Iterator[CatalogueLookupCase]:
     """Yield direct numeric lookups over unambiguous rows and in-scope metrics."""
-    topics = [_scope_terms(topic) for topic in supported_topics]
+    topics = _topics(supported_topics, brief)
     chunks = {chunk.id: chunk for chunk in corpus.chunks}
     catalogues = _catalogues(corpus)
     for document in catalogues:
@@ -232,9 +304,11 @@ def _qualifier(
     return None
 
 
-def catalogue_cases(corpus: Corpus, supported_topics: list[str]) -> Iterator[CatalogueCase]:
+def catalogue_cases(
+    corpus: Corpus, supported_topics: list[str], *, brief: str = ""
+) -> Iterator[CatalogueCase]:
     """Yield clarification cases when distinct rows imply differing scoped answers."""
-    topics = [_scope_terms(topic) for topic in supported_topics]
+    topics = _topics(supported_topics, brief)
     chunks = {chunk.id: chunk for chunk in corpus.chunks}
     catalogues = _catalogues(corpus)
     for document in catalogues:

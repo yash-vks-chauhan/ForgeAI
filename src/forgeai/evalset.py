@@ -808,7 +808,9 @@ def generate_suite(
         reserve_lookups: list[CatalogueLookupCase] = []
         if category == "single":
             limit = target // 2 if prose else target
-            lookups = list(islice(catalogue_lookup_cases(corpus, supported), target))
+            lookups = list(
+                islice(catalogue_lookup_cases(corpus, supported, brief=requirements.brief), target)
+            )
             reserve_lookups = lookups[limit:]
             for lookup in lookups[:limit]:
                 if _duplicate(lookup.question, suite.cases):
@@ -847,7 +849,7 @@ def generate_suite(
             if accepted == target:
                 continue
         if category == "ambiguous":
-            for contrast in catalogue_cases(corpus, supported):
+            for contrast in catalogue_cases(corpus, supported, brief=requirements.brief):
                 if _duplicate(contrast.question, suite.cases):
                     continue
                 draft = AmbiguousDraft(
@@ -906,7 +908,9 @@ def generate_suite(
                 }
             content = {
                 "category": category,
-                "count": 1 if recovery else min(batch_size, target - accepted),
+                "count": min(2 if source_single else 1, target - accepted)
+                if recovery
+                else min(batch_size, target - accepted),
                 "scope": requirements.scope,
                 "supported_topics": supported,
                 "refusal_topics": refused,

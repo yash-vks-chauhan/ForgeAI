@@ -24,6 +24,7 @@ _CLARIFICATION_TOPIC = re.compile(
     r"|handling (?:multiple matching|ambiguous|underspecified|unclear))\b",
     re.IGNORECASE,
 )
+_BOUNDARY_BEHAVIOR = re.compile(r"^(?:refuse to|decline to|do not|never)\b", re.IGNORECASE)
 
 
 def _terms(text: str) -> set[str]:
@@ -49,7 +50,8 @@ def preserve_explicit_topics(brief: str, draft: list[str], *, limit: int = 16) -
         dict.fromkeys(
             action
             for topic in draft
-            if not (clarifies and _CLARIFICATION_TOPIC.match(topic))
+            if not _BOUNDARY_BEHAVIOR.match(topic)
+            and not (clarifies and _CLARIFICATION_TOPIC.match(topic))
             for action in _separate_actions(topic)
         )
     )
