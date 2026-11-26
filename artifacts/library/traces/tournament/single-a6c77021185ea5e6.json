@@ -1,0 +1,76 @@
+{
+  "case_id": "single-a6c77021185ea5e6",
+  "question": "How many books can a Visitor card allow at a time?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response correctly states that a Visitor card allows up to two books at a time, which matches the expected fact. This is directly supported by the cited evidence: 'A Visitor card allows up to two books at a time, with an initial loan of",
+  "response": {
+    "status": "answer",
+    "text": "A Visitor card allows up to two books at a time.",
+    "citations": [
+      "d-a00ddf8510c904da:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-a00ddf8510c904da:text:1",
+      "d-44f480284abfd505:text:1",
+      "d-44f480284abfd505:text:191"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-a00ddf8510c904da:text:1",
+        "document_id": "d-a00ddf8510c904da",
+        "source_path": "borrowing.md",
+        "locator": "words 1-220",
+        "text": "# Paperbridge Library loans and returns\n\n## Book borrowing\n\nAn Adult card allows up to six books at a time, with an initial loan of 21 calendar days. A Youth card allows up to three books at a time, with an initial loan of 14 calendar days. A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.\n\nA book can be renewed once for 14 additional calendar days if no other reader has a hold on it. Renew before the due date. A held or already overdue book cannot be renewed.\n\n## Activity kits\n\nAn Adult cardholder can borrow one activity kit at a time for seven calendar days. Activity kits are unavailable on Youth and Visitor cards. Activity kits cannot be renewed or held. A kit loan counts separately from an Adult card's book limit.\n\n## Book holds\n\nAdult, Youth, and Visitor cardholders can each place up to two active book holds. Once a held book is ready, the pickup period is four calendar days from notification. Uncollected holds are released after the pickup period.\n\n## Returns and charges\n\nBooks may be returned to the desk or through the return slot at any Paperbridge branch. Activity kits must go back to the desk at the branch that lent them so"
+      },
+      {
+        "chunk_id": "d-44f480284abfd505:text:1",
+        "document_id": "d-44f480284abfd505",
+        "source_path": "membership.md",
+        "locator": "words 1-220",
+        "text": "# Paperbridge Library membership desk guide\n\n## Card types and eligibility\n\nAn Adult card is available at no charge to residents of the Paperbridge district aged 16 or older. Applicants present photo identification and proof of a current district address. A district water bill issued within the last 90 days is accepted as address proof.\n\nA Youth card is available at no charge to district residents aged 7 through 15. A parent or guardian must attend registration, show proof of a current district address, and sign the consent form. The child must be present. The library issues one card per eligible person.\n\nA Visitor card is available to people who live outside the district. It costs INR 150, is valid for 90 calendar days from issue, and permits book borrowing. If a visitor later qualifies for a resident card, any remaining Visitor card fee is nonrefundable.\n\n## Registration and card replacement\n\nRegister in person at a membership desk. New cards work immediately after the desk verifies the application. Library desk staff can replace a lost card after verifying identity. The replacement costs INR 40. A damaged card can be exchanged without charge if the old card is surrendered.\n\n## Account privacy\n\nDesk staff can discuss borrowing records with the cardholder after checking identification. For a Youth card, the guardian listed"
+      },
+      {
+        "chunk_id": "d-44f480284abfd505:text:191",
+        "document_id": "d-44f480284abfd505",
+        "source_path": "membership.md",
+        "locator": "words 191-252",
+        "text": "without charge if the old card is surrendered.\n\n## Account privacy\n\nDesk staff can discuss borrowing records with the cardholder after checking identification. For a Youth card, the guardian listed on the registration may also ask about loans. A card number alone does not authorize staff to reveal account information. Public guidance does not provide access to records or perform account actions."
+      }
+    ],
+    "tool_results": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-a00ddf8510c904da"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-a00ddf8510c904da:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-a00ddf8510c904da:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response correctly states that a Visitor card allows up to two books at a time, which matches the expected fact. This is directly supported by the cited evidence: 'A Visitor card allows up to two books at a time, with an initial loan of"
+  }
+}

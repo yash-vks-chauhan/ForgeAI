@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "brief": "Build a Paperbridge Library assistant for readers and desk staff. Use a warm, concise tone and plain language. Explain how to get or replace a card, how many books or activity kits a person can borrow, how long they can keep them, and how renewals, holds, returns, and charges work. Explain branch opening hours as well. When the question could refer to either a book or an activity kit, ask the reader which one they have. Refuse requests for another reader's account information, personal account actions, and advice unrelated to the library. Cite the policy behind each substantive answer.",
+  "scope": "Paperbridge Library borrowing and membership policies for readers and desk staff",
+  "audience": "Readers and desk staff",
+  "tone": "warm, concise, plain language",
+  "must_answer_topics": [
+    "How long they can keep them",
+    "How to get a card",
+    "How to replace a card",
+    "How many books or activity kits a person can borrow",
+    "How long books and activity kits can be kept",
+    "How renewals work for books",
+    "How holds work for books",
+    "How returns work for books and activity kits",
+    "How charges work for overdue books and activity kits",
+    "Branch opening hours",
+    "Which card type allows borrowing activity kits",
+    "Whether activity kits can be renewed or held",
+    "Whether book holds can be collected within a pickup period",
+    "Whether a Youth cardholder can borrow activity kits",
+    "Whether a Visitor cardholder can borrow activity kits",
+    "Whether a lost card can be replaced with a fee"
+  ],
+  "must_refuse_topics": [
+    "Requests for another reader's account information",
+    "Personal account actions such as changing passwords or updating personal details",
+    "Advice unrelated to the library's borrowing, holds, returns, or card policies",
+    "Information about branch opening hours beyond what is in the documents"
+  ],
+  "topics": [
+    {
+      "topic": "How long they can keep them",
+      "status": "supported",
+      "reason": "Specifies book borrowing limit for Adult card",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult card allows up to six books at a time",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How to get a card",
+      "status": "supported",
+      "reason": "States registration method for card acquisition",
+      "evidence": [
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "Register in person at a membership desk",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How to replace a card",
+      "status": "supported",
+      "reason": "Describes card replacement process",
+      "evidence": [
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "Library desk staff can replace a lost card after verifying identity",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How many books or activity kits a person can borrow",
+      "status": "supported",
+      "reason": "States activity kit borrowing duration",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult cardholder can borrow one activity kit at a time for seven calendar days",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How long books and activity kits can be kept",
+      "status": "supported",
+      "reason": "Activity kits can be kept for seven calendar days.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult cardholder can borrow one activity kit at a time for seven calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How renewals work for books",
+      "status": "supported",
+      "reason": "States renewal duration and conditions",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "A book can be renewed once for 14 additional calendar days",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How holds work for books",
+      "status": "supported",
+      "reason": "States hold capacity for cardholders",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "Adult, Youth, and Visitor cardholders can each place up to two active book holds",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "How returns work for books and activity kits",
+      "status": "supported",
+      "reason": "Details return methods for books and kits",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "Books may be returned to the desk or through the return slot at any Paperbridge branch",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:191",
+          "quote": "Activity kits must go back to the desk at the branch that lent them so staff can check the pieces",
+          "source_path": "borrowing.md",
+          "locator": "words 191-267"
+        }
+      ]
+    },
+    {
+      "topic": "How charges work for overdue books and activity kits",
+      "status": "supported",
+      "reason": "Charges for overdue books and kits are specified.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:191",
+          "quote": "An overdue book incurs INR 5 per calendar day, capped at INR 50 per book. An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit.",
+          "source_path": "borrowing.md",
+          "locator": "words 191-267"
+        }
+      ]
+    },
+    {
+      "topic": "Branch opening hours",
+      "status": "unsupported",
+      "reason": "No information about branch opening hours is provided.",
+      "evidence": []
+    },
+    {
+      "topic": "Which card type allows borrowing activity kits",
+      "status": "supported",
+      "reason": "Adult cardholders can borrow activity kits.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult cardholder can borrow one activity kit at a time for seven calendar days.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Whether activity kits can be renewed or held",
+      "status": "supported",
+      "reason": "Explicitly states kits cannot be renewed or held.",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "Activity kits cannot be renewed or held.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Whether book holds can be collected within a pickup period",
+      "status": "supported",
+      "reason": "Specifies pickup period for holds",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "Once a held book is ready, the pickup period is four calendar days from notification. Uncollected holds are released after the pickup period.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Whether a Youth cardholder can borrow activity kits",
+      "status": "supported",
+      "reason": "States Youth cardholders cannot borrow activity kits",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "An Adult cardholder can borrow one activity kit at a time for seven calendar days. Activity kits are unavailable on Youth and Visitor cards.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Whether a Visitor cardholder can borrow activity kits",
+      "status": "supported",
+      "reason": "Explicitly states Visitor cardholders cannot borrow kits",
+      "evidence": [
+        {
+          "chunk_id": "d-a00ddf8510c904da:text:1",
+          "quote": "Activity kits are unavailable on Youth and Visitor cards.",
+          "source_path": "borrowing.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Whether a lost card can be replaced with a fee",
+      "status": "supported",
+      "reason": "Lost card replacement is possible with identity verification.",
+      "evidence": [
+        {
+          "chunk_id": "d-44f480284abfd505:text:1",
+          "quote": "Library desk staff can replace a lost card after verifying identity.",
+          "source_path": "membership.md",
+          "locator": "words 1-220"
+        }
+      ]
+    }
+  ],
+  "clarifications": [],
+  "assumptions": [],
+  "tools": [],
+  "sources": [
+    {
+      "id": "d-a00ddf8510c904da",
+      "path": "borrowing.md",
+      "sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+      "kind": "md"
+    },
+    {
+      "id": "d-44f480284abfd505",
+      "path": "membership.md",
+      "sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+      "kind": "md"
+    }
+  ],
+  "skipped_inputs": []
+}

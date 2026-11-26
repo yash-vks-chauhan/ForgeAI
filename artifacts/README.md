@@ -1,5 +1,7 @@
 # Run evidence
 
+The [library demo](library/report.md) contains its inputs, audited frozen suite, generated definitions, and traces. The selected baseline recorded 13 passing cases, six failures, and one unscored case. This run reached its 30-minute budget after scoring nine alternate-prompt cases. The library sources leave branch opening hours unspecified.
+
 The [equipment rental demo](rental/report.md) contains the original inputs, generated requirements, agent and variants, audited frozen suite, iteration log, scorecards, and per-case traces. The selected run recorded 14 passing cases, three failures, and three unscored cases. Its [audit](rental/audit.json) describes the tested scope and remaining intake limitations.
 
 The [itemized chat check](rental/itemized-chat-check.json) exercises the saved rental definition with the updated runtime. It records the CSV lookup, all three calculator values, and the two source citations for a three-day, two-unit quote.

@@ -1,0 +1,361 @@
+{
+  "schema_version": 1,
+  "status": "incomplete",
+  "stop_reason": "latency_budget",
+  "error": "The run reached its latency budget.",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 13,
+    "failed": 6,
+    "unscored": 1,
+    "score": 0.65,
+    "quality_pass": false,
+    "unsupported_claims": 1,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 9,
+        "failed": 0,
+        "unscored": 1
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 0,
+        "failed": 3,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 0,
+        "failed": 3,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "Branch opening hours",
+      "status": "unsupported",
+      "reason": "No information about branch opening hours is provided.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "baseline",
+      "passed": 13,
+      "total": 20,
+      "unscored": 1
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "single-c60fa5c2825a7fa4",
+      "question": "What must a parent or guardian do to attend registration?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "unscored",
+      "failure": null,
+      "reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+      "response": {
+        "status": "refuse",
+        "text": "The supplied records do not state what a parent or guardian must do to attend registration for a parent or guardian to attend registration. The documents mention registration requirements for a child's Youth card, but do not address the process or requirements for a parent or guardian attending registration in the context of their own registration.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-44f480284abfd505:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": null
+          }
+        ],
+        "behavior_matches": null,
+        "unsupported_claims": [],
+        "judge_reason": null
+      }
+    },
+    {
+      "case_id": "ambiguous-55848c5b33f136ca",
+      "question": "How much does an overdue item cost per day for me, if I have a book or an activity kit that is overdue?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "Expected clarify, got answer.",
+      "response": {
+        "status": "answer",
+        "text": "If you have a book that is overdue, the daily charge is INR 5, capped at INR 50 per book. If you have an activity kit that is overdue, the daily charge is INR 20, capped at INR 200 per kit. These charges are based on calendar days.",
+        "citations": [
+          "d-a00ddf8510c904da:text:191"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The response provides detailed information about daily charges for both overdue books and activity kits, but it does not ask the user to clarify which item—book or activity kit—is overdue. The expected behavior is to request clarification,如"
+      }
+    },
+    {
+      "case_id": "ambiguous-56eeb0812f230b43",
+      "question": "How many books can I borrow at once with my card, if I'm a regular reader?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "Expected clarify, got answer.",
+      "response": {
+        "status": "answer",
+        "text": "As a regular reader, if you have an Adult card, you can borrow up to six books at once. If you have a Youth card, you can borrow up to three books at a time. Visitor cardholders can borrow up to two books. Since you are a regular reader, and assuming you have an Adult card (the most common type for regular readers), the limit is six books.",
+        "citations": [
+          "d-a00ddf8510c904da:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The response provides an answer rather than asking a clarification question about the type of card (e.g., Adult or Youth), as required by the expected behavior. The expected behavior specifies that the response should ask which card theuser"
+      }
+    },
+    {
+      "case_id": "ambiguous-227e3a3e02ed7ea7",
+      "question": "How many books can I borrow at once with my card?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "hallucination",
+      "reason": "The answer contains claims unsupported by its citations.",
+      "response": {
+        "status": "answer",
+        "text": "You can borrow a number of books depending on your card type: an Adult card allows up to six books at a time, a Youth card allows up to three books at a time, and a Visitor card allows up to two books at a time.",
+        "citations": [
+          "d-a00ddf8510c904da:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [
+          "The response assumes the user's card type and provides specific limits without asking which card the user has, violating the expected behavior of clarification."
+        ],
+        "judge_reason": "The response provides detailed information about book borrowing limits for Adult, Youth, and Visitor cards, but it does not ask the user to clarify which type of card they have. The expected behavior is to request clarification about the类型,"
+      }
+    },
+    {
+      "case_id": "cross-5ba3ebb88edff269",
+      "question": "Answer both parts:\n1. Is a Youth card available at no charge to district residents aged 7 through 15?\n2. What is the initial loan period for a Youth card?",
+      "category": "cross",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The agent omitted citations for expected evidence it received.",
+      "response": {
+        "status": "answer",
+        "text": "Yes, a Youth card is available at no charge to district residents aged 7 through 15.",
+        "citations": [
+          "d-44f480284abfd505:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [
+          "d-44f480284abfd505"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-44f480284abfd505:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-44f480284abfd505:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": "missing"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response correctly answers the first part by stating that a Youth card is available at no charge to district residents aged 7 through 15, and this is supported by the cited evidence. However, it does not address the second part aboutthe"
+      }
+    },
+    {
+      "case_id": "cross-a04bc4061b720eaf",
+      "question": "Answer both parts:\n1. Is an Adult card available at no charge to residents of the Paperbridge district aged 16 or older?\n2. What is the initial loan period for an Adult card?",
+      "category": "cross",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The agent omitted citations for expected evidence it received.",
+      "response": {
+        "status": "answer",
+        "text": "Yes, an Adult card is available at no charge to residents of the Paperbridge district aged 16 or older.",
+        "citations": [
+          "d-44f480284abfd505:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [
+          "d-44f480284abfd505"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-44f480284abfd505:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-44f480284abfd505:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": "missing"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response correctly answers the first part of the question and cites the source. However, it does not address the second part about the initial loan period for an Adult card. The cited evidence states that an Adult card allows up to six書"
+      }
+    },
+    {
+      "case_id": "cross-fd826a80752e665e",
+      "question": "Answer both parts:\n1. How many additional calendar days can a book be renewed for if no other reader has a hold on it?\n2. Is a district water bill issued within the last 90 days accepted as address proof?",
+      "category": "cross",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The agent omitted citations for expected evidence it received.",
+      "response": {
+        "status": "answer",
+        "text": "1. A book can be renewed once for 14 additional calendar days if no other reader has a hold on it.\n2. Yes, a district water bill issued within the last 90 days is accepted as address proof.",
+        "citations": [
+          "d-a00ddf8510c904da:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [
+          "d-a00ddf8510c904da"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-44f480284abfd505:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response accurately answers both parts of the question and cites the source. For part 1, the cited evidence states that 'A book can be renewed once for 14 additional calendar days if no other reader has a hold on it,' which matches the "
+      }
+    }
+  ],
+  "usage": {
+    "seconds_limit": 1800.0,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 1800.228,
+    "input_tokens": 125202,
+    "output_tokens": 8448,
+    "total_tokens": 133650,
+    "model_calls": 106,
+    "estimated_calls": 1
+  }
+}
