@@ -11,7 +11,9 @@ EXCLUSION_PREFIX = re.compile(
     re.IGNORECASE,
 )
 MISSING_EVIDENCE = re.compile(
-    r"\b(no mention|no information|not present|not supplied|not specified|not available|not covered)\b",
+    r"\b(?:no (?:mention|information|evidence|details?)"
+    r"|(?:does|do) not (?:mention|state|provide|specify|include|cover)"
+    r"|not (?:present|supplied|specified|available|covered|documented))\b",
     re.IGNORECASE,
 )
 REQUEST_PATTERNS = (

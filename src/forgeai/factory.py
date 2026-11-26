@@ -310,9 +310,7 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
     if is_batch:
         for index, assessment in enumerate(assessments):
             if assessment.status == "unsupported":
-                focused = _assess_topics([assessment.topic], corpus, model)[0]
-                if focused.status == "supported":
-                    assessments[index] = focused
+                assessments[index] = _assess_topics([assessment.topic], corpus, model)[0]
     return assessments
 
 

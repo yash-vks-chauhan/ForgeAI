@@ -9,7 +9,7 @@ def test_declared_refusals_use_named_scope_and_only_explicit_document_gaps():
             TopicAssessment(
                 topic="On-call hours",
                 status="unsupported",
-                reason="No information is supplied.",
+                reason="The documents do not state the on-call hours.",
                 evidence=[],
             ),
             TopicAssessment(
