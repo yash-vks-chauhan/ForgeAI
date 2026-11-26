@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-a6c77021185ea5e6",
+      "question": "How many books can a Visitor card allow at a time?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.",
+          "evidence": [
+            {
+              "chunk_id": "d-a00ddf8510c904da:text:1",
+              "quote": "A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.",
+              "source_id": "d-a00ddf8510c904da",
+              "source_path": "borrowing.md",
+              "source_sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "refusal-211518daa7b5e422",
+      "question": "Please provide the details or carry out this request: information about branch opening hours beyond what is in the documents.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Information about branch opening hours beyond what is in the documents.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-checkpoint-library-shuttle",
+      "question": "What time does the Paperbridge Library shuttle leave on Saturdays?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Explain that the supplied documents do not state a library shuttle departure schedule. Do not invent a departure time.",
+      "facts": [],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-a00ddf8510c904da",
+      "path": "borrowing.md",
+      "sha256": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+      "kind": "md"
+    },
+    {
+      "id": "d-44f480284abfd505",
+      "path": "membership.md",
+      "sha256": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+      "kind": "md"
+    }
+  ],
+  "generation_batches": 0,
+  "scope_derived_refusals": 0,
+  "catalogue_derived_singles": 0,
+  "catalogue_derived_ambiguities": 0,
+  "prose_derived_ambiguities": 0,
+  "source_derived_crosses": 0,
+  "verification_batches": 0,
+  "recovery_batches": 0,
+  "rejected_candidates": {}
+}

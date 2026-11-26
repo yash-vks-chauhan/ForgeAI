@@ -1,0 +1,99 @@
+{
+  "started_at_utc": "2026-11-26T17:54:09.480846+00:00",
+  "runtime_commit": "594c17921a302725e420c341b7693239b1aae0b0",
+  "provider": "cloudflare",
+  "model_id": "@cf/ibm-granite/granite-4.0-h-micro",
+  "input_sha256": {
+    "artifacts/library-direct/agent.json": "7522fce81c62396797592a7c0d9d370c06a40184a5c70465636deed847c2dfca",
+    "artifacts/library-direct/evals.json": "81b708e9fecccf80a9047b75c59c5f4eede0e4398284aac6ad3c9eba7a008f19",
+    "artifacts/library-direct/manifest.json": "9c1028e0039f6ece794d27e17ed2b0f28da0ef6041c12802bf0b4255e1988192",
+    "artifacts/library-direct/report.json": "855c97db532bf075c4ba11275b79766d36c1aa700985a1ec8a759d025abd6744",
+    "artifacts/library-direct/sources/borrowing.md": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+    "artifacts/library-direct/sources/membership.md": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+    "artifacts/library-completed/agent.json": "32baeea2b6b490ab15d4c78238a988e763b4201c515790c18417f5fe6de67b0f",
+    "artifacts/library-completed/evals.json": "3c01d9702c205b609d336e25030b105cb5072543b4cbe5d2ca46ec18e11d1772",
+    "artifacts/library-completed/manifest.json": "f94fd778c743f6afd61c5d0deccc0f048c962123b6cb92661dc7fd200e7ddd8e",
+    "artifacts/library-completed/report.json": "de33a9d3335f18ea1b2918c11e6553b005e1439484e28e5bf0c63f088be4b123",
+    "artifacts/library-completed/sources/borrowing.md": "bd2569618cc7dbbc9a8249b233ef67b80f2d37aec05185f6866829095b4b5c9c",
+    "artifacts/library-completed/sources/membership.md": "82881562664064a60be418d66a56db5972c6abd8cbef1a5d9b8fb3b528b130ad",
+    "artifacts/rental-browser/agent.json": "fe709ff59900c86848ba73f81872a5fec2cf28957e87ae2f79a240760d950cde",
+    "artifacts/rental-browser/evals.json": "b1d6adb66ea7f4b1902c82fd39668ef4be9d15c8e653fec57430d750813b3bde",
+    "artifacts/rental-browser/manifest.json": "bfdbee5e764a18e74a2cd7c7872d53f504d71c624918e5b04e2bb060522a9780",
+    "artifacts/rental-browser/report.json": "f866365c9735027795aac3451c1e43a55a4f55c2e7589970bcb930440773ad24",
+    "artifacts/rental-browser/sources/rate-card.csv": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+    "artifacts/rental-browser/sources/rental-terms.md": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1"
+  },
+  "runtime_snapshot_sha256": {
+    "src/forgeai/__init__.py": "c3bfd09d35bf1e04b4b4506a9b9d28c7b6f71dfefe276b21a9a0c084a75c2d71",
+    "src/forgeai/__main__.py": "748b4654fd7fdd6d8eb026289ce4363b26a4d1e6e25a42b4010002f9cb7e2415",
+    "src/forgeai/api.py": "6c1da12ce29edff468710f4e923cf28fbcc3f2a6a5dd928e78c99ce329dd1716",
+    "src/forgeai/budget.py": "096f05181a84d9287f5445f2b5bc22c793ec2db86dc57de27db4296bcb103374",
+    "src/forgeai/catalogue_clarification.py": "1270163577a06dd9cb1ca3667caf4c2103d0c79891b3e1ab0f46e3a484294224",
+    "src/forgeai/catalogue_evals.py": "2922fa80d63f1daae26a2d697a174b2ff810a461e3e53b8e3830c7783ac5bf5a",
+    "src/forgeai/catalogue_quote.py": "f7b7211ef38c9a1c7b776ae082dbc3fb5cabe39a0ad53377073db608feddd173",
+    "src/forgeai/cli.py": "03fb282a2d74823c0ac42d01a98cbdafe0cafc0e6cef7263fabf8114fb810cd7",
+    "src/forgeai/comparisons.py": "1a1707e2124b6ceafc26ba3deb3712b0b9928de92f474947615cdc75aa57e8a1",
+    "src/forgeai/contracts.py": "2e1250eb2d76e69f52c60c6b37beea4aae772ae6095fd9215f085e2b01fa0f4c",
+    "src/forgeai/documents.py": "3eb1389a3f7f838d521bff3699ddf6f75dbe74abe53eb7ec947fc6b76b48f659",
+    "src/forgeai/eval_grounding.py": "4c68416ca777aaf1d0d3c2def4798246605ba79d6b56fac28bd35c11406c93cb",
+    "src/forgeai/eval_questions.py": "9b8669c59265935049e6d7a4375c4e463a5cc3484da64ea22940744f001ecd04",
+    "src/forgeai/evalset.py": "6499a19069ce622f7d309a709f35133b9e4162d8041131d02573b45bfcbb7a85",
+    "src/forgeai/factory.py": "7002118349eb0d14603d822f833fe00b7a0289a2508f0651cd6d60341679de01",
+    "src/forgeai/intake_scope.py": "e4a3be64b568bf49c0eb096d4fda9d6511ccd20150b9b584050953d628359a9f",
+    "src/forgeai/judge.py": "6f289d49197c55b78588d2ac5334425db610abf15d9b1f67e6a2270200f0d2d7",
+    "src/forgeai/model.py": "b4c26458af84c8ca2e45ebe3b826fbea4f7898a5aa75640d26ccf7e6bb8c495d",
+    "src/forgeai/pipeline.py": "19fc92d8412fb19b7eb002dfd24852080e7020814f879d7f30ce9381cc63853f",
+    "src/forgeai/policy_actions.py": "eb245a06ecb7cd435405658493bf574c1e8ff367e13fdeb5ea3777c2b0a514b0",
+    "src/forgeai/policy_availability.py": "45e0329fa69f699981f36478a93e674231482e98ce8141be20c156a45e5f3195",
+    "src/forgeai/policy_contrasts.py": "f6db64eb27745f176f940c4c49cfcacbd47d69255db942bfbf31ea0e89061148",
+    "src/forgeai/policy_permissions.py": "01ae71b8908f0d1a9ad47bafd4368b4388e778824faf55436e82dd7237dc5ba1",
+    "src/forgeai/prompts/chat.md": "747795978c39c08893e605fc3d9ec227562782ef91e1690bbfa1e86b0eb35131",
+    "src/forgeai/prompts/coverage.md": "20f6371851014002141a2b2f1c7eedb7597ac0c0031784d8cd1e16f75016f2ec",
+    "src/forgeai/prompts/coverage_quote_review.md": "44ed4386d003b20a413826b6e42bac8de09c0feb11998513a7bb0edebd2a151a",
+    "src/forgeai/prompts/coverage_recheck.md": "75b817e3f9a6316844e192a06b0f5e85701db9a760a9615cced4fa37a4cf6a1d",
+    "src/forgeai/prompts/evalset.md": "3410894e7edde4e4cbe6890b0afe5e6674fec718b7b533b6ef8e5559d6e19ab2",
+    "src/forgeai/prompts/evalset_ambiguity.md": "9088da57104feee8f7de996f2ac35e62a86d709f48a4bed84e346a02478ccfe2",
+    "src/forgeai/prompts/evalset_ambiguity_source.md": "144887513f04e07360a9c9bab6f45b1941deb8330d29ec00b04b41801900bebe",
+    "src/forgeai/prompts/evalset_cross.md": "b97b960bf1d838efe91c0636c601875e1dfb598b7f1129d2527385a2279a89b5",
+    "src/forgeai/prompts/evalset_refusal.md": "04cc414543ba303602d1aa9d0f4a178905c3e08afbfcd5456dd60e67d5b6405c",
+    "src/forgeai/prompts/evalset_review.md": "3091ab88abaf02f4beacd0838f8a6b0d7367b44e49ddea0f5b13073b4a4b7d0f",
+    "src/forgeai/prompts/evalset_single_source.md": "04a38baf8b9b2e7b6a288faf282bd9a19017282986dbb8764aee02b6888b497d",
+    "src/forgeai/prompts/generate.md": "e408d917a13acf5de8655c963062fbc722cfa5e9090f36760e886c916c170201",
+    "src/forgeai/prompts/intake.md": "fd974434721f224f0fe24691b3925ed02ec6bb0e1cab1f5350b02e683fe3e136",
+    "src/forgeai/prompts/judge.md": "4dd4c90c5daab2b889d2a8921b37383f86b22cad08764aa4cc6daa0647cffaef",
+    "src/forgeai/prompts/scope.md": "425c1eaaac2e90c3b4d9aa684fb9df611786cdc7fe1a2b4fa703ab3b12f4518c",
+    "src/forgeai/prompts/select_tools.md": "330ea7095581f801fde4d521bd243ed8e44cd977ac23274d10e9d2397bf8ecc4",
+    "src/forgeai/prompts/tools.md": "4677924c996a2e42e2a6c4d27d3d7272b9c4eceada1c6389fd48c90bc3f64511",
+    "src/forgeai/prose_clarification.py": "3ed05b52cf966e5854819c1b912888a5bae8b40d464335408327812fecb4d19f",
+    "src/forgeai/refusals.py": "d72cec17b292dadc348d38165a0645895798c7b4d918a71bcebbe2df36dfffe4",
+    "src/forgeai/runtime.py": "708b4b61ec7712e7e0b4b8071fbe70f6d70fc37e7dfa190f4820d8018738ce27",
+    "src/forgeai/scope_guards.py": "1aa2cde5693cfa8bf218db88d1b0d75fdfc26bb010a2f689764a8ac3d5c8a613",
+    "src/forgeai/tools.py": "516a177a1ba99935ade1fc42c9e2a8d19f7a2cb7d56907b614edc26cdb410643"
+  },
+  "workers_ai_preflight": {
+    "checkedAt": "2026-11-26T17:54:07.438Z",
+    "utcDay": {
+      "events": 2139,
+      "neurons": 5992.626590877771
+    },
+    "rolling24Hours": {
+      "events": 2139,
+      "neurons": 5992.626590877771
+    },
+    "cap": 240
+  },
+  "selected_cases": {
+    "affirmative-renewal": {
+      "run": "library-direct",
+      "case_id": "single-3d6d06c93e53f10e"
+    },
+    "overdue-renewal": {
+      "run": "library-completed",
+      "case_id": "single-bf5e8579134b1d81"
+    },
+    "renter-extension": {
+      "run": "rental-browser",
+      "case_id": "single-0bee4173f36eacb1"
+    }
+  }
+}

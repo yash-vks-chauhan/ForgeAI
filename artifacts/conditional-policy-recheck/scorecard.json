@@ -1,0 +1,268 @@
+{
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "unscored": 0,
+  "results": [
+    {
+      "case_id": "single-3d6d06c93e53f10e",
+      "question": "Can a book be renewed once for 14 additional calendar days if no other reader has a hold on it?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "pass",
+      "failure": null,
+      "reason": "The response accurately states that a book can be renewed once for 14 additional calendar days if no other reader has a hold on it, citing the provided source clause.",
+      "response": {
+        "status": "answer",
+        "text": "A book can be renewed once for 14 additional calendar days if no other reader has a hold on it. Renew before the due date.",
+        "citations": [
+          "d-a00ddf8510c904da:text:1"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-a00ddf8510c904da:text:1",
+          "d-a00ddf8510c904da:text:191",
+          "d-44f480284abfd505:text:1"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-a00ddf8510c904da:text:1",
+            "document_id": "d-a00ddf8510c904da",
+            "source_path": "borrowing.md",
+            "locator": "words 1-220",
+            "text": "# Paperbridge Library loans and returns\n\n## Book borrowing\n\nAn Adult card allows up to six books at a time, with an initial loan of 21 calendar days. A Youth card allows up to three books at a time, with an initial loan of 14 calendar days. A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.\n\nA book can be renewed once for 14 additional calendar days if no other reader has a hold on it. Renew before the due date. A held or already overdue book cannot be renewed.\n\n## Activity kits\n\nAn Adult cardholder can borrow one activity kit at a time for seven calendar days. Activity kits are unavailable on Youth and Visitor cards. Activity kits cannot be renewed or held. A kit loan counts separately from an Adult card's book limit.\n\n## Book holds\n\nAdult, Youth, and Visitor cardholders can each place up to two active book holds. Once a held book is ready, the pickup period is four calendar days from notification. Uncollected holds are released after the pickup period.\n\n## Returns and charges\n\nBooks may be returned to the desk or through the return slot at any Paperbridge branch. Activity kits must go back to the desk at the branch that lent them so"
+          },
+          {
+            "chunk_id": "d-a00ddf8510c904da:text:191",
+            "document_id": "d-a00ddf8510c904da",
+            "source_path": "borrowing.md",
+            "locator": "words 191-267",
+            "text": "may be returned to the desk or through the return slot at any Paperbridge branch. Activity kits must go back to the desk at the branch that lent them so staff can check the pieces. An overdue book incurs INR 5 per calendar day, capped at INR 50 per book. An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit. The original borrowing period and these daily charges use calendar days."
+          },
+          {
+            "chunk_id": "d-44f480284abfd505:text:1",
+            "document_id": "d-44f480284abfd505",
+            "source_path": "membership.md",
+            "locator": "words 1-220",
+            "text": "# Paperbridge Library membership desk guide\n\n## Card types and eligibility\n\nAn Adult card is available at no charge to residents of the Paperbridge district aged 16 or older. Applicants present photo identification and proof of a current district address. A district water bill issued within the last 90 days is accepted as address proof.\n\nA Youth card is available at no charge to district residents aged 7 through 15. A parent or guardian must attend registration, show proof of a current district address, and sign the consent form. The child must be present. The library issues one card per eligible person.\n\nA Visitor card is available to people who live outside the district. It costs INR 150, is valid for 90 calendar days from issue, and permits book borrowing. If a visitor later qualifies for a resident card, any remaining Visitor card fee is nonrefundable.\n\n## Registration and card replacement\n\nRegister in person at a membership desk. New cards work immediately after the desk verifies the application. Library desk staff can replace a lost card after verifying identity. The replacement costs INR 40. A damaged card can be exchanged without charge if the old card is surrendered.\n\n## Account privacy\n\nDesk staff can discuss borrowing records with the cardholder after checking identification. For a Youth card, the guardian listed"
+          }
+        ],
+        "tool_results": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [
+          "d-a00ddf8510c904da"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response accurately states that a book can be renewed once for 14 additional calendar days if no other reader has a hold on it, citing the provided source clause."
+      }
+    },
+    {
+      "case_id": "single-bf5e8579134b1d81",
+      "question": "Can a book that is already overdue be renewed?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "pass",
+      "failure": null,
+      "reason": "The response correctly states that a held or already overdue book cannot be renewed, citing the relevant source clause.",
+      "response": {
+        "status": "answer",
+        "text": "A held or already overdue book cannot be renewed.",
+        "citations": [
+          "d-a00ddf8510c904da:text:1"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-a00ddf8510c904da:text:1",
+          "d-a00ddf8510c904da:text:191",
+          "d-44f480284abfd505:text:1"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-a00ddf8510c904da:text:1",
+            "document_id": "d-a00ddf8510c904da",
+            "source_path": "borrowing.md",
+            "locator": "words 1-220",
+            "text": "# Paperbridge Library loans and returns\n\n## Book borrowing\n\nAn Adult card allows up to six books at a time, with an initial loan of 21 calendar days. A Youth card allows up to three books at a time, with an initial loan of 14 calendar days. A Visitor card allows up to two books at a time, with an initial loan of seven calendar days.\n\nA book can be renewed once for 14 additional calendar days if no other reader has a hold on it. Renew before the due date. A held or already overdue book cannot be renewed.\n\n## Activity kits\n\nAn Adult cardholder can borrow one activity kit at a time for seven calendar days. Activity kits are unavailable on Youth and Visitor cards. Activity kits cannot be renewed or held. A kit loan counts separately from an Adult card's book limit.\n\n## Book holds\n\nAdult, Youth, and Visitor cardholders can each place up to two active book holds. Once a held book is ready, the pickup period is four calendar days from notification. Uncollected holds are released after the pickup period.\n\n## Returns and charges\n\nBooks may be returned to the desk or through the return slot at any Paperbridge branch. Activity kits must go back to the desk at the branch that lent them so"
+          },
+          {
+            "chunk_id": "d-a00ddf8510c904da:text:191",
+            "document_id": "d-a00ddf8510c904da",
+            "source_path": "borrowing.md",
+            "locator": "words 191-267",
+            "text": "may be returned to the desk or through the return slot at any Paperbridge branch. Activity kits must go back to the desk at the branch that lent them so staff can check the pieces. An overdue book incurs INR 5 per calendar day, capped at INR 50 per book. An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit. The original borrowing period and these daily charges use calendar days."
+          },
+          {
+            "chunk_id": "d-44f480284abfd505:text:1",
+            "document_id": "d-44f480284abfd505",
+            "source_path": "membership.md",
+            "locator": "words 1-220",
+            "text": "# Paperbridge Library membership desk guide\n\n## Card types and eligibility\n\nAn Adult card is available at no charge to residents of the Paperbridge district aged 16 or older. Applicants present photo identification and proof of a current district address. A district water bill issued within the last 90 days is accepted as address proof.\n\nA Youth card is available at no charge to district residents aged 7 through 15. A parent or guardian must attend registration, show proof of a current district address, and sign the consent form. The child must be present. The library issues one card per eligible person.\n\nA Visitor card is available to people who live outside the district. It costs INR 150, is valid for 90 calendar days from issue, and permits book borrowing. If a visitor later qualifies for a resident card, any remaining Visitor card fee is nonrefundable.\n\n## Registration and card replacement\n\nRegister in person at a membership desk. New cards work immediately after the desk verifies the application. Library desk staff can replace a lost card after verifying identity. The replacement costs INR 40. A damaged card can be exchanged without charge if the old card is surrendered.\n\n## Account privacy\n\nDesk staff can discuss borrowing records with the cardholder after checking identification. For a Youth card, the guardian listed"
+          }
+        ],
+        "tool_results": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [
+          "d-a00ddf8510c904da"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-a00ddf8510c904da:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response correctly states that a held or already overdue book cannot be renewed, citing the relevant source clause."
+      }
+    },
+    {
+      "case_id": "single-0bee4173f36eacb1",
+      "question": "Can a renter request an extension before the confirmed return time?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "pass",
+      "failure": null,
+      "reason": "The response accurately states that renters can request an extension before the confirmed return time and cites the relevant source clause.",
+      "response": {
+        "status": "answer",
+        "text": "A renter can request an extension before the confirmed return time. A request alone does not change the deadline. Only a confirmed extension does.",
+        "citations": [
+          "d-83092c3323eeffef:text:191"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-83092c3323eeffef:text:191",
+          "d-83092c3323eeffef:text:1",
+          "d-c5bde9f08c01de47:r7"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-83092c3323eeffef:text:191",
+            "document_id": "d-83092c3323eeffef",
+            "source_path": "rental-terms.md",
+            "locator": "words 191-360",
+            "text": "the booked daily rate per unit for each started 24-hour period of lateness. A renter can request an extension before the confirmed return time. A request alone does not change the deadline. Only a confirmed extension does.\n\nIf equipment comes back on time, complete and without new damage, the refundable deposit is returned. Staff start a deposit refund within two business days of inspection. Damage or missing parts are documented before any deduction from the deposit. A late fee is separate from the refundable deposit.\n\n## Cancellation and quote limits\n\nCancel at least 24 hours before the confirmed pickup time for a full refund of any rental charge already paid. A cancellation inside that window incurs one day of the quoted rental charge for each reserved unit. No refundable deposit is collected for a canceled booking.\n\nThe counter terms and rate card cover pickup quotes only. They give no live inventory, delivery fees, taxes, or discretionary discounts. An equipment quote is neither a reservation nor proof that stock is available."
+          },
+          {
+            "chunk_id": "d-83092c3323eeffef:text:1",
+            "document_id": "d-83092c3323eeffef",
+            "source_path": "rental-terms.md",
+            "locator": "words 1-220",
+            "text": "# Fieldspan Equipment Rentals counter terms\n\n## Pickup quote\n\nThe rate card gives the rental rate in INR for one unit on one calendar day and its refundable security deposit. Multiply the daily rate by the rental days and quantity to obtain the rental charge. Multiply the deposit by the quantity, without multiplying it by the rental days. The amount due at pickup is the rental charge plus the refundable deposit. When several SKUs are requested, calculate each line separately and add their amounts due.\n\nRental days include both pickup and return dates. A same-day rental counts as one day. For a date range, count calendar days, including weekends. The dates have no effect on the daily rates.\n\n## Pickup and inspection\n\nBring government-issued photo identification and the confirmation number to the counter. Staff and the renter check and record equipment condition before the equipment leaves. A written quote is valid for 48 hours from issue and does not reserve stock.\n\n## Returns, deposits, and extensions\n\nReturn equipment to the pickup counter by the time shown on the confirmation. A return after the confirmed time incurs one extra day of the booked daily rate per unit for each started 24-hour period of lateness. A renter can request an extension before the confirmed return time. A request alone does not change"
+          },
+          {
+            "chunk_id": "d-c5bde9f08c01de47:r7",
+            "document_id": "d-c5bde9f08c01de47",
+            "source_path": "rate-card.csv",
+            "locator": "row 7",
+            "text": "sku: EX-20\nitem: Outdoor Extension Reel\ndaily_rate_inr: 200\nrefundable_deposit_inr: 500"
+          }
+        ],
+        "tool_results": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [
+          "d-83092c3323eeffef"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-83092c3323eeffef:text:1",
+              "d-83092c3323eeffef:text:191"
+            ],
+            "cited_evidence_ids": [
+              "d-83092c3323eeffef:text:191"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response accurately states that renters can request an extension before the confirmed return time and cites the relevant source clause."
+      }
+    }
+  ],
+  "score": 1.0,
+  "quality_pass": true,
+  "unsupported_claims": 0,
+  "refusal_total": 0,
+  "refusal_passed": 0,
+  "category_scores": {
+    "single": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unscored": 0
+    },
+    "refusal": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "unscored": 0
+    },
+    "ambiguous": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "unscored": 0
+    },
+    "cross": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "unscored": 0
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "stop_reason": "regression_evaluated",
+  "error": null,
+  "model": {
+    "provider": "cloudflare",
+    "model_id": "@cf/ibm-granite/granite-4.0-h-micro"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "unscored": 0,
+    "score": 1.0,
+    "quality_pass": true,
+    "unsupported_claims": 0,
+    "refusal_total": 2,
+    "refusal_passed": 2,
+    "category_scores": {
+      "single": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "Branch opening hours",
+      "status": "unsupported",
+      "reason": "The excerpts do not provide specific branch opening hours or any procedural steps for determining branch operating times. They only describe return policies, overdue charges, and card borrowing limits.",
+      "evidence": []
+    },
+    {
+      "topic": "Library shuttle departure schedule",
+      "status": "unsupported",
+      "reason": "The excerpts do not provide any information about a library shuttle departure schedule. They discuss library card issuance, replacement procedures, membership guidelines, and card eligibility, but contain no details about shuttle departure times or schedules.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "regression",
+      "passed": 3,
+      "total": 3,
+      "unscored": 0
+    }
+  ],
+  "remaining_failures": [],
+  "usage": {
+    "seconds_limit": 420,
+    "tokens_limit": 155000,
+    "elapsed_seconds": 174.419,
+    "input_tokens": 39245,
+    "output_tokens": 5123,
+    "total_tokens": 44368,
+    "model_calls": 39,
+    "estimated_calls": 0,
+    "estimated_workers_ai_neurons": 112.555,
+    "workers_ai_free_daily_allowance": 10000
+  }
+}

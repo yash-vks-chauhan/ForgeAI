@@ -1,0 +1,45 @@
+{
+  "status": "completed",
+  "error": null,
+  "runtime_commit": "594c17921a302725e420c341b7693239b1aae0b0",
+  "results": {
+    "affirmative-renewal": {
+      "case_id": "single-3d6d06c93e53f10e",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "failure": null,
+      "reason": "The response accurately states that a book can be renewed once for 14 additional calendar days if no other reader has a hold on it, citing the provided source clause."
+    },
+    "overdue-renewal": {
+      "case_id": "single-bf5e8579134b1d81",
+      "archived_outcome": "fail",
+      "current_outcome": "pass",
+      "failure": null,
+      "reason": "The response correctly states that a held or already overdue book cannot be renewed, citing the relevant source clause."
+    },
+    "renter-extension": {
+      "case_id": "single-0bee4173f36eacb1",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "failure": null,
+      "reason": "The response accurately states that renters can request an extension before the confirmed return time and cites the relevant source clause."
+    }
+  },
+  "budget": {
+    "seconds_limit": 240,
+    "tokens_limit": 55000,
+    "elapsed_seconds": 11.802,
+    "input_tokens": 4998,
+    "output_tokens": 241,
+    "total_tokens": 5239,
+    "model_calls": 6,
+    "estimated_calls": 0,
+    "estimated_neuron_cap": 240.0,
+    "conservative_reserved_neurons": 85.138014,
+    "estimated_neurons": 10.154994,
+    "requests": 6,
+    "requests_without_provider_usage": 0,
+    "provider_input_tokens": 4998,
+    "provider_output_tokens": 241
+  }
+}

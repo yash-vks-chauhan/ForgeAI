@@ -8,6 +8,8 @@ A [separate unattended library build](library-direct/AUDIT.md) generated all 20 
 
 The [library runtime replay](library-direct/runtime-replay/AUDIT.md) scored 20/20 on that same generated suite after the clarification and availability fixes. The independent audit records a renewal qualifier that the automated check did not require.
 
+The [conditional policy recheck](conditional-policy-recheck/AUDIT.md) passed three focused library and rental questions. The replies retained the due-date condition, the overdue-renewal restriction, and the difference between requesting and confirming a rental extension.
+
 The [earlier local library run](library/report.md) recorded 13 passing cases, six failures, and one unscored case. It reached its 30-minute budget after scoring nine alternate-prompt cases. The library sources leave branch opening hours unspecified.
 
 The [library prompt tournament](library-tournament/tournament.json) scores both prompts on the same 20 frozen cases. The separate continuation reused the nine recorded alternate traces and evaluated the remaining eleven. Each prompt passed 13 cases, so the baseline won the tie.
@@ -27,6 +29,8 @@ The [itemized chat check](rental/itemized-chat-check.json) exercises the saved r
 `budget-stop.json` records a real CLI build with a one-token budget. ForgeAI held back the first model request and saved the stop reason and usage.
 
 `requirements-checkpoint.json` records a live interactive build with three clarification responses. The verification operator declined the reviewed requirements, and the build stopped before agent generation and evaluation.
+
+The [checkpoint approval and edit check](checkpoint-approval/AUDIT.md) records a separate live build with a synthetic review operator. ForgeAI rechecked the newly requested shuttle schedule, marked it unsupported, and generated a scoped agent. The agent passed all three focused checks.
 
 `rental-regression.json` records a live replay of a development suite after the LED Work Light rate changed from INR 450 to INR 465. The regenerated agent cited the new rate. ForgeAI replayed the exact frozen questions and identified the cases with stale evidence, along with regressions against still-current expectations.
 

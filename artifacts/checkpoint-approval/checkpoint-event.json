@@ -1,0 +1,13 @@
+{
+  "utc": "2026-11-26T17:50:33.933134+00:00",
+  "operator": "synthetic test operator",
+  "interface": "build_run checkpoint callback",
+  "approval": "approve edited requirements",
+  "added_topic": "Library shuttle departure schedule",
+  "removed_topic_to_respect_contract_limit": null,
+  "original_requirements_matched_disk": true,
+  "preapproval_agents": [],
+  "preapproval_evaluation_exists": false,
+  "preapproval_run_status": "running",
+  "model_requests_at_approval": 16
+}
