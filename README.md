@@ -28,6 +28,8 @@ Omit `--question` to open interactive chat. To chat locally with a definition bu
 
 The document loader accepts UTF-8 Markdown, text, CSV, and PDFs with extractable text. It records skipped files and preserves PDF pages, CSV rows, and text spans. The library fixture deliberately omits the opening hours requested in its brief. The rental fixture uses a rate-card row and the rental terms to calculate a pickup quote.
 
+When a request names one catalogue item and gives a quantity and number of days, ForgeAI can calculate the itemized quote directly if the selected tools and exact source rules support it. The reply cites the rate-card row and the pricing policy.
+
 ### Inspect the evidence
 
 - `requirements.json` holds the interview, coverage decisions, assumptions, and selected tools.

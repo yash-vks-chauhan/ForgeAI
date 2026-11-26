@@ -456,6 +456,15 @@ def verify_extractive_question(
     question = original_question.casefold()
     clauses = [unicodedata.normalize("NFKC", ref.quote).casefold() for ref in anchors]
     joined = "\n".join(clauses)
+    if re.search(
+        r"\b(?:what|which) (?:documents?|evidence|proof|identification)\b.*"
+        r"\b(?:to prove|as (?:evidence|proof)|to establish)\b",
+        question,
+    ) and not re.search(
+        r"\b(?:as (?:evidence|proof)|qualif\w*|accept\w*|evidenced by|proven by)\b",
+        joined,
+    ):
+        return False
     if (
         re.search(r"\band\s+(?:how|what|when|where|whether|why)\b", question)
         and len([fragment for fragment in _CLAUSE_END.split(joined) if fragment.strip()]) == 1

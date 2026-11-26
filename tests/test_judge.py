@@ -171,6 +171,26 @@ def test_nonmatching_fact_number_is_unscored(corpus):
     assert score.results[0].response.citations == [cite]
 
 
+def test_extra_fact_verdict_does_not_prevent_scoring_a_clarification(corpus):
+    fact, cite = _fact(corpus, "general.txt", "Standard book loans last 14 days.")
+    case = EvalCase(
+        id="ambiguous-loan",
+        question="How long is my book loan?",
+        category="ambiguous",
+        expected_status="clarify",
+        expectation="Ask which type of loan the user has.",
+        context=fact.evidence,
+    )
+    model = ScriptedModel(
+        {"status": "clarify", "text": "Which loan type do you have?", "citations": [cite]},
+        _verdict("supported"),
+    )
+    result = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case])).results[0]
+    assert result.outcome == "pass"
+    assert result.evaluation.facts == []
+    assert model.calls[1][2]["clarification_context"] == [fact.evidence[0].quote]
+
+
 def test_provider_error_recorded_but_budget_propagates(corpus):
     case, _ = _single(corpus)
     suite = EvalSuite(cases=[case])

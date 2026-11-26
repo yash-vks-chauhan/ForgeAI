@@ -147,3 +147,90 @@ def test_malformed_plan_retries_with_exact_tool_argument_schema(tmp_path):
     }
 
     assert model.calls[-1][2]["tool_results"][0]["data"]["match_count"] == 1
+
+
+def test_calculation_rejects_title_then_accepts_labeled_amounts(records):
+    citation = ["tool:calculator"]
+    plan = {
+        "tool_id": "calculator",
+        "arguments": {"expression": "charge=2 * 450 * 3\ndeposit=2000\ntotal=2700 + 2000"},
+    }
+    heading = {
+        "status": "answer",
+        "text": "**Pickup Quote for 2 units for 3 rental days**",
+        "citations": citation,
+    }
+    valid = {
+        "status": "answer",
+        "text": "| Charge | INR 2,700 |\n| Deposit | INR 2,000 |\n| Total | INR 4,700.00 |",
+        "citations": citation,
+    }
+    model = ScriptedModel(plan, heading, valid)
+    answer, trace = AgentRuntime(_definition("calculator"), records, model).answer_with_trace(
+        "What are the charge, deposit, and total?"
+    )
+    assert answer == ChatResponse.model_validate(valid)
+    assert trace.rejected_responses == [ChatResponse.model_validate(heading)]
+    assert trace.stop_reason == "generated"
+    assert "label and value" in model.calls[-1][1]
+
+
+def test_calculation_refuses_values_reported_under_wrong_labels(records):
+    plan = {
+        "tool_id": "calculator",
+        "arguments": {"expression": "charge=2700\nrefundable deposit=2000\ntotal=4700"},
+    }
+    wrong = {
+        "status": "answer",
+        "text": "Charge: 2,000. Refundable deposit: 2,700. Total: 4,700.",
+        "citations": ["tool:calculator"],
+    }
+    model = ScriptedModel(plan, wrong, wrong)
+    answer, trace = AgentRuntime(_definition("calculator"), records, model).answer_with_trace(
+        "What are the individual amounts?"
+    )
+    assert answer.status == "refuse"
+    assert answer.citations == []
+    assert "calculated results" in answer.text
+    assert trace.stop_reason == "invalid_calculation"
+    assert len(trace.rejected_responses) == 2
+
+
+@pytest.mark.parametrize("cites_calculator", [True, False])
+def test_calculator_value_in_title_does_not_count_as_an_answer(records, cites_calculator):
+    plan = {"tool_id": "calculator", "arguments": {"expression": "2 + 1"}}
+    heading = {
+        "status": "answer",
+        "text": "**Quote for 3 units**",
+        "citations": ["tool:calculator"] if cites_calculator else [records.chunks[0].id],
+    }
+    result = {"status": "answer", "text": "Total: 3 units.", "citations": ["tool:calculator"]}
+    model = ScriptedModel(plan, heading, result)
+    answer, trace = AgentRuntime(_definition("calculator"), records, model).answer_with_trace(
+        "What is the total quantity of the book loans?"
+    )
+    assert answer == ChatResponse.model_validate(result)
+    assert trace.rejected_responses == [ChatResponse.model_validate(heading)]
+
+
+def test_calculator_output_can_use_grouped_or_rounded_presentation(records):
+    plan = {
+        "tool_id": "calculator",
+        "arguments": {"expression": "total=123456\ncredit=-500.5"},
+    }
+    result = {
+        "status": "answer",
+        "text": "Total: INR 1,23,456. Credit: −500.50 INR.",
+        "citations": ["tool:calculator"],
+    }
+    assert AgentRuntime(_definition("calculator"), records, ScriptedModel(plan, result)).answer(
+        "What is the total and credit?"
+    ) == ChatResponse.model_validate(result)
+
+
+def test_calculator_output_accepts_decimal_without_leading_zero(records):
+    plan = {"tool_id": "calculator", "arguments": {"expression": "1 / 2"}}
+    result = {"status": "answer", "text": "Result: .5.", "citations": ["tool:calculator"]}
+    assert AgentRuntime(_definition("calculator"), records, ScriptedModel(plan, result)).answer(
+        "What fraction results?"
+    ) == ChatResponse.model_validate(result)

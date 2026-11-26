@@ -312,6 +312,18 @@ def test_source_choices_must_address_the_same_property_as_the_question() -> None
     evalset._verify_shared_ambiguity_focus("Which card am I eligible for?", options)
 
 
+def test_related_prose_must_address_the_same_requested_action() -> None:
+    alternatives = [
+        {"label": "Operator", "quote": "An operator may use the lift without supervision."},
+        {
+            "label": "Observer",
+            "quote": "An observer can report a problem with the lift without supervision.",
+        },
+    ]
+    with pytest.raises(ValueError, match="both address the requested action"):
+        evalset._verify_shared_ambiguity_focus("Can I use the lift alone?", alternatives)
+
+
 def test_ambiguity_cannot_ask_for_a_direct_policy_classification() -> None:
     draft = AmbiguousDraft(
         question="Which pass type lets me borrow a ladder?",

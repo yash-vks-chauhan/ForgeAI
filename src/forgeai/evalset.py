@@ -87,6 +87,12 @@ _AMBIGUITY_EQUIVALENTS = (
     (r"\b(?:borrow(?:s|ed|ing)?|loan(?:s|ed|ing)?)\b", "borrow"),
     (r"\b(?:qualif(?:y|ies|ied|ication)|eligible|eligibility|available)\b", "eligible"),
 )
+_AMBIGUITY_ACTION = re.compile(r"^(?:may|can|could|should|must|will) (?:i|we) ([a-z]+)\b")
+_ACTION_FILLER = {"be", "get", "have", "need", "please", "still"}
+_TITLE_FRAGMENT = re.compile(
+    r"^[\w -]+\b(?:rules?|guidance|procedures?|policy|instructions)\s+for\s+[\w -]+\.$",
+    re.IGNORECASE,
+)
 
 
 class FactEvidence(Contract):
@@ -123,6 +129,7 @@ class EvalSuite(Contract):
     scope_derived_refusals: int = 0
     catalogue_derived_singles: int = 0
     catalogue_derived_ambiguities: int = 0
+    prose_derived_ambiguities: int = 0
     source_derived_crosses: int = 0
     verification_batches: int = 0
     recovery_batches: int = 0
@@ -325,8 +332,10 @@ def _source_pairs(
     ]
     scored_pairs = []
     for first, second in combinations(range(len(choices)), 2):
-        left, right = (f" {_question_key(choices[index].label)} " for index in (first, second))
-        if left in right or right in left:
+        left, right = (
+            _choice_forms(_question_key(choices[index].label)) for index in (first, second)
+        )
+        if any(f" {a} " in f" {b} " or f" {b} " in f" {a} " for a in left for b in right):
             continue
         shared = keywords[first] & keywords[second]
         if shared:
@@ -379,6 +388,11 @@ def _source_ambiguity_draft(proposal: SourceAmbiguityQuestion, pairs: list[dict]
     clarification = proposal.clarification
     if clarification and not clarification.rstrip().endswith(("?", "？")):
         raise ValueError("suggested clarification must ask for the missing detail")
+    if clarification and not (
+        _ambiguity_terms(clarification)
+        & (_ambiguity_terms(question) | _ambiguity_terms(f"{left} {right}"))
+    ):
+        clarification = None
     suggestion = f"For example, ask: {clarification} " if clarification else ""
     return AmbiguousDraft(
         context=options,
@@ -431,6 +445,7 @@ def _atomic_prose_passages(groups: dict[str, list[_Excerpt]]) -> dict[str, list[
                     5 <= len(sentence.split()) <= 65
                     and sentence[0].isupper()
                     and sentence[-1] in ".!?"
+                    and not _TITLE_FRAGMENT.fullmatch(sentence)
                 ):
                     clauses.setdefault(
                         sentence, _Excerpt(passage.document, passage.chunk, sentence)
@@ -549,22 +564,28 @@ def _question_key(question: str) -> str:
     return " ".join(_question_tokens(question))
 
 
-def _verify_shared_ambiguity_focus(question: str, options: list[dict]) -> None:
-    def terms(text: str) -> set[str]:
-        text = text.casefold()
-        for pattern, word in _AMBIGUITY_EQUIVALENTS:
-            text = re.sub(pattern, word, text)
-        significant = {
-            word
-            for word in _question_tokens(text)
-            if word.isalpha() and word not in _AMBIGUITY_NEUTRAL
-        }
-        return {form for word in significant for form in _choice_forms(word)}
+def _ambiguity_terms(text: str) -> set[str]:
+    text = text.casefold()
+    for pattern, word in _AMBIGUITY_EQUIVALENTS:
+        text = re.sub(pattern, word, text)
+    significant = {
+        word for word in _question_tokens(text) if word.isalpha() and word not in _AMBIGUITY_NEUTRAL
+    }
+    return {form for word in significant for form in _choice_forms(word)}
 
-    focal_terms = terms(question).difference(*(terms(option["label"]) for option in options))
-    shared_rule = set.intersection(*(terms(option["quote"]) for option in options))
+
+def _verify_shared_ambiguity_focus(question: str, options: list[dict]) -> None:
+    focal_terms = _ambiguity_terms(question).difference(
+        *(_ambiguity_terms(option["label"]) for option in options)
+    )
+    shared_rule = set.intersection(*(_ambiguity_terms(option["quote"]) for option in options))
     if not focal_terms & shared_rule:
         raise ValueError("ambiguity alternatives do not share the requested property")
+    action = _AMBIGUITY_ACTION.match(_question_key(question))
+    if action and action[1] not in _ACTION_FILLER and not _ambiguity_terms(action[1]) & shared_rule:
+        raise ValueError("ambiguity alternatives do not both address the requested action")
+    if "checkin" in focal_terms and "checkin" not in shared_rule:
+        raise ValueError("ambiguity alternatives do not both address the requested action")
 
 
 def _duplicate(question: str, previous: list[EvalCase]) -> bool:
@@ -706,6 +727,36 @@ def _catalogue_single(lookup: CatalogueLookupCase, grounding: SourceGrounding) -
     )
     excerpts = {1: _Excerpt(lookup.document, option.chunk, option.quote)}
     return grounding.canonicalize(_case_from_draft(draft, "single", excerpts))
+
+
+def _prose_ambiguities(
+    source_pairs: list[tuple[_SourceChoice, _SourceChoice]],
+    existing: list[EvalCase],
+    limit: int,
+) -> list[EvalCase]:
+    from forgeai.policy_contrasts import contrast_questions
+
+    derived = []
+    for left, right in source_pairs:
+        paired, excerpts = _source_ambiguity_input([(left, right)], 0, 1)
+        for question, clarification in contrast_questions(
+            left.label, left.excerpt.text, right.label, right.excerpt.text
+        ):
+            previous = [*existing, *derived]
+            if _duplicate(question, previous) or _duplicate_ambiguity(question, previous):
+                continue
+            proposal = SourceAmbiguityQuestion(
+                pair=1, question=question, clarification=clarification
+            )
+            try:
+                draft = _source_ambiguity_draft(proposal, paired)
+                case = _case_from_draft(draft, "ambiguous", excerpts)
+            except ValueError:
+                continue
+            derived.append(case)
+            if len(derived) == limit:
+                return derived
+    return derived
 
 
 def _source_single_draft(
@@ -1096,6 +1147,13 @@ def generate_suite(
                 notify(category, accepted, target)
                 if accepted == target:
                     break
+        if category == "ambiguous" and accepted < target and source_pairs:
+            derived = _prose_ambiguities(source_pairs, suite.cases, target - accepted)
+            suite.cases.extend(derived)
+            suite.prose_derived_ambiguities = len(derived)
+            accepted += len(derived)
+            if derived:
+                notify(category, accepted, target)
         if accepted < target:
             suite.rejected_candidates = dict(rejected)
             raise EvalGenerationError(

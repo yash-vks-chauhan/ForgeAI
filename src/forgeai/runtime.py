@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
+from forgeai.catalogue_quote import try_catalogue_quote
 from forgeai.contracts import ChatResponse, Contract
 from forgeai.model import read_prompt
 from forgeai.tools import (
@@ -16,6 +18,7 @@ from forgeai.tools import (
     ToolError,
     ToolRegistry,
     ToolResult,
+    calculation_label_key,
 )
 
 if TYPE_CHECKING:
@@ -24,6 +27,11 @@ if TYPE_CHECKING:
     from forgeai.model import ModelClient
 
 MAX_TOOL_CALLS = 2
+ANSWER_NUMBER = re.compile(
+    r"(?<![\w.-])[+\-−]?(?:(?:\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+|\d+)"
+    r"(?:\.\d+)?|\.\d+)(?!\w|[.,]\d)"
+)
+ANSWER_HEADING = re.compile(r"^#{1,6}\s|^(?:\*\*|__)[^:=]+(?:\*\*|__)$")
 # A standalone question with only a pronoun for its object has no prior turn
 # from which to resolve that reference.
 UNRESOLVED_REFERENCE = re.compile(
@@ -57,8 +65,60 @@ class AnswerTrace(Contract):
     tool_results: list[ToolResult] = Field(default_factory=list)
     rejected_responses: list[ChatResponse] = Field(default_factory=list)
     stop_reason: (
-        Literal["generated", "unresolved_reference", "no_evidence", "invalid_citations"] | None
+        Literal[
+            "generated",
+            "unresolved_reference",
+            "no_evidence",
+            "invalid_citations",
+            "invalid_calculation",
+        ]
+        | None
     ) = None
+
+
+def _answer_numbers(text: str) -> set[Decimal]:
+    return {
+        Decimal(value.replace(",", "").replace("−", "-")) for value in ANSWER_NUMBER.findall(text)
+    }
+
+
+def _shows_calculation(response: ChatResponse, tool_results: list[ToolResult]) -> bool:
+    if response.status != "answer":
+        return True
+    calculations = [result for result in tool_results if result.tool_id == "calculator"]
+    if not calculations:
+        return True
+    lines = [
+        line
+        for value in response.text.splitlines()
+        if (line := value.strip()) and not ANSWER_HEADING.search(line)
+    ]
+    if not lines:
+        return False
+    for result in calculations:
+        if not set(response.citations).intersection(result.citations):
+            continue
+        bundle = result.data.get("results")
+        if bundle is None:
+            if Decimal(str(result.data["value"])) not in _answer_numbers("\n".join(lines)):
+                return False
+            continue
+
+        expected = {calculation_label_key(item["label"]): Decimal(item["value"]) for item in bundle}
+        labels = sorted(expected, key=len, reverse=True)
+        patterns = [r"[\s_-]+".join(map(re.escape, label.split())) for label in labels]
+        matcher = re.compile(r"(?<!\w)(?:" + "|".join(patterns) + r")(?!\w)", re.IGNORECASE)
+        shown = set()
+        for line in lines:
+            matches = list(matcher.finditer(line))
+            for index, label in enumerate(matches):
+                key = calculation_label_key(label[0])
+                end = matches[index + 1].start() if index + 1 < len(matches) else len(line)
+                if expected[key] in _answer_numbers(line[label.end() : end]):
+                    shown.add(key)
+        if shown != expected.keys():
+            return False
+    return True
 
 
 class AgentRuntime:
@@ -183,6 +243,13 @@ class AgentRuntime:
         chunks = self.corpus.search(question, top_k=self.definition.retrieval.top_k)
         trace.retrieved_chunk_ids = [chunk.id for chunk in chunks]
         trace.evidence = self._trace_evidence(chunks)
+        quote = try_catalogue_quote(question, self.registry)
+        if quote is not None:
+            cited_chunks = {chunk.id: chunk for chunk in [*chunks, *quote.evidence]}
+            trace.evidence = self._trace_evidence(list(cited_chunks.values()))
+            trace.tool_results.extend(quote.tool_results)
+            trace.stop_reason = "generated"
+            return quote.response, trace
         self._tool_results(question, self._evidence(trace.evidence), trace)
         accessible = {chunk.id: chunk for chunk in chunks}
         for result in trace.tool_results:
@@ -214,16 +281,24 @@ class AgentRuntime:
         )
         for _ in range(2):
             response = self.model.generate(ChatResponse, system=system, user=user).for_output()
-            if set(response.citations) <= citation_ids and (
-                response.status != "answer" or response.citations
+            if not set(response.citations) <= citation_ids or (
+                response.status == "answer" and not response.citations
             ):
+                trace.stop_reason = "invalid_citations"
+                system += "\nRegenerate using only the exact citation IDs from this request."
+            elif not _shows_calculation(response, trace.tool_results):
+                trace.stop_reason = "invalid_calculation"
+                system += (
+                    "\nThe answer omitted one or more calculated results. "
+                    "Return the actual calculator values in the answer text, not a heading. "
+                    "For labeled results, copy each exact label and value once on its own line."
+                )
+            else:
                 trace.stop_reason = "generated"
                 return response, trace
             trace.rejected_responses.append(response)
-            system += "\nRegenerate using only the exact citation IDs from this request."
-        trace.stop_reason = "invalid_citations"
-        return ChatResponse(
-            status="refuse",
-            text="I could not verify the citations for an answer.",
-            citations=[],
-        ), trace
+        if trace.stop_reason == "invalid_calculation":
+            text = "I could not verify a complete answer using the calculated results."
+        else:
+            text = "I could not verify the citations for an answer."
+        return ChatResponse(status="refuse", text=text, citations=[]), trace

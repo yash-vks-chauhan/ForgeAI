@@ -263,3 +263,13 @@ def test_single_question_cannot_require_unquoted_facts(question, quote) -> None:
 )
 def test_operation_request_requires_its_measure_and_rule(question, quote, valid) -> None:
     assert verify_extractive_question(make_case(question, quote)) is valid
+
+
+def test_address_proof_requires_a_qualifying_document() -> None:
+    question = "What documents can applicants present to prove their address?"
+    assert not verify_extractive_question(
+        make_case(question, "Applicants present photo identification and proof of address.")
+    )
+    assert verify_extractive_question(
+        make_case(question, "A recent water bill is accepted as proof of address.")
+    )

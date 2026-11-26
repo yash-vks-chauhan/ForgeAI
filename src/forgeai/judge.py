@@ -179,11 +179,15 @@ def _semantic_verdict(
             if citations.intersection(tool.citations)
         ],
     }
+    if case.context:
+        payload["clarification_context"] = [item.quote for item in case.context]
     verdict = model.generate(
         JudgeVerdict,
         system=read_prompt("judge"),
         user=json.dumps(payload, ensure_ascii=False),
     )
+    if not case.facts:
+        return verdict.model_copy(update={"facts": []})
     numbers = sorted(fact.number for fact in verdict.facts)
     if numbers != list(range(1, len(case.facts) + 1)):
         raise ModelError("Judge did not return exactly one verdict for each expected fact.")
@@ -205,6 +209,8 @@ def _failure(
     trace: AnswerTrace,
     details: EvaluationDetails,
 ) -> tuple[Failure, str] | None:
+    if trace.stop_reason == "invalid_calculation":
+        return "prompt_defect", "The reply omitted the verified calculator result."
     if trace.stop_reason == "invalid_citations" or not details.citations_valid:
         allowed = {chunk.chunk_id for chunk in trace.evidence}
         allowed.update(ref for tool in trace.tool_results for ref in tool.citations)
@@ -258,7 +264,10 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
     if trace.stop_reason in {"no_evidence", "unresolved_reference"}:
         details.behavior_matches = details.status_matches
         details.judge_reason = "The runtime produced a deterministic guard response."
-    elif trace.stop_reason != "invalid_citations" and details.citations_valid:
+    elif (
+        trace.stop_reason not in {"invalid_citations", "invalid_calculation"}
+        and details.citations_valid
+    ):
         try:
             verdict = _semantic_verdict(model, case, response, trace)
         except (ModelError, ValidationError) as error:

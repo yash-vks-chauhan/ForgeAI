@@ -77,3 +77,35 @@ def test_weather_uses_only_fixed_endpoint(monkeypatch, tool_registry):
         tool_registry.run(
             "weather_forecast", {"latitude": 13.08, "longitude": 80.27, "url": "elsewhere"}
         )
+
+
+def test_calculator_bundle_runs_labeled_expressions_in_one_call(tool_registry):
+    result = tool_registry.run(
+        "calculator",
+        {"expression": "charge=2 * 450 * 3\nrefundable_deposit=2 * 1000\npickup_total=2700+2000"},
+    )
+    assert result.data["results"] == [
+        {"label": "charge", "expression": "2 * 450 * 3", "value": "2700"},
+        {"label": "refundable_deposit", "expression": "2 * 1000", "value": "2000"},
+        {"label": "pickup_total", "expression": "2700+2000", "value": "4700"},
+    ]
+    assert result.citations == ("tool:calculator",)
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "Total charge=3\ntotal_charge=5",
+        "one=1\ntwo=2\nthree=3\nfour=4\nfive=5",
+        "result=abs(12)",
+        "result=3 ** 6",
+        "result=1 / 0",
+        "result=1\nthird line is missing the separator",
+        "result=4=4",
+        "result=2 * unit_price",
+        "1 + " + (" " * 130) + "2",
+    ],
+)
+def test_calculator_bundle_preserves_bounds_and_arithmetic_restrictions(tool_registry, expression):
+    with pytest.raises(ToolError):
+        tool_registry.run("calculator", {"expression": expression})

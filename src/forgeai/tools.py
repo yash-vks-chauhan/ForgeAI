@@ -29,6 +29,10 @@ TOOL_IDS = tuple(TOOL_DESCRIPTIONS)
 WEATHER_ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 WEATHER_FIELDS = ("temperature_2m_max", "temperature_2m_min", "precipitation_sum")
 DECIMAL_LITERAL = re.compile(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
+MAX_CALCULATIONS = 4
+MAX_EXPRESSION_LENGTH = 128
+MAX_LABEL_LENGTH = 32
+CALCULATION_LABEL = re.compile(r"[A-Za-z][A-Za-z0-9 _-]{0,31}")
 BINARY_OPERATORS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -63,7 +67,10 @@ class _CsvLookupArgs(_ToolArguments):
 
 
 class _CalculatorArgs(_ToolArguments):
-    expression: str = Field(min_length=1, max_length=128)
+    expression: str = Field(
+        min_length=1,
+        max_length=MAX_CALCULATIONS * (MAX_LABEL_LENGTH + MAX_EXPRESSION_LENGTH + 2),
+    )
 
 
 class _DateArgs(_ToolArguments):
@@ -118,8 +125,14 @@ def _decimal_text(number: Decimal) -> str:
     return "0" if number.is_zero() else format(number.normalize(), "f")
 
 
-def _calculate(args: _CalculatorArgs) -> ToolResult:
-    expression = args.expression.strip()
+def calculation_label_key(label: str) -> str:
+    return " ".join(re.split(r"[-_\s]+", label.strip().casefold()))
+
+
+def _evaluate_expression(expression: str, *, include_components: bool = True) -> dict[str, object]:
+    if len(expression) > MAX_EXPRESSION_LENGTH:
+        raise ToolError("Calculator expression is too long.")
+    expression = expression.strip()
     try:
         parsed = ast.parse(expression, mode="eval")
         if sum(1 for _ in ast.walk(parsed)) > 40:
@@ -132,8 +145,10 @@ def _calculate(args: _CalculatorArgs) -> ToolResult:
             if not number.is_finite() or abs(number) > Decimal("1e12"):
                 raise ToolError("Calculator result is outside the supported range.")
             data: dict[str, object] = {"expression": expression, "value": _decimal_text(number)}
-            if isinstance(parsed.body, ast.BinOp) and isinstance(
-                parsed.body.op, (ast.Add, ast.Sub)
+            if (
+                include_components
+                and isinstance(parsed.body, ast.BinOp)
+                and isinstance(parsed.body.op, (ast.Add, ast.Sub))
             ):
                 data["components"] = [
                     {
@@ -144,6 +159,30 @@ def _calculate(args: _CalculatorArgs) -> ToolResult:
                 ]
     except (SyntaxError, DecimalException) as error:
         raise ToolError("Calculator could not evaluate the expression.") from error
+    return data
+
+
+def _calculate(args: _CalculatorArgs) -> ToolResult:
+    if "=" not in args.expression:
+        data = _evaluate_expression(args.expression)
+    else:
+        lines = args.expression.strip().splitlines()
+        if not 1 <= len(lines) <= MAX_CALCULATIONS:
+            raise ToolError(f"Use at most {MAX_CALCULATIONS} labeled calculator expressions.")
+        results = []
+        seen = set()
+        for line in lines:
+            raw_label, separator, expression = line.partition("=")
+            label = raw_label.strip()
+            key = calculation_label_key(label)
+            if not separator or not CALCULATION_LABEL.fullmatch(label) or key in seen:
+                raise ToolError(
+                    "Use a distinct label followed by = and one expression on each line."
+                )
+            seen.add(key)
+            item = _evaluate_expression(expression, include_components=False)
+            results.append({"label": label, **item})
+        data = {"results": results}
     return ToolResult("calculator", data, ("tool:calculator",))
 
 

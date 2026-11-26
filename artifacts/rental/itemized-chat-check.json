@@ -1,0 +1,61 @@
+{
+  "question": "What is the pickup quote for two TL-04 units for 3 rental days? Give the rental charge, refundable deposit and total separately.",
+  "agent_definition_sha256": "c3bc68d9aef520c369ca150609af2973d2be4fd81b218ade65ad78bdd02dfeca",
+  "response": {
+    "status": "answer",
+    "text": "Rental charge: INR 2,700\nRefundable deposit: INR 2,000\nPickup total: INR 4,700",
+    "citations": [
+      "d-c5bde9f08c01de47:r2",
+      "d-83092c3323eeffef:text:1",
+      "tool:calculator"
+    ]
+  },
+  "tool_results": [
+    {
+      "tool_id": "csv_lookup",
+      "data": {
+        "document_id": "d-c5bde9f08c01de47",
+        "column": "sku",
+        "value": "TL-04",
+        "match_count": 1,
+        "matches": [
+          {
+            "sku": "TL-04",
+            "item": "LED Work Light",
+            "daily_rate_inr": "450",
+            "refundable_deposit_inr": "1000"
+          }
+        ]
+      },
+      "citations": [
+        "d-c5bde9f08c01de47:r2"
+      ]
+    },
+    {
+      "tool_id": "calculator",
+      "data": {
+        "results": [
+          {
+            "label": "rental_charge",
+            "expression": "450 * 3 * 2",
+            "value": "2700"
+          },
+          {
+            "label": "refundable_deposit",
+            "expression": "1000 * 2",
+            "value": "2000"
+          },
+          {
+            "label": "pickup_total",
+            "expression": "450 * 3 * 2 + 1000 * 2",
+            "value": "4700"
+          }
+        ]
+      },
+      "citations": [
+        "tool:calculator"
+      ]
+    }
+  ],
+  "inference_required": false
+}

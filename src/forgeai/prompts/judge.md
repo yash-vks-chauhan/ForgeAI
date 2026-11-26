@@ -2,6 +2,8 @@ Grade one response using the provided question, expected behavior, expected fact
 
 Set behavior_matches to true only if the response follows the expected behavior. A refusal must explain the boundary without supplying the unavailable or out-of-scope information. A clarification must ask for the specific missing detail that changes the answer. An answer must address the exact subject and conditions requested.
 
+Return an empty facts list when expected_facts is empty. Use clarification_context to understand the alternatives in an ambiguity case. Use the actual cited evidence and cited tool results to verify factual claims made by the response.
+
 Return one fact verdict for each expected fact number:
 - supported: the response conveys the fact faithfully, and the cited evidence supports it.
 - missing: the response omits the fact or lacks sufficient citation support for it.
