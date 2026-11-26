@@ -101,19 +101,25 @@ def test_supplied_synthetic_baseline_is_paired_by_frozen_case_id(tmp_path, monke
     docs, suite = _policy_fixture(tmp_path)
     original = tmp_path / "factory"
     definition = _write_run(
-        original, docs, suite, {"checkin": "pass", "show-label": "fail", "archive": "pass"}
+        original, docs, suite, {"checkin": "pass", "show-label": "pass", "archive": "pass"}
     )
     supplied = tmp_path / "synthetic-baseline.md"
     supplied.write_text("# Synthetic test prompt, generated for verification.\n", encoding="utf-8")
+    supplied_text = supplied.read_text(encoding="utf-8").strip()
     model = object()
 
     def evaluate(candidate, corpus, chosen_model, frozen_suite, *, on_case):
         assert chosen_model is model
         assert frozen_suite == suite
-        assert candidate.system_prompt == supplied.read_text(encoding="utf-8").strip()
         assert candidate.retrieval == definition.retrieval
         assert candidate.tool_ids == definition.tool_ids
         assert source_manifest(corpus) == definition.sources
+        if candidate.system_prompt == definition.system_prompt:
+            card = _score(suite, {"checkin": "pass", "show-label": "fail", "archive": "pass"})
+            for case in card.results:
+                on_case(case)
+            return card
+        assert candidate.system_prompt == supplied_text
         card = _score(suite, {"checkin": "fail", "show-label": "pass", "archive": "pass"})
         for case in reversed(card.results):
             on_case(case)
@@ -124,6 +130,8 @@ def test_supplied_synthetic_baseline_is_paired_by_frozen_case_id(tmp_path, monke
     report = comparisons.compare_baseline(original, supplied, out, model=model)
     assert report["status"] == "completed"
     assert report["kind"] == "supplied_prompt_vs_factory"
+    assert report["archived_factory_passed"] == 3
+    assert report["factory_passed"] == 2
     assert report["factory_only"] == ["checkin"]
     assert report["supplied_only"] == ["show-label"]
     assert [item["case_id"] for item in report["paired"]] == ["checkin", "show-label", "archive"]
@@ -134,6 +142,8 @@ def test_supplied_synthetic_baseline_is_paired_by_frozen_case_id(tmp_path, monke
     assert "Synthetic test prompt" in out.joinpath("supplied-prompt.md").read_text(encoding="utf-8")
     trace = json.loads(out.joinpath("traces", "show-label.json").read_text(encoding="utf-8"))
     assert trace["outcome"] == "pass"
+    factory_trace = out / "traces" / "factory" / "show-label.json"
+    assert json.loads(factory_trace.read_text(encoding="utf-8"))["outcome"] == "fail"
 
 
 def test_regression_separates_obsolete_evidence_and_real_failures(tmp_path, monkeypatch):

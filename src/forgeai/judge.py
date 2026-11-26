@@ -159,6 +159,7 @@ def _evidence_checks(
 def _semantic_verdict(
     model: ModelClient, case: EvalCase, response: ChatResponse, trace: AnswerTrace
 ) -> JudgeVerdict:
+    facts = case.facts if response.status == "answer" else []
     citations = set(response.citations)
     evidence = sorted(
         (chunk for chunk in trace.evidence if chunk.chunk_id in citations),
@@ -169,7 +170,7 @@ def _semantic_verdict(
         "expected_status": case.expected_status,
         "expected_behavior": case.expectation,
         "expected_facts": [
-            {"number": number, "text": fact.text} for number, fact in enumerate(case.facts, 1)
+            {"number": number, "text": fact.text} for number, fact in enumerate(facts, 1)
         ],
         "response": response.model_dump(),
         "cited_evidence": [{"id": item.chunk_id, "text": item.text} for item in evidence],
@@ -186,10 +187,10 @@ def _semantic_verdict(
         system=read_prompt("judge"),
         user=json.dumps(payload, ensure_ascii=False),
     )
-    if not case.facts:
+    if not facts:
         return verdict.model_copy(update={"facts": []})
     numbers = sorted(fact.number for fact in verdict.facts)
-    if numbers != list(range(1, len(case.facts) + 1)):
+    if numbers != list(range(1, len(facts) + 1)):
         raise ModelError("Judge did not return exactly one verdict for each expected fact.")
     return verdict
 
@@ -200,7 +201,7 @@ def _apply_semantic_verdict(details: EvaluationDetails, verdict: JudgeVerdict) -
     details.judge_reason = verdict.reason
     verdicts = {fact.number: fact.status for fact in verdict.facts}
     for fact in details.facts:
-        fact.semantic_status = verdicts[fact.number]
+        fact.semantic_status = verdicts.get(fact.number)
 
 
 def _failure(

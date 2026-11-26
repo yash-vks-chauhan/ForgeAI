@@ -127,7 +127,8 @@ class AgentDefinition(Contract):
 class ChatResponse(Contract):
     status: Literal["answer", "clarify", "refuse"]
     text: NonEmpty
-    citations: list[NonEmpty] = Field(max_length=16)
+    # A composite response can cover four independently grounded parts.
+    citations: list[NonEmpty] = Field(max_length=64)
 
     def for_output(self) -> Self:
         """Use the public response contract for unsupported or out-of-scope refusals."""

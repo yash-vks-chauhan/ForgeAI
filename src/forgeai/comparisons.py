@@ -61,7 +61,7 @@ def compare_baseline(
     model: ModelClient | None = None,
     progress=None,
 ) -> dict:
-    definition, suite, factory = _read_run(run)
+    definition, suite, archived = _read_run(run)
     text = prompt.read_text(encoding="utf-8").strip()
     if not text:
         raise ValueError("The supplied baseline prompt is empty.")
@@ -71,13 +71,15 @@ def compare_baseline(
     corpus = load_runtime(run / "agent.json", model).corpus
     candidate = definition.model_copy(update={"system_prompt": text})
     out.mkdir(parents=True, exist_ok=False)
-    (out / "traces").mkdir()
+    traces = out / "traces"
+    factory_traces = traces / "factory"
+    factory_traces.mkdir(parents=True)
     (out / "supplied-prompt.md").write_text(text + "\n", encoding="utf-8")
 
-    def save(case: CaseResult) -> None:
-        write_json(out / "traces" / f"{case.case_id}.json", case)
+    def save(case: CaseResult, folder: Path, label: str) -> None:
+        write_json(folder / f"{case.case_id}.json", case)
         if progress is not None:
-            progress(f"Scored baseline case {case.case_id}")
+            progress(f"Scored {label} case {case.case_id}")
         budget.check()
 
     report = {
@@ -85,11 +87,26 @@ def compare_baseline(
         "source_prompt_sha256": hashlib.sha256(text.encode()).hexdigest(),
         "model_id": definition.model_id,
         "frozen_suite_sha256": hashlib.sha256((run / "evals.json").read_bytes()).hexdigest(),
-        "factory_passed": factory.passed,
-        "total": factory.total,
+        "archived_factory_passed": archived.passed,
+        "total": len(suite.cases),
     }
     try:
-        baseline = evaluate_suite(candidate, corpus, model, suite, on_case=save)
+        factory = evaluate_suite(
+            definition,
+            corpus,
+            model,
+            suite,
+            on_case=lambda case: save(case, factory_traces, "factory replay"),
+        )
+        write_json(out / "factory-scorecard.json", factory)
+        report["factory_passed"] = factory.passed
+        baseline = evaluate_suite(
+            candidate,
+            corpus,
+            model,
+            suite,
+            on_case=lambda case: save(case, traces, "supplied prompt"),
+        )
     except BudgetExceeded as exc:
         report.update(status="incomplete", error=str(exc), usage=budget.summary())
         write_json(out / "comparison.json", report)

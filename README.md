@@ -28,7 +28,9 @@ Omit `--question` to open interactive chat. To chat locally with a definition bu
 
 The document loader accepts UTF-8 Markdown, text, CSV, and PDFs with extractable text. It records skipped files and preserves PDF pages, CSV rows, and text spans. The library fixture deliberately omits the opening hours requested in its brief. The rental fixture uses a rate-card row and the rental terms to calculate a pickup quote.
 
-When a request names one catalogue item and gives a quantity and number of days, ForgeAI can calculate the itemized quote directly if the selected tools and exact source rules support it. The reply cites the rate-card row and the pricing policy.
+When a request names one catalogue item and gives a quantity and number of days, ForgeAI can calculate the itemized quote directly if the selected tools and exact source rules support it. The reply cites the rate-card row and the pricing policy. When a catalogue lookup could refer to several items with different values, ForgeAI asks which item the user means and cites the matching rows.
+
+Put two to four separate questions on consecutively numbered lines to retrieve evidence for each question and get one combined reply.
 
 ### Inspect the evidence
 
@@ -47,12 +49,13 @@ The default suite generates 10 single-document cases, four refusals, three clari
 - **Prompt tournament.** Add `--tournament` to a build to compare two generated system prompts on the same cases. The first prompt wins ties.
 - **Budget.** The default limits are 900 seconds and 300,000 model tokens. Use `--budget-seconds` and `--token-budget` to override them. Reports distinguish provider token counts from conservatively reserved estimates. Cloudflare reports also estimate Workers AI neurons and surface provider limits.
 - **Human checkpoint.** Use `--review-requirements` in an interactive terminal instead of `--unattended`. Approve the requirements, edit them using `$EDITOR`, or cancel. Edits to the scope or supported topics trigger a new coverage check.
-- **Baseline comparison.** Run the factory first. Supply your own handwritten system prompt, and compare it with the selected factory agent using the same model, documents, retrieval, tool set, and cases.
+- **Baseline comparison.** Run the factory first. Supply your own handwritten system prompt. The comparison reruns the selected factory prompt and your prompt using the same runtime, model, documents, retrieval, tool set, and cases. It also records the factory's archived score for reference.
 - **Regression.** Change a copy of a document folder and replay the original cases against a freshly generated agent. The report distinguishes changed or missing source quotes from regressions against still-current expectations.
 
 ```sh
 uv run --locked forgeai compare-baseline --run runs/library \
-  --prompt examples/library/human-baseline.md --out runs/library-comparison
+  --prompt examples/library/human-baseline.md --out runs/library-comparison \
+  --budget-seconds 3600
 
 uv run --locked forgeai regression --run runs/library \
   --docs path/to/updated/docs --out runs/library-regression

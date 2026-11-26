@@ -48,6 +48,67 @@ def test_chat_returns_supported_answer(records):
     assert payload["evidence"][0]["source"] == "policy.txt"
 
 
+def test_numbered_questions_retrieve_and_cite_each_part(tmp_path):
+    (tmp_path / "loan.txt").write_text("Paper loans last fourteen days.")
+    (tmp_path / "doors.txt").write_text("East entrance doors close at six.")
+    corpus = load_corpus(tmp_path)
+    by_path = {doc.path: doc.id for doc in corpus.documents}
+    chunks = {chunk.document_id: chunk.id for chunk in corpus.chunks}
+    loan, doors = (chunks[by_path[path]] for path in ("loan.txt", "doors.txt"))
+    model = ScriptedModel(
+        {"status": "answer", "text": "Fourteen days.", "citations": [loan]},
+        {"status": "answer", "text": "At six.", "citations": [doors]},
+    )
+    response, trace = AgentRuntime(_definition(), corpus, model).answer_with_trace(
+        "Answer both parts:\n1. How long do paper loans last?\n2. When do east entrance doors close?"
+    )
+    assert response == ChatResponse(
+        status="answer", text="1. Fourteen days.\n\n2. At six.", citations=[loan, doors]
+    )
+    assert [call[2]["question"] for call in model.calls] == [
+        "How long do paper loans last?",
+        "When do east entrance doors close?",
+    ]
+    assert [chunk.chunk_id for chunk in trace.evidence] == [loan, doors]
+
+
+def test_numbered_questions_report_unsupported_part(records):
+    cite = records.chunks[0].id
+    model = ScriptedModel({"status": "answer", "text": "Fourteen days.", "citations": [cite]})
+    response, _ = AgentRuntime(_definition(), records, model).answer_with_trace(
+        "1. How long do book loans last?\n2. Where is parking?"
+    )
+    assert response.status == "answer"
+    assert response.text == (
+        "1. Fourteen days.\n\n2. I could not find supporting evidence in the supplied sources."
+    )
+    assert response.citations == [cite]
+
+
+def test_numbered_questions_can_combine_more_than_sixteen_citations(tmp_path):
+    topics = ("Mercury", "Venus", "Jupiter")
+    for topic in topics:
+        for index in range(6):
+            (tmp_path / f"{topic}-{index}.txt").write_text(f"{topic} record {index}.")
+    corpus = load_corpus(tmp_path)
+    by_doc = {doc.id: doc.path for doc in corpus.documents}
+    expected = [
+        [chunk.id for chunk in corpus.chunks if by_doc[chunk.document_id].startswith(topic)]
+        for topic in topics
+    ]
+    model = ScriptedModel(
+        *[
+            {"status": "answer", "text": f"There are six {topic} records.", "citations": citations}
+            for topic, citations in zip(topics, expected, strict=True)
+        ]
+    )
+    definition = _definition()
+    definition.retrieval.top_k = 8
+    question = "\n".join(f"{index}. What about {topic}?" for index, topic in enumerate(topics, 1))
+    response = AgentRuntime(definition, corpus, model).answer(question)
+    assert response.citations == [citation for group in expected for citation in group]
+
+
 def test_no_evidence_refuses_without_a_model_call(records):
     model = ScriptedModel()
     result = AgentRuntime(_definition(), records, model).answer("Where is parking?")
@@ -112,6 +173,42 @@ def test_standalone_bare_reference_asks_for_clarification(records):
     assert result.status == "clarify"
     assert result.text.endswith("?")
     assert result.citations == []
+    assert not model.calls
+
+
+def test_runtime_clarifies_shared_catalogue_label_with_source_rows(tmp_path):
+    (tmp_path / "rates.csv").write_text(
+        "sku,item,daily rate in INR\nA,Desk Light,100\nB,Tripod Light,250\n", encoding="utf-8"
+    )
+    corpus = load_corpus(tmp_path)
+    model = ScriptedModel()
+    response, trace = AgentRuntime(_definition("csv_lookup"), corpus, model).answer_with_trace(
+        "What is the daily rate for this light?"
+    )
+    assert response.status == "clarify"
+    assert response.text == "Do you mean Desk Light or Tripod Light?"
+    assert response.citations == [row.chunk_id for row in corpus.csv_rows[corpus.documents[0].id]]
+    assert set(response.citations) <= {chunk.chunk_id for chunk in trace.evidence}
+    assert not model.calls
+
+
+def test_runtime_clarifies_missing_tier_using_retrieved_policy(tmp_path):
+    (tmp_path / "policy.md").write_text(
+        "# Booking rules\n\n"
+        "A Silver pass allows up to two rooms at a time. "
+        "A Gold pass allows up to six rooms at a time.\n",
+        encoding="utf-8",
+    )
+    model = ScriptedModel()
+    corpus = load_corpus(tmp_path)
+    response = AgentRuntime(_definition(), corpus, model).answer(
+        "How many rooms can I book at once with my pass?"
+    )
+    assert response == ChatResponse(
+        status="clarify",
+        text="Do you mean Silver pass or Gold pass?",
+        citations=[corpus.chunks[0].id],
+    )
     assert not model.calls
 
 

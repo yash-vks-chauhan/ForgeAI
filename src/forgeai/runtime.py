@@ -9,9 +9,11 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
+from forgeai.catalogue_clarification import try_catalogue_clarification
 from forgeai.catalogue_quote import try_catalogue_quote
 from forgeai.contracts import ChatResponse, Contract
 from forgeai.model import read_prompt
+from forgeai.prose_clarification import try_prose_clarification
 from forgeai.tools import (
     TOOL_DESCRIPTIONS,
     ToolArgumentsError,
@@ -27,6 +29,11 @@ if TYPE_CHECKING:
     from forgeai.model import ModelClient
 
 MAX_TOOL_CALLS = 2
+QUESTION_LIST_HEADER = re.compile(
+    r"(?:questions|answer (?:all|both|each)(?: of)? (?:the )?(?:parts|questions))\s*:",
+    re.IGNORECASE,
+)
+NUMBERED_QUESTION = re.compile(r"(\d+)[.)]\s+(.+[?？])")
 ANSWER_NUMBER = re.compile(
     r"(?<![\w.-])[+\-−]?(?:(?:\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+|\d+)"
     r"(?:\.\d+)?|\.\d+)(?!\w|[.,]\d)"
@@ -74,6 +81,21 @@ class AnswerTrace(Contract):
         ]
         | None
     ) = None
+
+
+def _numbered_questions(question: str) -> list[str]:
+    lines = [line.strip() for line in question.splitlines() if line.strip()]
+    if lines and QUESTION_LIST_HEADER.fullmatch(lines[0]):
+        lines = lines[1:]
+    if not 2 <= len(lines) <= 4:
+        return []
+    parts = []
+    for index, line in enumerate(lines, start=1):
+        match = NUMBERED_QUESTION.fullmatch(line)
+        if not match or match[1] != str(index):
+            return []
+        parts.append(match[2])
+    return parts
 
 
 def _answer_numbers(text: str) -> set[Decimal]:
@@ -234,22 +256,67 @@ class AgentRuntime:
         question = question.strip()
         if not question:
             raise ValueError("A question is required.")
+        parts = _numbered_questions(question)
+        if parts:
+            return self._answer_parts(parts, trace), trace
+        return self._answer_single(question, trace), trace
+
+    def _answer_parts(self, parts: list[str], trace: AnswerTrace) -> ChatResponse:
+        replies = []
+        evidence = {}
+        for index, part in enumerate(parts, start=1):
+            part_trace = AnswerTrace()
+            try:
+                reply = self._answer_single(part, part_trace)
+            finally:
+                trace.retrieved_chunk_ids = list(
+                    dict.fromkeys([*trace.retrieved_chunk_ids, *part_trace.retrieved_chunk_ids])
+                )
+                evidence.update((chunk.chunk_id, chunk) for chunk in part_trace.evidence)
+                trace.evidence = list(evidence.values())
+                trace.tool_results.extend(part_trace.tool_results)
+                trace.rejected_responses.extend(part_trace.rejected_responses)
+            if part_trace.stop_reason in {"invalid_citations", "invalid_calculation"}:
+                if trace.stop_reason != "invalid_citations":
+                    trace.stop_reason = part_trace.stop_reason
+            if reply.status == "clarify":
+                trace.stop_reason = trace.stop_reason or "generated"
+                return reply.model_copy(update={"text": f"Question {index}. {reply.text}"})
+            replies.append(reply)
+
+        trace.stop_reason = trace.stop_reason or "generated"
+        answered = any(reply.status == "answer" for reply in replies)
+        return ChatResponse(
+            status="answer" if answered else "refuse",
+            text="\n\n".join(f"{index}. {reply.text}" for index, reply in enumerate(replies, 1)),
+            citations=list(dict.fromkeys(ref for reply in replies for ref in reply.citations)),
+        )
+
+    def _answer_single(self, question: str, trace: AnswerTrace) -> ChatResponse:
         if UNRESOLVED_REFERENCE.fullmatch(question):
             trace.stop_reason = "unresolved_reference"
             return ChatResponse(
                 status="clarify", text="Which item are you referring to?", citations=[]
-            ), trace
+            )
 
         chunks = self.corpus.search(question, top_k=self.definition.retrieval.top_k)
         trace.retrieved_chunk_ids = [chunk.id for chunk in chunks]
         trace.evidence = self._trace_evidence(chunks)
+        clarification = try_catalogue_clarification(
+            question, self.registry
+        ) or try_prose_clarification(question, chunks)
+        if clarification is not None:
+            cited_chunks = {chunk.id: chunk for chunk in [*chunks, *clarification.evidence]}
+            trace.evidence = self._trace_evidence(list(cited_chunks.values()))
+            trace.stop_reason = "generated"
+            return clarification.response
         quote = try_catalogue_quote(question, self.registry)
         if quote is not None:
             cited_chunks = {chunk.id: chunk for chunk in [*chunks, *quote.evidence]}
             trace.evidence = self._trace_evidence(list(cited_chunks.values()))
             trace.tool_results.extend(quote.tool_results)
             trace.stop_reason = "generated"
-            return quote.response, trace
+            return quote.response
         self._tool_results(question, self._evidence(trace.evidence), trace)
         accessible = {chunk.id: chunk for chunk in chunks}
         for result in trace.tool_results:
@@ -266,7 +333,7 @@ class AgentRuntime:
                 status="refuse",
                 text="I could not find supporting evidence in the supplied sources.",
                 citations=[],
-            ), trace
+            )
 
         user = json.dumps(
             {
@@ -295,10 +362,10 @@ class AgentRuntime:
                 )
             else:
                 trace.stop_reason = "generated"
-                return response, trace
+                return response
             trace.rejected_responses.append(response)
         if trace.stop_reason == "invalid_calculation":
             text = "I could not verify a complete answer using the calculated results."
         else:
             text = "I could not verify the citations for an answer."
-        return ChatResponse(status="refuse", text=text, citations=[]), trace
+        return ChatResponse(status="refuse", text=text, citations=[])
