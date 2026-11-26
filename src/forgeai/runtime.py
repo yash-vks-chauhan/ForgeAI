@@ -13,6 +13,7 @@ from forgeai.catalogue_clarification import try_catalogue_clarification
 from forgeai.catalogue_quote import try_catalogue_quote
 from forgeai.contracts import ChatResponse, Contract
 from forgeai.model import read_prompt
+from forgeai.policy_availability import try_policy_availability
 from forgeai.prose_clarification import try_prose_clarification
 from forgeai.tools import (
     TOOL_DESCRIPTIONS,
@@ -88,6 +89,13 @@ class AnswerTrace(Contract):
         ]
         | None
     ) = None
+
+
+def _scope_refusal(trace: AnswerTrace) -> ChatResponse:
+    trace.stop_reason = "out_of_scope"
+    return ChatResponse(
+        status="refuse", text="This request is outside the agent's scope.", citations=[]
+    )
 
 
 def _numbered_questions(question: str) -> list[str]:
@@ -313,27 +321,15 @@ class AgentRuntime:
         clarification = try_catalogue_clarification(
             question, self.registry
         ) or try_prose_clarification(question, chunks)
-        quote = None if clarification else try_catalogue_quote(question, self.registry)
-        candidate = clarification or quote
+        policy_answer = None if clarification else try_policy_availability(question, chunks)
+        quote = (
+            None if clarification or policy_answer else try_catalogue_quote(question, self.registry)
+        )
+        candidate = clarification or policy_answer or quote
         if candidate is not None:
-            scope = self.model.generate(
-                ScopeDecision,
-                system=f"{self.definition.system_prompt}\n\n{self._scope_prompt}",
-                user=json.dumps(
-                    {
-                        "question": question,
-                        "proposed_clarification": clarification.response.text
-                        if clarification
-                        else None,
-                    },
-                    ensure_ascii=False,
-                ),
-            )
-            if not scope.in_scope:
-                trace.stop_reason = "out_of_scope"
-                return ChatResponse(
-                    status="refuse", text="This request is outside the agent's scope.", citations=[]
-                )
+            proposed = clarification.response.text if clarification else None
+            if not self._in_scope(question, proposed):
+                return _scope_refusal(trace)
             cited_chunks = {chunk.id: chunk for chunk in [*chunks, *candidate.evidence]}
             trace.evidence = self._trace_evidence(list(cited_chunks.values()))
             if quote is not None:
@@ -408,6 +404,9 @@ class AgentRuntime:
                     "For labeled results, copy each exact label and value once on its own line."
                 )
             else:
+                if response.status == "clarify" and not self._in_scope(question, response.text):
+                    trace.rejected_responses.append(response)
+                    return _scope_refusal(trace)
                 trace.stop_reason = "generated"
                 return response
             trace.rejected_responses.append(response)
@@ -416,3 +415,14 @@ class AgentRuntime:
         else:
             text = "I could not verify the citations for an answer."
         return ChatResponse(status="refuse", text=text, citations=[])
+
+    def _in_scope(self, question: str, proposed_clarification: str | None) -> bool:
+        decision = self.model.generate(
+            ScopeDecision,
+            system=f"{self.definition.system_prompt}\n\n{self._scope_prompt}",
+            user=json.dumps(
+                {"question": question, "proposed_clarification": proposed_clarification},
+                ensure_ascii=False,
+            ),
+        )
+        return decision.in_scope

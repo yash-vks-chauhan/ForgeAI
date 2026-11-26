@@ -198,3 +198,163 @@ def test_personal_obligation_defers_when_several_source_contexts_match():
         )
         is None
     )
+
+
+DURATIONS = (
+    "A Standard permit allows up to two camera kits at a time, with an initial term of three "
+    "business days. A Premium permit allows up to four camera kits at a time, with an initial "
+    "term of five business days."
+)
+
+
+@pytest.mark.parametrize(
+    ("question", "source", "alternatives"),
+    [
+        (
+            "How many studio rooms am I allowed at a time?",
+            LIMITS,
+            ("Basic pass", "Team pass", "Partner pass"),
+        ),
+        (
+            "How many studio rooms are we permitted at any one time?",
+            LIMITS,
+            ("Basic pass", "Team pass", "Partner pass"),
+        ),
+        (
+            "How long is my initial term for camera kits?",
+            DURATIONS,
+            ("Standard permit", "Premium permit"),
+        ),
+        (
+            "How long is our validity period?",
+            "A day pass has a validity period of one day. "
+            "A weekly pass has a validity period of seven days.",
+            ("day pass", "weekly pass"),
+        ),
+        (
+            "How much are we charged per calendar hour for our reserved item?",
+            RATES,
+            ("reserved berth", "reserved bay"),
+        ),
+        (
+            "How much am I charged per hour for my berth?",
+            "A basic berth incurs USD 4 per hour. A premium berth incurs USD 6 per hour.",
+            ("basic berth", "premium berth"),
+        ),
+    ],
+)
+def test_open_personal_questions_reuse_parallel_source_rules(question, source, alternatives):
+    chunk = _chunk(source)
+    result = try_prose_clarification(question, [chunk])
+
+    assert result is not None
+    assert result.response.status == "clarify"
+    assert all(label in result.response.text for label in alternatives)
+    assert result.response.citations == [chunk.id]
+    assert result.evidence == (chunk,)
+
+
+@pytest.mark.parametrize(
+    ("question", "source"),
+    [
+        ("How many studio rooms am I allowed at a time with my Basic pass?", LIMITS),
+        ("How many rehearsal rooms am I allowed at a time?", LIMITS),
+        (
+            "How many studio rooms am I allowed at a time?",
+            "A school membership allows up to two studio rooms at a time. "
+            "A guest pass permits up to four studio rooms at a time.",
+        ),
+        ("How long is my initial term for microphones?", DURATIONS),
+        ("How long is my initial term for camera kits with a Premium permit?", DURATIONS),
+        (
+            "How long is my initial term for camera kits?",
+            DURATIONS.replace("five business", "three business"),
+        ),
+        (
+            "How long is my initial term for camera kits?",
+            DURATIONS.replace("five business", "five calendar"),
+        ),
+        (
+            "How much am I charged per calendar hour for my item?",
+            RATES,
+        ),
+        (
+            "How much am I charged per calendar hour for my reserved berth?",
+            RATES,
+        ),
+        (
+            "How much am I charged per calendar hour for my reserved item?",
+            RATES.replace("reserved bay", "occupied bay"),
+        ),
+        (
+            "How much am I charged per calendar hour for my reserved item?",
+            RATES.replace("USD 6", "EUR 6"),
+        ),
+        (
+            "How much am I charged per hour for my premium berth?",
+            "A premium berth incurs USD 4 per hour.\n\n"
+            "A gold premium berth incurs USD 6 per hour. "
+            "A silver premium berth incurs USD 8 per hour.",
+        ),
+        (
+            "Compare how long my initial term lasts for Standard and Premium permits.",
+            DURATIONS,
+        ),
+    ],
+)
+def test_open_personal_questions_defer_when_subject_or_condition_is_already_fixed(question, source):
+    assert try_prose_clarification(question, [_chunk(source)]) is None
+
+
+def test_open_personal_duration_rejects_multiple_competing_source_contexts():
+    assert (
+        try_prose_clarification(
+            "How long is my initial term for camera kits?",
+            [_chunk(DURATIONS), _chunk(DURATIONS, "another-source")],
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    ("question", "alternatives"),
+    [
+        (
+            "How much am I charged per calendar day for my overdue item?",
+            ("overdue book", "overdue activity kit"),
+        ),
+        (
+            "How long is my initial loan for books?",
+            ("Adult card", "Youth card", "Visitor card"),
+        ),
+        (
+            "How many books am I allowed at a time?",
+            ("Adult card", "Youth card", "Visitor card"),
+        ),
+    ],
+)
+def test_open_personal_question_shapes_against_library_source(question, alternatives):
+    corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples/library/docs")
+    result = try_prose_clarification(question, corpus.search(question))
+
+    assert result is not None
+    assert result.response.status == "clarify"
+    assert all(label in result.response.text for label in alternatives)
+    assert result.response.citations == [result.evidence[0].id]
+    assert all(label in result.evidence[0].text for label in alternatives)
+
+
+def test_open_personal_count_defers_when_a_separate_source_has_its_own_rule():
+    assert (
+        try_prose_clarification(
+            "How many studio rooms am I allowed at a time?",
+            [
+                _chunk(LIMITS),
+                _chunk(
+                    "A guest membership allows up to five studio rooms at a time.",
+                    "different-source",
+                ),
+            ],
+        )
+        is None
+    )

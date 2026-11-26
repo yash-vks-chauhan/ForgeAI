@@ -209,12 +209,13 @@ def test_extra_fact_verdict_does_not_prevent_scoring_a_clarification(corpus):
     )
     model = ScriptedModel(
         {"status": "clarify", "text": "Which loan type do you have?", "citations": [cite]},
+        {"in_scope": True},
         _verdict("supported"),
     )
     result = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case])).results[0]
     assert result.outcome == "pass"
     assert result.evaluation.facts == []
-    assert model.calls[1][2]["clarification_context"] == [fact.evidence[0].quote]
+    assert model.calls[2][2]["clarification_context"] == [fact.evidence[0].quote]
 
 
 def test_provider_error_recorded_but_budget_propagates(corpus):

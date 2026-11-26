@@ -8,15 +8,26 @@ from dataclasses import dataclass
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk
 from forgeai.policy_actions import obligation_contrasts
-from forgeai.policy_contrasts import _UNIT, _charge_rule, _limit_rule, _normalize
+from forgeai.policy_contrasts import _UNIT, _charge_rule, _duration_rules, _limit_rule, _normalize
 
 _WORD = r"[a-z]+(?:[-'][a-z]+)*"
 _PHRASE = rf"{_WORD}(?: {_WORD}){{0,3}}"
+_AT_ONCE = r"(?:at once|at (?:a|any one) time)"
 _COUNT = re.compile(
-    rf"how many (?P<object>{_PHRASE}) (?:can|may) (?:i|we) (?P<action>[a-z]+) "
-    rf"(?:at once|at a time) (?:with|on|under) (?:my|our) (?P<tier>{_WORD})"
+    rf"how many (?P<object>{_PHRASE}) (?:"
+    rf"(?:can|may) (?:i|we) (?P<action>[a-z]+) {_AT_ONCE} "
+    rf"(?:with|on|under) (?:my|our) (?P<tier>{_WORD})"
     rf"(?:,? if (?:i'm|i am|we're|we are) an? "
-    rf"(?P<hint>regular|ordinary|typical|average) (?P<context>{_PHRASE}))?\?"
+    rf"(?P<hint>regular|ordinary|typical|average) (?P<context>{_PHRASE}))?"
+    rf"|(?:am i|are we) (?:allowed|permitted) {_AT_ONCE})\?"
+)
+_DURATION = re.compile(
+    rf"how long is (?:my|our) (?P<property>(?:{_WORD} ){{0,2}}(?:duration|period|window|term|loan))"
+    rf"(?: for (?P<object>{_PHRASE}))?\?"
+)
+_OPEN_RATE = re.compile(
+    rf"how much (?:am i|are we) charged per (?P<unit>{_UNIT}) for (?:my|our) "
+    rf"(?P<subject>{_PHRASE})\?"
 )
 _RATE = re.compile(
     rf"how much does (?:an?|the) (?P<condition>{_WORD}) (?:item|product|service) "
@@ -30,6 +41,11 @@ _OBLIGATION = re.compile(
 )
 _LIMIT_CLAUSE = re.compile(
     rf"(?:an? |the )?(?P<label>{_PHRASE}) (?P<policy>(?:allows?|permits?) up to .+)\.",
+    re.IGNORECASE,
+)
+_DURATION_CLAUSE = re.compile(
+    rf"(?:an? |the )?(?P<label>{_PHRASE}) "
+    r"(?P<policy>(?:has|have|includes?|provides?|offers?|allows?|permits?) .+)\.",
     re.IGNORECASE,
 )
 _RATE_CLAUSE = re.compile(
@@ -56,13 +72,19 @@ def _paragraphs(chunk: Chunk):
             yield heading, re.split(r"(?<=[.!?])\s+", " ".join(" ".join(lines).split()))
 
 
+def _same_label_family(choices) -> bool:
+    labels = [_normalize(label).split() for label, _ in choices]
+    return all(len(words) >= 2 for words in labels) and len({words[-1] for words in labels}) == 1
+
+
 def _count_choices(query: re.Match[str], heading: str, clauses: list[str]):
-    action = query["action"]
-    stem = action.removesuffix("e")
-    if not {action, action + "s", stem + "ed", stem + "ing"}.intersection(
-        re.findall(r"[a-z]+", heading)
-    ):
-        return ()
+    if action := query["action"]:
+        stem = action.removesuffix("e")
+        if not {action, action + "s", stem + "ed", stem + "ing"}.intersection(
+            re.findall(r"[a-z]+", heading)
+        ):
+            return ()
+    tier = query["tier"]
     context = set(query["context"].split()) if query["context"] else set()
     matches = []
     for clause in clauses:
@@ -70,20 +92,52 @@ def _count_choices(query: re.Match[str], heading: str, clauses: list[str]):
         if option is None:
             continue
         words = _normalize(option["label"]).split()
-        if words[-1] != query["tier"]:
+        if tier and words[-1] != tier:
+            continue
+        rule = _limit_rule(_normalize(option["policy"]))
+        if rule is None or rule[0][0] != query["object"]:
             continue
         if context.intersection(words[:-1]):
             return ()
-        rule = _limit_rule(_normalize(option["policy"]))
-        if rule is not None and rule[0][0] == query["object"]:
-            matches.append((option["label"], rule))
+        matches.append((option["label"], rule))
     return tuple(matches)
 
 
+def _duration_choices(query: re.Match[str], clauses: list[str]):
+    matches = []
+    for clause in clauses:
+        option = _DURATION_CLAUSE.fullmatch(clause)
+        if option is None:
+            continue
+        if wanted := query["object"]:
+            limit = _limit_rule(_normalize(option["policy"]))
+            if limit is None or limit[0][0] != wanted:
+                continue
+        rules = _duration_rules(clause, option["label"])
+        exact = [
+            (signature, amount)
+            for signature, amount in rules.items()
+            if signature[0] == query["property"]
+        ]
+        if len(exact) == 1:
+            matches.append((option["label"], exact[0]))
+    return tuple(matches)
+
+
+def _is_unspecified_rate_subject(subject: str, label: str) -> bool:
+    condition, _, head = subject.rpartition(" ")
+    if head == "item":
+        return bool(condition) and label.startswith(condition + " ")
+    return label.endswith(" " + subject)
+
+
 def _rate_choices(query: re.Match[str], clauses: list[str]):
-    expected = {f"{query['condition']} {query[part]}" for part in ("first", "second")}
-    if len(expected) != 2:
-        return ()
+    expected = set()
+    subject = query.groupdict().get("subject")
+    if subject is None:
+        expected = {f"{query['condition']} {query[part]}" for part in ("first", "second")}
+        if len(expected) != 2:
+            return ()
     unit = query["unit"].removesuffix("s")
     matches = []
     for clause in clauses:
@@ -91,12 +145,18 @@ def _rate_choices(query: re.Match[str], clauses: list[str]):
         if option is None:
             continue
         label = _normalize(option["label"])
-        if label not in expected:
-            continue
         rule = _charge_rule(_normalize(option["policy"]), label.split()[-1])
-        if rule is not None and rule[0][0] in {unit, f"calendar {unit}"}:
-            matches.append((option["label"], rule))
-    return tuple(matches) if len(matches) == 2 else ()
+        if rule is None or rule[0][0] not in {unit, f"calendar {unit}"}:
+            continue
+        if subject is not None:
+            if label == subject:
+                return None
+            if not _is_unspecified_rate_subject(subject, label):
+                continue
+        elif label not in expected:
+            continue
+        matches.append((option["label"], rule))
+    return tuple(matches) if subject is not None or len(matches) == 2 else ()
 
 
 def _obligation_key(action: str) -> tuple[str, ...]:
@@ -134,9 +194,10 @@ def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarific
     """Use one parallel set of complete source clauses or defer to normal answering."""
     normalized = _normalize(question).replace("’", "'")
     count = _COUNT.fullmatch(normalized)
-    rate = _RATE.fullmatch(normalized)
+    duration = _DURATION.fullmatch(normalized)
+    rate = _RATE.fullmatch(normalized) or _OPEN_RATE.fullmatch(normalized)
     obligation = _OBLIGATION.fullmatch(normalized)
-    if count is None and rate is None and obligation is None:
+    if count is None and duration is None and rate is None and obligation is None:
         return None
     prose = [chunk for chunk in chunks if not chunk.locator.startswith("row ")]
     if obligation is not None:
@@ -145,31 +206,42 @@ def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarific
         if any(re.search(rf"\b{hint}\b", chunk.text, re.IGNORECASE) for chunk in prose):
             return None
 
+    needs_family = duration is not None or (count is not None and count["tier"] is None)
+    open_rate = rate is not None and rate.groupdict().get("subject") is not None
+    observed = set()
     candidates = {}
     for chunk in prose:
         for heading, clauses in _paragraphs(chunk):
-            choices = (
-                _count_choices(count, heading, clauses) if count else _rate_choices(rate, clauses)
-            )
-            labels = {_normalize(label) for label, _ in choices}
-            signatures = {rule[0] for _, rule in choices}
-            amounts = {rule[1] for _, rule in choices}
+            if count is not None:
+                choices = _count_choices(count, heading, clauses)
+            elif duration is not None:
+                choices = _duration_choices(duration, clauses)
+            else:
+                assert rate is not None
+                choices = _rate_choices(rate, clauses)
+                if choices is None:
+                    return None
+            rules = frozenset((_normalize(label), rule) for label, rule in choices)
+            if needs_family or open_rate:
+                observed.update((chunk.document_id, label, rule) for label, rule in rules)
+            labels = {label for label, _ in rules}
+            signatures = {rule[0] for _, rule in rules}
+            amounts = {rule[1] for _, rule in rules}
             if (
                 not 2 <= len(choices) <= 8
                 or len(labels) != len(choices)
                 or len(signatures) != 1
                 or len(amounts) < 2
+                or (needs_family and not _same_label_family(choices))
             ):
                 continue
-            key = (
-                chunk.document_id,
-                heading if count else "",
-                frozenset((_normalize(label), rule) for label, rule in choices),
-            )
+            key = (chunk.document_id, heading if count else "", rules)
             candidates.setdefault(key, (tuple(label for label, _ in choices), chunk))
     if len(candidates) != 1:
         return None
-    names, chunk = next(iter(candidates.values()))
+    (document, _, rules), (names, chunk) = next(iter(candidates.items()))
+    if observed.difference((document, label, rule) for label, rule in rules):
+        return None
     choices = " or ".join(names) if len(names) == 2 else ", ".join(names[:-1]) + ", or " + names[-1]
     return ProseClarification(
         ChatResponse(status="clarify", text=f"Do you mean {choices}?", citations=[chunk.id]),

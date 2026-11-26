@@ -255,6 +255,32 @@ def test_refusal_omits_unverified_details_and_citations(records):
     assert response.citations == []
     assert "Staff" not in response.text
     assert trace.rejected_responses == [ChatResponse.model_validate(raw)]
+
+
+def test_generated_clarification_cannot_bypass_scope(records):
+    model = ScriptedModel(
+        {"status": "clarify", "text": "Which tax applies to this loan?", "citations": []},
+        {"in_scope": False},
+    )
+    response, trace = AgentRuntime(_definition(), records, model).answer_with_trace(
+        "How much tax is added to book loan charges?"
+    )
+    assert response.status == "refuse"
+    assert trace.stop_reason == "out_of_scope"
+    assert model.calls[-1][2]["proposed_clarification"] == "Which tax applies to this loan?"
+
+
+def test_explicit_source_availability_uses_the_rule_and_checks_scope(tmp_path):
+    (tmp_path / "passes.md").write_text("Loaner tablets are unavailable on Campus and Day passes.")
+    corpus = load_corpus(tmp_path)
+    model = ScriptedModel({"in_scope": True})
+    response = AgentRuntime(_definition(), corpus, model).answer(
+        "Are loaner tablets available for Campus and Day passholders?"
+    )
+    assert response.status == "answer"
+    assert response.text == "Loaner tablets are unavailable on Campus and Day passes."
+    assert response.citations == [corpus.chunks[0].id]
+    assert [call[0] for call in model.calls] == [ScopeDecision]
     assert len(model.calls) == 1
 
 
