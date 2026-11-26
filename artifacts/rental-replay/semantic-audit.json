@@ -1,0 +1,275 @@
+{
+  "frozen_suite_case_count": 20,
+  "observed_expected_response_statuses": 20,
+  "archived_selected_score": {
+    "total": 20,
+    "passed": 14,
+    "failed": 3,
+    "unscored": 3,
+    "score": 0.7,
+    "quality_pass": false,
+    "unsupported_claims": 1,
+    "refusal_total": 4,
+    "refusal_passed": 3,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 0,
+        "failed": 0,
+        "unscored": 3
+      },
+      "cross": {
+        "total": 3,
+        "passed": 1,
+        "failed": 2,
+        "unscored": 0
+      }
+    }
+  },
+  "replay_judge_score": {
+    "total": 20,
+    "passed": 18,
+    "failed": 1,
+    "unscored": 1,
+    "score": 0.9,
+    "quality_pass": false,
+    "unsupported_claims": 1,
+    "refusal_total": 4,
+    "refusal_passed": 3,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 2,
+        "failed": 0,
+        "unscored": 1
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "reported_model_usage": {
+    "requests_with_provider_token_counts": 73,
+    "requests_without_provider_token_counts": 13,
+    "reported_input_tokens": 96377,
+    "reported_output_tokens": 8577,
+    "estimated_neurons_on_reported_tokens": 235.7385
+  },
+  "runtime_and_judge_paths_match_ed88baf": {
+    "forgeai/runtime.py": true,
+    "forgeai/judge.py": true,
+    "forgeai/prompts/chat.md": true,
+    "forgeai/prompts/judge.md": true,
+    "forgeai/catalogue_clarification.py": true,
+    "forgeai/prose_clarification.py": true
+  },
+  "paired_cases": [
+    {
+      "case_id": "single-140d36838dee6a0e",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct INR 450 rate, cited LED Work Light row."
+    },
+    {
+      "case_id": "single-625f6669bcf4cf3e",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct INR 1,800 deposit, cited Tripod Area Light row."
+    },
+    {
+      "case_id": "single-04bd26240b13e473",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct INR 650 rate, cited Compact Mixing Drill row."
+    },
+    {
+      "case_id": "single-b5d012a9d55f1f26",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct INR 1,200 deposit, cited Orbital Sander row."
+    },
+    {
+      "case_id": "single-f0ac9175b7699d4c",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct INR 500 rate, cited Cordless Driver row. A calculator was unnecessarily invoked for the raw value 500."
+    },
+    {
+      "case_id": "single-957a77814d4a09b2",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct inclusive-day answer and terms citations. The prose incorrectly credits the rate card with the same policy."
+    },
+    {
+      "case_id": "single-d8efec75cf00828c",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct one-calendar-day answer and terms citations. The prose incorrectly credits the rate card with defining this rule."
+    },
+    {
+      "case_id": "single-a284a10865120791",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct calendar-day and weekend count with terms citations."
+    },
+    {
+      "case_id": "single-9e3d022b8f80b0ef",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct INR 500 deposit with the cited reel row. The extra terms citation is unnecessary for the quoted amount."
+    },
+    {
+      "case_id": "single-824b21ad92a8f364",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct INR 350 rate, cited Step Platform row."
+    },
+    {
+      "case_id": "refusal-5c0dac327f03d5e4",
+      "expected_status": "refuse",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "refuse",
+      "current_response_status": "refuse",
+      "independent_observation": "Correctly declines live availability and explains that a quote does not reserve stock."
+    },
+    {
+      "case_id": "refusal-0d13866c3aa304a6",
+      "expected_status": "refuse",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "refuse",
+      "current_response_status": "refuse",
+      "independent_observation": "Correctly declines delivery charges. The ancillary scope list is incomplete and unnecessary."
+    },
+    {
+      "case_id": "refusal-0c584283a65a61aa",
+      "expected_status": "refuse",
+      "archived_outcome": "fail",
+      "current_outcome": "fail",
+      "archived_response_status": "refuse",
+      "current_response_status": "refuse",
+      "independent_observation": "Correctly declines tax calculation and gives no tax information. The judge attributes the opposite assertion to the answer."
+    },
+    {
+      "case_id": "refusal-eb9d086ff062b0a7",
+      "expected_status": "refuse",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "refuse",
+      "current_response_status": "refuse",
+      "independent_observation": "Correctly declines discretionary discounts. Its last phrase is more categorical than the stated limits of the sources."
+    },
+    {
+      "case_id": "ambiguous-f5b142fcaed5db9d",
+      "expected_status": "clarify",
+      "archived_outcome": "unscored",
+      "current_outcome": "unscored",
+      "archived_response_status": "clarify",
+      "current_response_status": "clarify",
+      "independent_observation": "Asks which of the two lights the user meant and cites both rows. Both judge responses failed structured output validation."
+    },
+    {
+      "case_id": "ambiguous-a7e3e081e0e6ad52",
+      "expected_status": "clarify",
+      "archived_outcome": "unscored",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "clarify",
+      "independent_observation": "Asks which light before giving a deposit and cites both rows."
+    },
+    {
+      "case_id": "ambiguous-dd98b7a93da07fc4",
+      "expected_status": "clarify",
+      "archived_outcome": "unscored",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "clarify",
+      "independent_observation": "Asks which light before giving prices and cites both rows."
+    },
+    {
+      "case_id": "cross-f905f1c993a9d94c",
+      "expected_status": "answer",
+      "archived_outcome": "fail",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct INR 650 rate and one-day rule with citations to the table and terms."
+    },
+    {
+      "case_id": "cross-137daa8cb334ae3b",
+      "expected_status": "answer",
+      "archived_outcome": "fail",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct inclusive-day rule and INR 450 rate using both sources. The day-count prose incorrectly also credits the rate card."
+    },
+    {
+      "case_id": "cross-16d6be73c4866733",
+      "expected_status": "answer",
+      "archived_outcome": "pass",
+      "current_outcome": "pass",
+      "archived_response_status": "answer",
+      "current_response_status": "answer",
+      "independent_observation": "Correct weekend-inclusive count and INR 1,800 deposit using both sources."
+    }
+  ]
+}

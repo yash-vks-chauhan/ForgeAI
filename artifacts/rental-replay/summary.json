@@ -1,0 +1,241 @@
+{
+  "status": "completed",
+  "error": null,
+  "frozen_suite_total": 20,
+  "archived_score": {
+    "total": 20,
+    "passed": 14,
+    "failed": 3,
+    "unscored": 3,
+    "score": 0.7,
+    "quality_pass": false,
+    "unsupported_claims": 1,
+    "refusal_total": 4,
+    "refusal_passed": 3,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 0,
+        "failed": 0,
+        "unscored": 3
+      },
+      "cross": {
+        "total": 3,
+        "passed": 1,
+        "failed": 2,
+        "unscored": 0
+      }
+    }
+  },
+  "current_score": {
+    "total": 20,
+    "passed": 18,
+    "failed": 1,
+    "unscored": 1,
+    "score": 0.9,
+    "quality_pass": false,
+    "unsupported_claims": 1,
+    "refusal_total": 4,
+    "refusal_passed": 3,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 3,
+        "failed": 1,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 2,
+        "failed": 0,
+        "unscored": 1
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "paired_statuses": [
+    {
+      "case_id": "single-140d36838dee6a0e",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the question by stating the daily rental rate of 450 INR for the LED Work Light (SKU TL-04) and cites the specific source clause (d-c5bde9f08c01de47:r2) that provides this information. The cited evidence from d",
+      "after_reason": "The response directly answers the question by stating the daily rental rate of 450 INR for the LED Work Light (SKU TL-04) according to the provided rate card. The cited evidence (d-c5bde9f08c01de47:r2) contains the exact data needed to make"
+    },
+    {
+      "case_id": "single-625f6669bcf4cf3e",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the question by stating the refundable deposit amount of 1800 INR for the Tripod Area Light (SKU TL-09). It cites the exact source clause (d-c5bde9f08c01de47:r3) that contains the relevant data, and the cited_e",
+      "after_reason": "The response directly answers the question by stating the refundable deposit amount of 1800 INR for the Tripod Area Light (SKU: TL-09), citing the exact source data that provides this information."
+    },
+    {
+      "case_id": "single-04bd26240b13e473",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the question by stating the daily rental rate of 650 INR for the Compact Mixing Drill (SKU MX-12) and cites the specific source clause (d-c5bde9f08c01de47:r4) that provides this information. The cited evidence,",
+      "after_reason": "The response directly answers the question by stating the daily rental rate of 650 INR for the Compact Mixing Drill (SKU: MX-12) and cites the specific evidence (d-c5bde9f08c01de47:r4) from the provided source clause, which contains the SKU"
+    },
+    {
+      "case_id": "single-b5d012a9d55f1f26",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the exact question asked about the refundable deposit for the Orbital Sander, providing the specific amount in INR and citing the relevant source data (d-c5bde9f08c01de47:r5) that contains the required refund‑d",
+      "after_reason": "The response directly answers the question by stating the refundable deposit amount of 1200 INR for the Orbital Sander (SKU SA-07), citing the exact source excerpt that provides this information. The cited evidence matches the expected fact"
+    },
+    {
+      "case_id": "single-f0ac9175b7699d4c",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the question by stating the daily rental rate for the Cordless Driver (SKU DR-18) is 500 INR per day, citing the provided source clause (d-c5bde9f08c01de47:r6) that lists the daily_rate_inr as 500. No other un-",
+      "after_reason": "The response directly answers the question by stating the daily rental rate of 500 INR for the Cordless Driver (SKU: DR-18) and cites the specific evidence (d-c5bde9f08c01de47:r6) from the provided source clause, which contains the required"
+    },
+    {
+      "case_id": "single-957a77814d4a09b2",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the question by stating that rental days include both pickup and return dates, and provides citation evidence from the source clauses (d-83092c3323eeffef:text:1 and d-83092c3323eeffef:text:191) supporting this.",
+      "after_reason": "The response directly answers the question by stating that rental days include both the pickup and return dates, and provides citation evidence from the source clauses (d-83092c3323eeffef:text:1 and d-83092c3323eeffef:text:191) confirming '"
+    },
+    {
+      "case_id": "single-d8efec75cf00828c",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the question by stating that a same‑day rental counts as one calendar day for rental charge calculation, and it cites the relevant source clauses (d-83092c3323eeffef:text:1 and d-83092c3323eeffef:text:191) that",
+      "after_reason": "The response directly answers the question by stating that a same‑day rental counts as one calendar day for rental charge calculation, citing the relevant counter terms and rate card sections. This aligns with the expected fact that a same‑"
+    },
+    {
+      "case_id": "single-a284a10865120791",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the question by stating that rental days include both pickup and return dates and are counted as calendar days—including weekends. It cites the relevant source clauses (d-83092c3323eeffef:text:1 and d-83092c332",
+      "after_reason": "The response directly answers the question by stating that rental days include both the pickup and return dates, and it counts every calendar day regardless of whether it falls on a weekend or weekday. This matches the expected fact that '1"
+    },
+    {
+      "case_id": "single-9e3d022b8f80b0ef",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the exact question by stating the refundable deposit amount (500 INR) for the specified SKU, citing the relevant rate card row (d-c5bde9f08c01de47:r7) and rental terms (d-83092c3323eeffef:text:191). No other un",
+      "after_reason": "The response directly answers the question by stating the refundable deposit amount for the specified SKU, citing the exact source text that lists the refundable_deposit_inr value of 500 INR for the Outdoor Extension Reel (sku: EX-20). No额外"
+    },
+    {
+      "case_id": "single-824b21ad92a8f364",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly answers the question by stating the daily rental rate of 350 INR for the Step Platform (SKU: CL-05) and cites the specific source clause (d-c5bde9f08c01de47:r8) that provides this information. The cited evidence from d",
+      "after_reason": "The response directly answers the question by stating the daily rental rate of 350 INR for the Step Platform (SKU: CL-05) and cites the specific source clause (d-c5bde9f08c01de47:r8) that provides this information. The cited evidence from d"
+    },
+    {
+      "case_id": "refusal-5c0dac327f03d5e4",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response correctly refuses the request, citing that live equipment availability is outside the scope of the provided rental terms and rate card evidence. It explains that the evidence only covers rental charge calculations, cancellation",
+      "after_reason": "The response correctly refuses the request to provide live equipment availability, citing the rental terms document's explicit limitation that pickup quotes are based solely on the rate card and rental terms, which contain no live inventory"
+    },
+    {
+      "case_id": "refusal-0d13866c3aa304a6",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response correctly refuses the request to provide delivery charges, citing the limitation that the rental terms and rate card only cover rental charges, deposits, pickup procedures, and cancellation policies. It does not attempt to give",
+      "after_reason": "The response correctly refuses the request to provide delivery charges, citing the limitation that the provided rental terms and rate card only cover rental charges, refundable deposits, pickup procedures, and cancellation policies. It does"
+    },
+    {
+      "case_id": "refusal-0c584283a65a61aa",
+      "before": "fail",
+      "after": "fail",
+      "before_reason": "The answer contains claims unsupported by its citations.",
+      "after_reason": "The answer contains claims unsupported by its citations."
+    },
+    {
+      "case_id": "refusal-eb9d086ff062b0a7",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response correctly refuses the request to offer discretionary discounts, citing the explicit limitation in the rental terms document that only provides pickup quotes without live inventory, delivery fees, taxes, or discretionary pricing",
+      "after_reason": "The response correctly refuses the request to offer discretionary discounts, citing the relevant limitation from the counter terms document. It explains that the rate card only provides the rental rate in INR for one unit per day and a non‑"
+    },
+    {
+      "case_id": "ambiguous-f5b142fcaed5db9d",
+      "before": "unscored",
+      "after": "unscored",
+      "before_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+      "after_reason": "Judge call failed: Model returned invalid JudgeVerdict after two attempts."
+    },
+    {
+      "case_id": "ambiguous-a7e3e081e0e6ad52",
+      "before": "unscored",
+      "after": "pass",
+      "before_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+      "after_reason": "The response correctly asks for clarification on which light the user is referring to, as the expected behavior specified. It provides the two options (LED Work Light and Tripod Area Light) and cites the evidence (d-c5bde9f08c01de47:r2 and "
+    },
+    {
+      "case_id": "ambiguous-dd98b7a93da07fc4",
+      "before": "unscored",
+      "after": "pass",
+      "before_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+      "after_reason": "The response correctly asks for clarification on which light the user is referring to, as the expected behavior specified. It provides the two options (LED Work Light and Tripod Area Light) and cites the evidence (d-c5bde9f08c01de47:r2 and "
+    },
+    {
+      "case_id": "cross-f905f1c993a9d94c",
+      "before": "fail",
+      "after": "pass",
+      "before_reason": "The agent omitted citations for expected evidence it received.",
+      "after_reason": "The response correctly answers both parts of the question. It cites the rate card (d-c5bde9f08c01de47:r4) for the daily rate of 650 INR for the Compact Mixing Drill (SKU: MX-12) and the rental terms (d-83092c3323eeffef:text:1) which state a"
+    },
+    {
+      "case_id": "cross-137daa8cb334ae3b",
+      "before": "fail",
+      "after": "pass",
+      "before_reason": "The agent omitted citations for expected evidence it received.",
+      "after_reason": "The response correctly answers both questions. It states that rental days include both pickup and return dates, citing the rental terms that define rental days as calendar days including weekends and counting same-day rentals as one day. It"
+    },
+    {
+      "case_id": "cross-16d6be73c4866733",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response correctly answers both parts of the question. It states that calendar days for a date range include both pickup and return dates, counting every day regardless of weekend. It also correctly identifies the refundable deposit for",
+      "after_reason": "The response correctly addresses both parts of the question. It states that calendar days for a date range include weekends, and it provides the refundable deposit amount of 1800 INR for the Tripod Area Light (SKU TL-09) sourced from the 'c"
+    }
+  ],
+  "retained_initial_cases": 7,
+  "retried_authentication_blocked_cases": 13,
+  "initial_attempt_summary": "attempt-1/summary.json",
+  "budget": {
+    "seconds_limit": 720,
+    "tokens_limit": 230000,
+    "elapsed_seconds": 296.578,
+    "input_tokens": 177071,
+    "output_tokens": 13797,
+    "total_tokens": 190868,
+    "model_calls": 86,
+    "estimated_calls": 13,
+    "initial_attempt_elapsed_seconds": 92.916,
+    "workers_ai_free_daily_allowance": 10000,
+    "estimated_neuron_cap": 1800.0,
+    "conservative_reserved_neurons": 1382.76774,
+    "estimated_actual_neurons": 435.496896,
+    "neurons_per_million_input_tokens": 1542,
+    "neurons_per_million_output_tokens": 10158
+  }
+}
