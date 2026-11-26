@@ -211,3 +211,55 @@ def test_common_question_transitions_preserve_valid_evidence(question, quote) ->
 )
 def test_single_question_cannot_require_unquoted_facts(question, quote) -> None:
     assert not verify_extractive_question(make_case(question, quote))
+
+
+@pytest.mark.parametrize(
+    ("question", "quote", "valid"),
+    [
+        (
+            "How is the rental charge calculated based on SKU, rental days, and quantity?",
+            "The rate card gives the rental rate in INR for one unit on one calendar day "
+            "and its refundable security deposit.",
+            False,
+        ),
+        (
+            "How does the assistant calculate the rental charge for a pickup quote "
+            "based on SKU, rental days, and quantity?",
+            "A same-day rental counts as one day.",
+            False,
+        ),
+        (
+            "How is the rental charge calculated based on SKU, rental days, and quantity?",
+            "Multiply the deposit by the quantity, without multiplying it by the rental days.",
+            False,
+        ),
+        (
+            "How is the rental charge calculated based on SKU, rental days, and quantity?",
+            "Multiply the daily rate by the rental days and quantity to obtain the rental charge.",
+            True,
+        ),
+        (
+            "How does the assistant calculate the rental charge for a pickup quote?",
+            "Multiply the daily rate by the rental days and quantity to obtain the rental charge.",
+            True,
+        ),
+        (
+            "How are late fees applied to a rental agreement?",
+            "Multiply the deposit by the quantity, without multiplying it by the rental days.",
+            False,
+        ),
+        (
+            "How are late fees applied to a rental agreement?",
+            "A return after the confirmed time incurs one extra day of the booked daily "
+            "rate per unit for each started 24-hour period of lateness.",
+            True,
+        ),
+        (
+            "How do late fees apply to a rental agreement?",
+            "An overdue return incurs an extra day of rental charges.",
+            True,
+        ),
+    ],
+)
+def test_operation_request_requires_its_measure_and_rule(question, quote, valid) -> None:
+    assert verify_extractive_question(make_case(question, quote)) is valid

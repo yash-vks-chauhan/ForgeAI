@@ -62,6 +62,7 @@ def _booth_fact(number: int) -> str:
 def corpus(tmp_path: Path, monkeypatch):
     # Keep the other category tests focused by using the fallback ambiguity schema.
     monkeypatch.setattr(evalset, "_source_pairs", lambda _: [])
+    monkeypatch.setattr(evalset, "_enough_atomic_sources", lambda groups, needed: False)
     hours = "\n".join(_booth_fact(number) for number in range(1, 14))
     (tmp_path / "hours.md").write_text(hours, encoding="utf-8")
     (tmp_path / "passes.md").write_text("\n".join(PASS_FACTS), encoding="utf-8")
@@ -399,3 +400,33 @@ def test_ambiguity_prefers_literal_source_choices(tmp_path: Path, monkeypatch) -
     assert suite.rejected_candidates == {}
     assert all(case.expected_status == "clarify" and len(case.context) == 2 for case in suite.cases)
     assert all(case.expectation.startswith("Ask whether the user means") for case in suite.cases)
+
+
+def test_rich_prose_supplies_one_exact_clause_per_single_question(tmp_path: Path, monkeypatch):
+    (tmp_path / "hours.md").write_text("Booth 1 opens at 7:00.", encoding="utf-8")
+    (tmp_path / "terms.md").write_text("A staff pass costs ten crowns.", encoding="utf-8")
+    monkeypatch.setattr(evalset, "CASE_COUNTS", {"single": 2})
+
+    class SourceFixture:
+        def generate(self, schema_type, *, system, user):
+            data = json.loads(user)
+            if schema_type is GoldReview:
+                return GoldReview(accepted=[1])
+            assert schema_type is SourceSingleBatch
+            assert "supported_topics" not in data and "prior_questions" not in data
+            [excerpt] = data["excerpts"]
+            question = (
+                "When does booth 1 open?"
+                if excerpt["source"] == "hours.md"
+                else "What does a staff pass cost?"
+            )
+            return schema_type.model_validate(
+                {"cases": [{"ref": excerpt["ref"], "question": question}]}
+            )
+
+    suite = generate_suite(_requirements(), load_corpus(tmp_path), SourceFixture())
+    assert len(suite.cases) == 2
+    assert {case.facts[0].evidence[0].source_path for case in suite.cases} == {
+        "hours.md",
+        "terms.md",
+    }

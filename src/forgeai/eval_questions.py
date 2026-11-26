@@ -143,6 +143,30 @@ _PRICE_TERMS = {
     "general": {"price", "cost", "fee", "charge", "pay", "payment", "amount", "incur"},
 }
 _DURATION_WORDS = {"duration", "period", "deadline", "validity", "time limit"}
+_OPERATION_QUESTIONS = (
+    re.compile(
+        r"^how (?:is|are|was|were)\s+(?P<property>.+?)\s+"
+        r"(?P<action>calculated|computed|applied)\b"
+    ),
+    re.compile(
+        r"^how (?:do|does|did|can|could|should|would|will|to)\s+"
+        r"(?:.*?\s+)?(?P<action>calculate|compute|apply)\s+(?P<property>[^?.,;]+)"
+    ),
+    re.compile(r"^how (?:do|does|did)\s+(?P<property>.+?)\s+(?P<action>apply)\b"),
+)
+_OPERATION_TAIL = re.compile(
+    r"\b(?:based on|according to|for|from|under|to|when|if|before|after|during|with)\b"
+)
+_FORMULA = re.compile(
+    r"\b(?:multiply|multiplie[ds]|times|add(?:ed|s)?|plus|minus|sum(?:med)?|"
+    r"subtract(?:ed|s)?|divide[ds]?|product of|difference between)\b|"
+    r"\s[+×−*/÷=]\s"
+)
+_PROPERTY_EQUIVALENTS = (
+    {"late", "lateness", "overdue"},
+    {"fee", "charge", "penalty", "cost", "price", "incur"},
+    {"total", "sum", "plus"},
+)
 
 
 def _stem(word: str) -> str:
@@ -330,17 +354,47 @@ def _duration_supported(text: str, clauses: list[str]) -> bool:
     return False
 
 
+def _operation_supported(question: str, clauses: list[str]) -> bool | None:
+    matched = False
+    equivalents = [{_stem(word) for word in group} for group in _PROPERTY_EQUIVALENTS]
+    for pattern in _OPERATION_QUESTIONS:
+        request = pattern.match(question)
+        if request is None:
+            continue
+        matched = True
+        name = _OPERATION_TAIL.split(request["property"], maxsplit=1)[0]
+        terms = set(_words(name)) - _QUESTION_GENERIC
+        if not terms:
+            continue
+        calculation = request["action"] not in {"apply", "applied"}
+        for clause in clauses:
+            if calculation and not _FORMULA.search(clause):
+                continue
+            source = set(_words(clause))
+            if all(
+                word in source
+                or any(word in synonyms and source & synonyms for synonyms in equivalents)
+                for word in terms
+            ):
+                return True
+        return False
+    return False if matched else None
+
+
 def _properties_supported(
     question: str, clauses: list[str], source_terms: list[set[str]], contextual: set[str]
 ) -> bool:
     starts_with_condition = _INITIAL_CONDITION.match(question)
     focus = question[starts_with_condition.end() :] if starts_with_condition else question
+    operation = _operation_supported(focus, clauses)
+    if operation is False:
+        return False
     overlap = {
         term
         for term in _words(question)
         if term.isalpha() and term not in _QUESTION_GENERIC and term not in contextual
     }
-    if not overlap.intersection(set().union(*source_terms)):
+    if operation is None and not overlap.intersection(set().union(*source_terms)):
         return False
 
     measure = _MEASURE_QUESTION.search(focus)

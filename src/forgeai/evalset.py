@@ -435,12 +435,17 @@ def _atomic_prose_passages(groups: dict[str, list[_Excerpt]]) -> dict[str, list[
                     clauses.setdefault(
                         sentence, _Excerpt(passage.document, passage.chunk, sentence)
                     )
-        compact[source_id] = list(clauses.values()) or passages
+        if clauses:
+            compact[source_id] = list(clauses.values())
     return compact
 
 
+def _enough_atomic_sources(groups: dict[str, list[_Excerpt]], needed: int) -> bool:
+    return sum(len(options) for options in groups.values()) >= needed
+
+
 def _focused_passages(
-    groups: dict[str, list[_Excerpt]], category: Category, batch: int
+    groups: dict[str, list[_Excerpt]], category: Category, batch: int, *, single_width: int = 3
 ) -> list[_Excerpt]:
     if category == "single":
         combined = [
@@ -449,8 +454,8 @@ def _focused_passages(
             for excerpt in row
             if excerpt is not None
         ]
-        start = (batch * 3) % len(combined)
-        return (combined[start:] + combined[:start])[:3]
+        start = (batch * single_width) % len(combined)
+        return (combined[start:] + combined[:start])[:single_width]
 
     per_source = 2 if category == "cross" else 3
     groups = {
@@ -882,13 +887,22 @@ def generate_suite(
         pair_offset = 0
         batch_size = BATCH_SIZES[category]
         normal_batches = ceil(target / batch_size) + MAX_EXTRA_BATCHES
+        use_atomic = (
+            category == "single"
+            and bool(atomic_prose)
+            and (
+                suite.catalogue_derived_singles > 0 or _enough_atomic_sources(atomic_prose, target)
+            )
+        )
+        if use_atomic:
+            normal_batches = max(normal_batches, target - accepted + MAX_EXTRA_BATCHES)
         max_batches = normal_batches + MAX_RECOVERY_BATCHES
         for batch_index in range(max_batches):
             recovery = batch_index >= normal_batches
             source_single = (
                 category == "single"
                 and bool(atomic_prose)
-                and (suite.catalogue_derived_singles > 0 or (recovery and accepted > 0))
+                and (use_atomic or (recovery and accepted > 0))
             )
             if category == "refusal":
                 excerpts = _evidence_window(corpus.documents, groups, batch_index)
@@ -899,7 +913,11 @@ def generate_suite(
                         pool, category, batch_index - normal_batches, suite.cases
                     )
                 else:
-                    focused = _focused_passages(pool, category, batch_index)
+                    focused = _focused_passages(
+                        pool, category, batch_index, single_width=1 if source_single else 3
+                    )
+                if source_single:
+                    focused = focused[:1]
                 excerpts = {
                     index: _Excerpt(
                         excerpt.document, excerpt.chunk, excerpt.text[:MAX_EXCERPT_CHARS]
@@ -908,9 +926,7 @@ def generate_suite(
                 }
             content = {
                 "category": category,
-                "count": min(2 if source_single else 1, target - accepted)
-                if recovery
-                else min(batch_size, target - accepted),
+                "count": 1 if recovery or source_single else min(batch_size, target - accepted),
                 "scope": requirements.scope,
                 "supported_topics": supported,
                 "refusal_topics": refused,
@@ -970,6 +986,12 @@ def generate_suite(
             if source_single:
                 request_schema = SourceSingleBatch
                 request_prompt = read_prompt("evalset_single_source")
+                for field in ("scope", "supported_topics", "refusal_topics", "prior_questions"):
+                    del content[field]
+                if feedback.recent:
+                    content["rejection_feedback"] = [
+                        {"reason": entry["reason"]} for entry in feedback.recent
+                    ]
             paired_options = []
             if source_pairs:
                 paired_options, excerpts = _source_ambiguity_input(

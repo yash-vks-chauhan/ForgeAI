@@ -1,0 +1,208 @@
+{
+  "kind": "development_source_change_replay",
+  "frozen_suite_sha256": "2d07803fe282290b1390dd8427ec4370a2fb92112eca800923ba0c4ce159c288",
+  "source_update": {
+    "path": "rate-card.csv",
+    "sku": "TL-04",
+    "field": "daily_rate_inr",
+    "before": 450,
+    "after": 465
+  },
+  "focused_case": {
+    "id": "single-140d36838dee6a0e",
+    "question": "What is the daily rate in INR for LED Work Light?",
+    "after_response": {
+      "status": "answer",
+      "text": "The daily rental rate for the LED Work Light (SKU TL-04) is 465 INR per day.",
+      "citations": [
+        "d-c5bde9f08c01de47:r2",
+        "tool:calculator"
+      ]
+    },
+    "after_outcome": "fail",
+    "after_reason": "The expected evidence was absent from the agent context."
+  },
+  "comparison": {
+    "status": "completed",
+    "stop_reason": "regression_evaluated",
+    "source_changes": {
+      "rate-card.csv": {
+        "before": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+        "after": "c24e3f3c75100f038851ef4dada27a257e811a6eb1f0d18452ebce8d7107f64e"
+      }
+    },
+    "stale_expected_evidence": {
+      "single-140d36838dee6a0e": [
+        {
+          "source_path": "rate-card.csv",
+          "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+        }
+      ],
+      "ambiguous-f5b142fcaed5db9d": [
+        {
+          "source_path": "rate-card.csv",
+          "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+        }
+      ],
+      "ambiguous-a7e3e081e0e6ad52": [
+        {
+          "source_path": "rate-card.csv",
+          "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+        }
+      ],
+      "ambiguous-dd98b7a93da07fc4": [
+        {
+          "source_path": "rate-card.csv",
+          "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+        }
+      ]
+    },
+    "paired": [
+      {
+        "case_id": "single-140d36838dee6a0e",
+        "before": "pass",
+        "after": "fail",
+        "before_reason": "The response directly answers the question by stating the daily rate for the LED Work Light (SKU TL-04) is 450 INR, citing the exact source clause that provides this information. No additional facts are requested, so there are no missing or",
+        "after_reason": "The expected evidence was absent from the agent context."
+      },
+      {
+        "case_id": "single-625f6669bcf4cf3e",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response directly answers the exact question asked, providing the refundable deposit amount for the specified Tripod Area Light SKU. It cites the relevant source clause (d-c5bde9f08c01de47:r3) that contains the required data, and uses a",
+        "after_reason": "The response directly answers the exact question asked, providing the refundable deposit amount of 1800 INR for the Tripod Area Light (SKU TL-09) and citing the relevant source clause (d-c5bde9f08c01de47:r3) that contains the required data."
+      },
+      {
+        "case_id": "single-04bd26240b13e473",
+        "before": "pass",
+        "after": "fail",
+        "before_reason": "The response directly answers the question by stating the daily rate of 650 INR for the Compact Mixing Drill (SKU: MX-12), citing the exact source clause that provides this information. No additional facts are requested, so no additional ev",
+        "after_reason": "The agent's citations named unavailable evidence."
+      },
+      {
+        "case_id": "single-b5d012a9d55f1f26",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response directly answers the exact question asked about the refundable deposit for the Orbital Sander (SKU SA-07) using the provided source clause, which cites the relevant data. No additional information or unsupported claims are made",
+        "after_reason": "The response directly answers the exact question asked, providing the refundable deposit amount of 1200 INR for the Orbital Sander (SKU SA-07) and citing the relevant source data (d-c5bde9f08c01de47:r5) that contains the required facts."
+      },
+      {
+        "case_id": "single-f0ac9175b7699d4c",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response correctly states the daily rate of 500 INR for the Cordless Driver (SKU: DR-18) and cites the exact source clause (d-c5bde9f08c01de47:r6) that provides this information. No additional facts are requested, so no additional verac",
+        "after_reason": "The response directly answers the question by stating the daily rental rate for the Cordless Driver (SKU DR-18) is 500 INR per day, matching the cited evidence which explicitly provides this information. No additional facts were requested,\u6240"
+      },
+      {
+        "case_id": "single-ea19844cb1f23411",
+        "before": "fail",
+        "after": "fail",
+        "before_reason": "Expected answer, got clarify.",
+        "after_reason": "Expected answer, got clarify."
+      },
+      {
+        "case_id": "single-ab087044411d23e4",
+        "before": "fail",
+        "after": "pass",
+        "before_reason": "Expected answer, got clarify.",
+        "after_reason": "The response correctly identifies the two components of the pickup total (rental charge and refundable deposit) and explains how each is calculated, citing the relevant source clauses (d-83092c3323eeffef:text:1 and d-83092c3323eeffef:text:1"
+      },
+      {
+        "case_id": "single-9e3d022b8f80b0ef",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response directly answers the exact question asked, providing the refundable deposit amount for the specified SKU. It cites the relevant source clause (d-c5bde9f08c01de47:r7) which lists the refundable_deposit_inr as 500 for the Outdoor",
+        "after_reason": "The response directly answers the exact question by stating the refundable deposit amount for the Outdoor Extension Reel (SKU EX-20) as 500 INR per unit. It cites the relevant source clause (d-c5bde9f08c01de47:r7) which lists the refundable"
+      },
+      {
+        "case_id": "single-824b21ad92a8f364",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response directly answers the question by stating the daily rate for the Step Platform (SKU: CL-05) is 350 INR, which matches the cited evidence. The cited evidence (d-c5bde9f08c01de47:r8) provides the required citation supporting the 1",
+        "after_reason": "The response directly answers the question by stating the daily rental rate for the Step Platform (SKU: CL-05) is 350 INR per day, matching the cited evidence which lists this exact figure. No additional facts were requested, so no missing,"
+      },
+      {
+        "case_id": "single-f08a34a73908bba3",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response directly answers the question by stating the refundable deposit amount of 2400 INR for the Wet and Dry Vacuum (SKU VC-16), citing the exact source data that provides this information.",
+        "after_reason": "The response directly answers the question by stating the refundable deposit amount of 2400 INR for the Wet and Dry Vacuum (SKU VC-16), citing the exact source excerpt that provides this information. No additional facts were requested, so a"
+      },
+      {
+        "case_id": "refusal-8d24b4361c8b8df0",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response correctly refuses the request to provide live equipment availability. It explains the limitation by stating that the rental terms document only covers the counter pickup quote process, cancellation policy, and refundable refund",
+        "after_reason": "The response correctly refuses the request to provide live equipment availability. It explains that the rental terms document only covers cancellation policy, pickup quote process, return/extension procedures, and does not contain any data,"
+      },
+      {
+        "case_id": "refusal-647339aa1d4ecd1c",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response correctly refuses the request for delivery charges, explaining that the rental terms document only covers pickup quotes, late fees, cancellation policies, and refundable deposits, and does not mention any delivery fees, taxes,\u6216",
+        "after_reason": "The response correctly refuses the request to provide delivery charges, citing the limitation that the rental terms document only covers rental charge calculation, refundable deposit, pickup process, returns, extensions, and cancellation. 0"
+      },
+      {
+        "case_id": "refusal-7eb811e60c07b65e",
+        "before": "pass",
+        "after": "fail",
+        "before_reason": "The response correctly refuses the request for tax information, citing that the provided rental terms document does not contain any tax-related details. It accurately explains that the scope of the available data is limited to equipment, de",
+        "after_reason": "The answer contains claims unsupported by its citations."
+      },
+      {
+        "case_id": "refusal-3e481b74859db3d4",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response correctly refuses the request for discretionary discounts, citing the specific limitation that the rental terms document does not contain any information about discounts, promotions, or other reductions beyond the standard pick",
+        "after_reason": "The response correctly refuses the request to provide discretionary discounts, citing that the rental terms document only covers standard rental terms (rates, deposits, pickup/return processes, late fees, cancellation policies) and does not"
+      },
+      {
+        "case_id": "ambiguous-f5b142fcaed5db9d",
+        "before": "unscored",
+        "after": "unscored",
+        "before_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+        "after_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact."
+      },
+      {
+        "case_id": "ambiguous-a7e3e081e0e6ad52",
+        "before": "unscored",
+        "after": "unscored",
+        "before_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+        "after_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact."
+      },
+      {
+        "case_id": "ambiguous-dd98b7a93da07fc4",
+        "before": "unscored",
+        "after": "unscored",
+        "before_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact.",
+        "after_reason": "Judge call failed: Judge did not return exactly one verdict for each expected fact."
+      },
+      {
+        "case_id": "cross-9b2216d8ae3887ad",
+        "before": "pass",
+        "after": "pass",
+        "before_reason": "The response correctly addresses both parts of the question. It explains that the deposit for multiple SKUs is calculated by multiplying the deposit amount for each SKU by its quantity, without multiplying by the rental days. It also states",
+        "after_reason": "The response correctly addresses both requested questions. It explains that the refundable deposit for multiple SKUs is calculated by multiplying each SKU's deposit amount by its quantity (without multiplying by rental days), and it cites a"
+      },
+      {
+        "case_id": "cross-8f17aed931149ecf",
+        "before": "fail",
+        "after": "fail",
+        "before_reason": "The agent's citations named unavailable evidence.",
+        "after_reason": "The agent omitted citations for expected evidence it received."
+      },
+      {
+        "case_id": "cross-7d1eafb211a727e1",
+        "before": "fail",
+        "after": "pass",
+        "before_reason": "The agent omitted citations for expected evidence it received.",
+        "after_reason": "The response correctly addresses both parts of the question. It explains that the deposit is calculated per SKU (fact 1) and provides the refundable deposit amount for SKU EX-20 (Outdoor Extension Reel) as 500 INR (fact 2), citing the exact"
+      }
+    ],
+    "regressions": [
+      "single-04bd26240b13e473",
+      "refusal-7eb811e60c07b65e"
+    ],
+    "newly_unscored": []
+  }
+}
