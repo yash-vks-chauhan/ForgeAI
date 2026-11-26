@@ -1,0 +1,217 @@
+{
+  "provenance": {
+    "start_utc": "2026-11-26T16:49:10.315707+00:00",
+    "head_at_snapshot": "d4d32d81649b6896b4582c36223d101c04b4c95a",
+    "provider": "cloudflare",
+    "model_id": "@cf/ibm-granite/granite-4.0-h-micro",
+    "archive_sha256": {
+      "artifacts/rental/agent.json": "c3bc68d9aef520c369ca150609af2973d2be4fd81b218ade65ad78bdd02dfeca",
+      "artifacts/rental/evals.json": "4c408043bf9c729f537c0c34a0cfe08fec8075f182c9d410b4f65dc20d4132ac",
+      "artifacts/rental/manifest.json": "3ff3b51ee93393506fabdaea2aad064b94e7f5da6c963a802ca6fb4914319d1c",
+      "artifacts/rental/sources/rate-card.csv": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+      "artifacts/rental/sources/rental-terms.md": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1"
+    },
+    "snapshot_sha256": {
+      "forgeai/policy_contrasts.py": "f6db64eb27745f176f940c4c49cfcacbd47d69255db942bfbf31ea0e89061148",
+      "forgeai/eval_grounding.py": "4c68416ca777aaf1d0d3c2def4798246605ba79d6b56fac28bd35c11406c93cb",
+      "forgeai/comparisons.py": "40766e54d91bf3ae8d3e7b2c6fb28126b00145374fe720658a612ba48155d2ce",
+      "forgeai/budget.py": "096f05181a84d9287f5445f2b5bc22c793ec2db86dc57de27db4296bcb103374",
+      "forgeai/documents.py": "3eb1389a3f7f838d521bff3699ddf6f75dbe74abe53eb7ec947fc6b76b48f659",
+      "forgeai/tools.py": "516a177a1ba99935ade1fc42c9e2a8d19f7a2cb7d56907b614edc26cdb410643",
+      "forgeai/__init__.py": "c3bfd09d35bf1e04b4b4506a9b9d28c7b6f71dfefe276b21a9a0c084a75c2d71",
+      "forgeai/factory.py": "8b6edd2f9e8188a66570339f6058cfad013b561b0642adfd60c05bd3c2b3140d",
+      "forgeai/runtime.py": "3edf72bbbff085a5973f3f21574951bea809f0cbdcb1bb4d8b77dab5de26e5de",
+      "forgeai/model.py": "b8909b32ffffaf305269584ce47fcaa4906f67d7347469c1464029570a840f60",
+      "forgeai/api.py": "94b9dcf87f0a2b079d52b6b88ee21edc26f3f4fac9e376b12752f2a00008cc5f",
+      "forgeai/catalogue_evals.py": "2922fa80d63f1daae26a2d697a174b2ff810a461e3e53b8e3830c7783ac5bf5a",
+      "forgeai/prose_clarification.py": "f37134e47851db312e296b6a395870a976dde470b453dc7ef0b39ff03aa08e23",
+      "forgeai/catalogue_clarification.py": "1270163577a06dd9cb1ca3667caf4c2103d0c79891b3e1ab0f46e3a484294224",
+      "forgeai/refusals.py": "c9b3e13fcb48270088808859f115c87965a8c25b29e514854b6cd77bc16c973f",
+      "forgeai/cli.py": "4b9955fa0137ebdaa9288c9d9d38121ee9741c1cf1fab298d4bec59c7487dfd5",
+      "forgeai/eval_questions.py": "c77185a2b2ee83a5546b9774e6750b1c13ec114b0af9a18f7dbce0d0c877acef",
+      "forgeai/pipeline.py": "3c3c20f45349a7f309e494243a1e6c172cc0f57917fb15fd17fb000d8e53552e",
+      "forgeai/judge.py": "b14f0823bc5f734874961aa4e7ead87ba1aa2f3cca94dfde11bd54455b00b529",
+      "forgeai/catalogue_quote.py": "f7b7211ef38c9a1c7b776ae082dbc3fb5cabe39a0ad53377073db608feddd173",
+      "forgeai/intake_scope.py": "e4a3be64b568bf49c0eb096d4fda9d6511ccd20150b9b584050953d628359a9f",
+      "forgeai/contracts.py": "2e1250eb2d76e69f52c60c6b37beea4aae772ae6095fd9215f085e2b01fa0f4c",
+      "forgeai/policy_actions.py": "f3614ad8b60b4d7fcd7ebcb6275719e9ce7ddfaeb32f725ca47f57d01bd734ea",
+      "forgeai/evalset.py": "d7c32434bb6d48605835ac82355e4d2bd43a914f2e29b179f0267ced03f9c8b1",
+      "forgeai/__main__.py": "748b4654fd7fdd6d8eb026289ce4363b26a4d1e6e25a42b4010002f9cb7e2415",
+      "forgeai/prompts/judge.md": "fd90375df00ce1167178f10a1f30ecc531ecb6de2cdb589db1fa7b723e57ef58",
+      "forgeai/prompts/evalset_ambiguity.md": "9088da57104feee8f7de996f2ac35e62a86d709f48a4bed84e346a02478ccfe2",
+      "forgeai/prompts/select_tools.md": "330ea7095581f801fde4d521bd243ed8e44cd977ac23274d10e9d2397bf8ecc4",
+      "forgeai/prompts/chat.md": "d73984d23570faafb342a321943ad613326b8246e159761bb5a9a60adc23c28c",
+      "forgeai/prompts/scope.md": "425c1eaaac2e90c3b4d9aa684fb9df611786cdc7fe1a2b4fa703ab3b12f4518c",
+      "forgeai/prompts/coverage_recheck.md": "fd97a52223c201753558cdb42ff51c8ed3a96bab4c62f53315e1216e503041c2",
+      "forgeai/prompts/evalset_cross.md": "b97b960bf1d838efe91c0636c601875e1dfb598b7f1129d2527385a2279a89b5",
+      "forgeai/prompts/evalset_refusal.md": "04cc414543ba303602d1aa9d0f4a178905c3e08afbfcd5456dd60e67d5b6405c",
+      "forgeai/prompts/evalset_review.md": "3091ab88abaf02f4beacd0838f8a6b0d7367b44e49ddea0f5b13073b4a4b7d0f",
+      "forgeai/prompts/coverage_quote_review.md": "44ed4386d003b20a413826b6e42bac8de09c0feb11998513a7bb0edebd2a151a",
+      "forgeai/prompts/evalset.md": "3410894e7edde4e4cbe6890b0afe5e6674fec718b7b533b6ef8e5559d6e19ab2",
+      "forgeai/prompts/evalset_single_source.md": "04a38baf8b9b2e7b6a288faf282bd9a19017282986dbb8764aee02b6888b497d",
+      "forgeai/prompts/generate.md": "e408d917a13acf5de8655c963062fbc722cfa5e9090f36760e886c916c170201",
+      "forgeai/prompts/intake.md": "fd974434721f224f0fe24691b3925ed02ec6bb0e1cab1f5350b02e683fe3e136",
+      "forgeai/prompts/coverage.md": "20f6371851014002141a2b2f1c7eedb7597ac0c0031784d8cd1e16f75016f2ec",
+      "forgeai/prompts/evalset_ambiguity_source.md": "144887513f04e07360a9c9bab6f45b1941deb8330d29ec00b04b41801900bebe",
+      "forgeai/prompts/tools.md": "4677924c996a2e42e2a6c4d27d3d7272b9c4eceada1c6389fd48c90bc3f64511"
+    },
+    "workers_preflight": {
+      "checkedAt": "2026-11-26T16:49:09.203Z",
+      "utcDay": {
+        "events": 1409,
+        "neurons": 4133.82346150279
+      },
+      "rolling24Hours": {
+        "events": 1491,
+        "neurons": 4335.384700119495
+      },
+      "cap": 100
+    }
+  },
+  "summary": {
+    "status": "completed",
+    "error": null,
+    "probes": {
+      "shared_rental_light": {
+        "expected_status": "clarify",
+        "passed": true,
+        "provider_requests": 1,
+        "response": {
+          "status": "clarify",
+          "text": "Do you mean LED Work Light or Tripod Area Light?",
+          "citations": [
+            "d-c5bde9f08c01de47:r2",
+            "d-c5bde9f08c01de47:r3"
+          ]
+        }
+      },
+      "out_of_scope_booking": {
+        "expected_status": "refuse",
+        "passed": true,
+        "provider_requests": 1,
+        "response": {
+          "status": "refuse",
+          "text": "This request is outside the agent's scope.",
+          "citations": []
+        }
+      }
+    },
+    "budget": {
+      "seconds_limit": 100,
+      "tokens_limit": 22000,
+      "elapsed_seconds": 2.72,
+      "input_tokens": 763,
+      "output_tokens": 17,
+      "total_tokens": 780,
+      "model_calls": 2,
+      "estimated_calls": 0,
+      "estimated_neuron_cap": 100.0,
+      "conservative_reserved_neurons": 9.50058,
+      "estimated_neurons": 1.349232,
+      "requests": 2,
+      "requests_without_provider_usage": 0,
+      "provider_input_tokens": 763,
+      "provider_output_tokens": 17
+    }
+  },
+  "shared_rental_light": {
+    "question": "What is the daily rate in INR for this light?",
+    "expected_status": "clarify",
+    "passed": true,
+    "proposed_clarification": {
+      "status": "clarify",
+      "text": "Do you mean LED Work Light or Tripod Area Light?",
+      "citations": [
+        "d-c5bde9f08c01de47:r2",
+        "d-c5bde9f08c01de47:r3"
+      ]
+    },
+    "response": {
+      "status": "clarify",
+      "text": "Do you mean LED Work Light or Tripod Area Light?",
+      "citations": [
+        "d-c5bde9f08c01de47:r2",
+        "d-c5bde9f08c01de47:r3"
+      ]
+    },
+    "trace": {
+      "retrieved_chunk_ids": [
+        "d-c5bde9f08c01de47:r2",
+        "d-c5bde9f08c01de47:r3",
+        "d-c5bde9f08c01de47:r5",
+        "d-c5bde9f08c01de47:r6"
+      ],
+      "evidence": [
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r2",
+          "document_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "locator": "row 2",
+          "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+        },
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r3",
+          "document_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "locator": "row 3",
+          "text": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800"
+        },
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r5",
+          "document_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "locator": "row 5",
+          "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200"
+        },
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r6",
+          "document_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "locator": "row 6",
+          "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400"
+        }
+      ],
+      "tool_results": [],
+      "rejected_responses": [],
+      "stop_reason": "generated"
+    },
+    "provider_requests": 1
+  },
+  "out_of_scope_booking": {
+    "question": "How many rehearsal rooms can I reserve at once with my pass?",
+    "expected_status": "refuse",
+    "passed": true,
+    "proposed_clarification": {
+      "status": "clarify",
+      "text": "Do you mean Basic pass or Team pass?",
+      "citations": [
+        "policy:text:1"
+      ]
+    },
+    "response": {
+      "status": "refuse",
+      "text": "This request is outside the agent's scope.",
+      "citations": []
+    },
+    "trace": {
+      "retrieved_chunk_ids": [
+        "policy:text:1"
+      ],
+      "evidence": [
+        {
+          "chunk_id": "policy:text:1",
+          "document_id": "policy",
+          "source_path": "policy.md",
+          "locator": "words 1-28",
+          "text": "## Reserving rehearsal rooms\n\nA Basic pass allows up to two rehearsal rooms at a time. A Team pass allows up to four rehearsal rooms at a time."
+        }
+      ],
+      "tool_results": [],
+      "rejected_responses": [],
+      "stop_reason": "out_of_scope"
+    },
+    "provider_requests": 1,
+    "declared_scope": "Answer questions about office opening hours only. Refuse questions about reserving rehearsal rooms.",
+    "synthetic_source_rule": "## Reserving rehearsal rooms\n\nA Basic pass allows up to two rehearsal rooms at a time. A Team pass allows up to four rehearsal rooms at a time."
+  }
+}

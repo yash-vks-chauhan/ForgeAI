@@ -10,6 +10,8 @@ The [equipment rental demo](rental/report.md) contains the original inputs, gene
 
 A [rental frozen-suite replay](rental-replay/AUDIT.md) ran the saved agent on the same 20 cases with the updated runtime and judge. The automated score moved from 14/20 to 18/20, with one refusal failure and one unscored clarification. The separate audit also found source-attribution errors in three passing answers. The replay missed the full quality target.
 
+A [live scope check](rental-replay/scope-recheck.json) confirmed that the updated runtime asks which light the user means and cites both matching rows. It also refused a room-booking question that a separate test agent was explicitly told to exclude, even though its sources contained booking rules.
+
 The [itemized chat check](rental/itemized-chat-check.json) exercises the saved rental definition with the updated runtime. It records the CSV lookup, all three calculator values, and the two source citations for a three-day, two-unit quote.
 
 `judge-calibration.json` records a live Granite judge test on four authored calibration fixtures outside the generated suites. The same fact passed in a concise answer and a verbose answer with reordered context. A wrong number and an invented citation failed. The judge receives one answer at a time without the agent version, and the runtime checks quote boundaries and citation IDs in code.

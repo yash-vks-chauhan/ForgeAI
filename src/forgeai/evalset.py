@@ -21,7 +21,7 @@ from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document, find_ex
 from forgeai.eval_grounding import SourceGrounding
 from forgeai.eval_questions import verify_extractive_question
 from forgeai.model import ModelClient, ModelError, read_prompt
-from forgeai.refusals import declared_requests, resembles_supported_request
+from forgeai.refusals import declared_requests, refusal_topics, resembles_supported_request
 
 Category = Literal["single", "refusal", "ambiguous", "cross"]
 ExpectedStatus = Literal["answer", "refuse", "clarify"]
@@ -832,14 +832,8 @@ def generate_suite(
     supported = [topic.topic for topic in requirements.topics if topic.status == "supported"]
     if not supported:
         raise EvalGenerationError("Evaluation requires at least one supported topic.", suite)
-    refused = list(
-        dict.fromkeys(
-            chain(
-                requirements.must_refuse_topics,
-                (topic.topic for topic in requirements.topics if topic.status == "unsupported"),
-            )
-        )
-    )
+    explicit_refusals, evidence_gaps = refusal_topics(requirements, corpus)
+    refused = [*explicit_refusals, *evidence_gaps]
     groups = _document_chunks(corpus, supported)
     passages = {
         document.id: _passages(document, groups[document.id]) for document in corpus.documents
@@ -881,7 +875,7 @@ def generate_suite(
             if accepted == target:
                 continue
         if category == "refusal":
-            for question, expectation in declared_requests(requirements):
+            for question, expectation in declared_requests(explicit_refusals, evidence_gaps):
                 if _duplicate(question, suite.cases):
                     continue
                 draft = RefusalDraft(question=question, expectation=expectation)
@@ -1082,7 +1076,7 @@ def generate_suite(
             candidates = []
             for draft in drafts:
                 if category == "refusal" and resembles_supported_request(
-                    draft.question, supported, refused
+                    draft.question, supported, refused, corpus=corpus
                 ):
                     feedback.record(draft.question, "refusal draft asks about a supported topic")
                     continue

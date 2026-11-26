@@ -320,6 +320,95 @@ def test_focused_evidence_keeps_complete_policy_in_neighboring_chunk() -> None:
     )
 
 
+def test_focused_recheck_recovers_card_replacement_and_leaves_hours_unsupported() -> None:
+    corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples" / "library" / "docs")
+    procedure = "Library desk staff can replace a lost card after verifying identity."
+    calls = []
+
+    class MissedCondition:
+        def generate(self, schema_type, *, system, user):
+            content = json.loads(user)
+            if schema_type is FocusedCoverageDecision:
+                calls.append(content["topic"])
+                if content["topic"] == "How to replace a card":
+                    assert procedure in content["excerpts"][0]["text"]
+                    assert "A single complete rule" in system
+            return coverage_reply(
+                schema_type,
+                content,
+                lambda topic: {
+                    "supported": False,
+                    "reason": "No detailed steps or direct schedule were documented.",
+                    "evidence": [],
+                },
+            )
+
+    result, hours = _assess_topics(
+        ["How to replace a card", "Branch opening hours"], corpus, MissedCondition()
+    )
+
+    assert calls == ["How to replace a card", "Branch opening hours"]
+    assert result.status == "supported"
+    [evidence] = result.evidence
+    assert (evidence.source_path, evidence.quote) == ("membership.md", procedure)
+    assert evidence.quote in next(
+        chunk.text for chunk in corpus.chunks if chunk.id == evidence.chunk_id
+    )
+    assert hours.status == "unsupported"
+    assert hours.evidence == []
+
+
+@pytest.mark.parametrize(
+    ("source_text", "expected"),
+    [
+        (
+            "Site supervisors may release an equipment hold after confirming availability.",
+            "supported",
+        ),
+        ("Equipment hold eligibility requires verification from the supervisor.", "unsupported"),
+        (
+            "Site supervisors may release equipment after confirming an equipment hold.",
+            "unsupported",
+        ),
+        (
+            "Site supervisors may release equipment for an equipment hold after confirming availability.",
+            "unsupported",
+        ),
+        ("Site supervisors may release an equipment hold if it is applicable.", "unsupported"),
+        ("Site supervisors may release an equipment hold if eligible.", "unsupported"),
+        (
+            "Site supervisors may release an equipment hold by following the procedure in Appendix A.",
+            "unsupported",
+        ),
+        (
+            'An illustrative example states "Site supervisors may release an equipment hold '
+            'after confirming availability."',
+            "unsupported",
+        ),
+    ],
+)
+def test_focused_recovery_requires_the_exact_operation_and_condition(
+    tmp_path: Path, source_text: str, expected: str
+) -> None:
+    from forgeai.model import ModelError
+
+    (tmp_path / "equipment.md").write_text(source_text, encoding="utf-8")
+
+    class MalformedDecision:
+        def generate(self, schema_type, *, system, user):
+            assert schema_type is FocusedCoverageDecision
+            raise ModelError("Model returned invalid FocusedCoverageDecision after two attempts.")
+
+    [result] = _assess_topics(
+        ["How to release an equipment hold"], load_corpus(tmp_path), MalformedDecision()
+    )
+
+    assert result.status == expected
+    assert [item.quote for item in result.evidence] == (
+        [source_text] if expected == "supported" else []
+    )
+
+
 def test_focused_recheck_recovers_missed_procedures_without_filling_gaps(tmp_path: Path) -> None:
     arrival = "Live presenters must check in at the studio 15 minutes before transmission"
     handover = "The outgoing presenter leaves console settings and cue notes at the desk"

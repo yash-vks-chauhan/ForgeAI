@@ -27,6 +27,7 @@ from forgeai.contracts import (
 from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, find_exact_excerpt
 from forgeai.intake_scope import preserve_explicit_topics
 from forgeai.model import ModelClient, ModelError, read_prompt
+from forgeai.policy_actions import documented_operation_clause
 
 MAX_EVIDENCE_CHARS = 12_000
 COVERAGE_BATCH_SIZE = 4
@@ -264,6 +265,26 @@ def _interview(questions: list[str], ask: Callable[[str], str] | None) -> list[C
     return clarifications
 
 
+def _focused_operation_evidence(
+    topic: str, evidence: list[dict[str, str]], chunks: dict[str, Chunk], paths: dict[str, str]
+) -> VerifiedExcerpt | None:
+    matches: dict[str, VerifiedExcerpt] = {}
+    for excerpt in evidence:
+        quote = documented_operation_clause(topic, excerpt["text"])
+        if quote is None:
+            continue
+        chunk = chunks[excerpt["chunk_id"]]
+        exact = find_exact_excerpt(chunk.text, quote)
+        if exact is not None and exact not in matches:
+            matches[exact] = VerifiedExcerpt(
+                chunk_id=chunk.id,
+                quote=exact,
+                source_path=paths[chunk.document_id],
+                locator=chunk.locator,
+            )
+    return next(iter(matches.values())) if len(matches) == 1 else None
+
+
 def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> list[TopicAssessment]:
     is_batch = len(topics) > 1
     if is_batch:
@@ -310,14 +331,11 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
         except ModelError as error:
             if str(error) != "Model returned invalid FocusedCoverageDecision after two attempts.":
                 raise
-            return [
-                TopicAssessment(
-                    topic=topics[0],
-                    status="unsupported",
-                    reason="The model did not return a usable coverage decision.",
-                    evidence=[],
-                )
-            ]
+            decision = FocusedCoverageDecision(
+                supported=False,
+                reason="The model did not return a usable coverage decision.",
+                evidence=[],
+            )
         decisions = {1: decision}
     texts = {ref: item["text"] for ref, item in evidence_by_ref.items()}
     chunks = {chunk.id: chunk for chunk in corpus.chunks}
@@ -374,6 +392,12 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
                     + "."
                 )
                 verified = []
+        if not supported and not is_batch:
+            operation = _focused_operation_evidence(topic, evidence, chunks, paths)
+            if operation is not None:
+                supported = True
+                reason = "The source states who can perform the requested action and its condition."
+                verified = [operation]
         assessments.append(
             TopicAssessment(
                 topic=topic,

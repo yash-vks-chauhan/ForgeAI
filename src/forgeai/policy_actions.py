@@ -110,3 +110,99 @@ def action_contrast_questions(
     action = _same_obligation(left, right) or _same_obligation(right, left)
     if action:
         yield f"Do I need to {action}?", clarify
+
+
+_HOW_TO = re.compile(
+    r"^(?:(?:please |(?:can|could) you )?(?:explain|tell me|describe) )?"
+    r"how (?:to |(?:do|can|may|should) (?:i|we|you) )([a-z]+) ([^.!?,:]+)[.?]?$",
+    re.IGNORECASE,
+)
+_PROCEDURE_SENTENCE = re.compile(r"(?<=[.!?])\s+|\n[ \t]*\n+")
+_PROCEDURE_ACTION = re.compile(
+    r"^(?:[\w’'-]+(?: +[\w’'-]+){0,7} (?:may|can|must|shall|should) )?"
+    r"(?P<action>[a-z]+) (?P<object>[^,;]+?) (?:only )?"
+    r"(?:after|before|when|if|by|using|at|in|upon|through|with|within) "
+    r"(?P<step>[^.;]+)\.$",
+    re.IGNORECASE,
+)
+_NON_RULE = re.compile(r"^(?:for example|example|illustration|hypothetically)\b|^[\"'“‘>]", re.I)
+_PROCEDURE_OBJECT_STOP = {"a", "an", "the", "my", "our", "your", "their", "his", "her"}
+_OBJECT_LINK = {"and", "except", "for", "of", "or", "to", "while", "without"}
+_STEP_REFERENCE = re.compile(
+    r"^(?:following|consulting|checking|reading|using|referring to) "
+    r"(?:(?:a|an|the|applicable|standard|relevant) )*"
+    r"(?:appendix|document|guidance|guide|instructions?|manual|policy|procedures?|rules?)\b",
+    re.IGNORECASE,
+)
+_GENERIC_STEP = {
+    "a",
+    "an",
+    "the",
+    "applicable",
+    "are",
+    "conditions",
+    "eligible",
+    "is",
+    "it",
+    "met",
+    "they",
+    "was",
+    "were",
+    "appropriate",
+    "guidance",
+    "instructions",
+    "policy",
+    "procedure",
+    "procedures",
+    "required",
+    "rule",
+    "rules",
+    "standard",
+    "usual",
+}
+
+
+def _procedure_words(phrase: str) -> tuple[str, ...]:
+    return tuple(
+        word
+        for word in re.findall(r"[^\W\d_]+", phrase.casefold())
+        if word not in _PROCEDURE_OBJECT_STOP
+    )
+
+
+def _noun_base(word: str) -> str:
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
+def documented_operation_clause(question: str, excerpt: str) -> str | None:
+    """Return a whole rule for the requested how-to action and its direct object."""
+    request = _HOW_TO.fullmatch(" ".join(question.split()))
+    if request is None:
+        return None
+    action, target = request.groups()
+    target_words = tuple(map(_noun_base, _procedure_words(target)))
+    if not target_words:
+        return None
+    for part in _PROCEDURE_SENTENCE.split(excerpt):
+        clause = part.strip()
+        if _NON_RULE.search(clause):
+            continue
+        rule = _PROCEDURE_ACTION.fullmatch(" ".join(clause.split()))
+        if (
+            rule is None
+            or rule["action"].casefold() != action.casefold()
+            or _STEP_REFERENCE.search(rule["step"])
+        ):
+            continue
+        actual_words = _procedure_words(rule["object"])
+        if _OBJECT_LINK.intersection(actual_words):
+            continue
+        object_words = tuple(map(_noun_base, actual_words))
+        detail = set(_procedure_words(rule["step"]))
+        if object_words[-len(target_words) :] == target_words and detail - _GENERIC_STEP:
+            return clause
+    return None
