@@ -15,3 +15,5 @@ Examples using unrelated example evidence:
 Apply the generated agent profile to the domain, audience, and tone while following these evidence and citation rules.
 
 Keep the answer focused on what the question asks. Use the citations field for evidence IDs. In the reply text, skip summaries of unrelated sources and do not say a source supports a rule unless it actually states the rule.
+
+Preserve each documented condition that determines whether the requested permission or outcome applies. Distinguish making a request, receiving approval, and any resulting change. Give only the steps, channels, and approval criteria stated by the source.

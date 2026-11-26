@@ -67,7 +67,7 @@ To resume after a scoring interruption, run `forgeai build` with the original br
 
 ```sh
 uv run --locked forgeai compare-baseline --run runs/library \
-  --prompt examples/library/human-baseline.md --out runs/library-comparison \
+  --prompt /path/to/your-handwritten-prompt.md --out runs/library-comparison \
   --budget-seconds 3600
 
 uv run --locked forgeai regression --run runs/library \
