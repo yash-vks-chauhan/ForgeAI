@@ -15,3 +15,5 @@ The audit verified 10 single-document cases, four refusals, three clarifications
 - One passing eligibility answer described immediately usable cards as being issued immediately. The policy establishes when a new card works after verification. [Eligibility trace](traces/baseline/single-795a3c11d660a80e.json) · [Membership policy](sources/membership.md)
 
 The automated scorecard reports zero unsupported claims. The independent checks above record claims that its judge missed. [Report data](report.json)
+
+A later live chat check returned concise boundary responses for both refusal requests. The runtime omitted factual claims about library staff and stored the original model responses in the traces for inspection. [Refusal recheck](refusal-chat-recheck.json)
