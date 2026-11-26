@@ -30,3 +30,17 @@ def test_explicit_requirement_takes_priority_when_the_draft_is_full() -> None:
     output = preserve_explicit_topics(brief, [f"Existing topic {n}" for n in range(16)])
     assert output[0] == "After-hours access"
     assert len(output) == 16
+
+
+def test_parallel_actions_keep_separate_coverage_checks() -> None:
+    assert preserve_explicit_topics(
+        "Explain how to get or replace an access card.",
+        ["How to get or replace an access card"],
+    ) == ["How to get an access card", "How to replace an access card"]
+
+
+def test_explicit_clarification_behavior_is_kept_as_a_brief_instruction() -> None:
+    assert preserve_explicit_topics(
+        "Ask which item they mean when the catalogue has several matches.",
+        ["Catalogue rates", "Handling multiple matching entries"],
+    ) == ["Catalogue rates"]

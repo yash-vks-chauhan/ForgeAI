@@ -166,6 +166,17 @@ class CandidateBatch(Contract):
     cases: list[CaseDraft] = Field(max_length=4)
 
 
+class SourceSingleQuestion(Contract):
+    ref: int = Field(ge=1)
+    question: NonEmpty
+
+
+class SourceSingleBatch(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 240})
+
+    cases: list[SourceSingleQuestion] = Field(max_length=3)
+
+
 class CrossCandidateBatch(Contract):
     model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 450})
 
@@ -407,6 +418,25 @@ def _passages(document: Document, chunks: list[Chunk]) -> list[_Excerpt]:
                 passages.append(_Excerpt(document, chunk, section))
                 seen.add(key)
     return passages or [_Excerpt(document, chunk, chunk.text) for chunk in chunks]
+
+
+def _atomic_prose_passages(groups: dict[str, list[_Excerpt]]) -> dict[str, list[_Excerpt]]:
+    compact = {}
+    for source_id, passages in groups.items():
+        clauses: dict[str, _Excerpt] = {}
+        for passage in passages:
+            for sentence in re.split(r"(?<=[.!?])\s+", passage.text):
+                sentence = sentence.strip()
+                if (
+                    5 <= len(sentence.split()) <= 65
+                    and sentence[0].isupper()
+                    and sentence[-1] in ".!?"
+                ):
+                    clauses.setdefault(
+                        sentence, _Excerpt(passage.document, passage.chunk, sentence)
+                    )
+        compact[source_id] = list(clauses.values()) or passages
+    return compact
 
 
 def _focused_passages(
@@ -673,6 +703,24 @@ def _catalogue_single(lookup: CatalogueLookupCase, grounding: SourceGrounding) -
     return grounding.canonicalize(_case_from_draft(draft, "single", excerpts))
 
 
+def _source_single_draft(
+    proposal: SourceSingleQuestion, excerpts: dict[int, _Excerpt]
+) -> CaseDraft:
+    excerpt = excerpts.get(proposal.ref)
+    if excerpt is None:
+        raise ValueError("question selected an unavailable source clause")
+    return CaseDraft(
+        question=proposal.question,
+        expectation="Answer the one rule asked about and cite its source.",
+        facts=[
+            {
+                "text": excerpt.text,
+                "evidence": [{"ref": proposal.ref, "quote": excerpt.text}],
+            }
+        ],
+    )
+
+
 def _review_candidates(
     cases: list[EvalCase],
     category: Category,
@@ -738,6 +786,12 @@ def generate_suite(
     passages = {
         document.id: _passages(document, groups[document.id]) for document in corpus.documents
     }
+    prose = {
+        document.id: passages[document.id]
+        for document in corpus.documents
+        if document.kind != "csv"
+    }
+    atomic_prose = _atomic_prose_passages(prose)
     review_prompt = read_prompt("evalset_review")
     rejected: Counter[str] = Counter()
     grounding = SourceGrounding(corpus)
@@ -751,14 +805,8 @@ def generate_suite(
         prompt = read_prompt(prompt_name)
         feedback = _Rejections(rejected, deque(maxlen=3))
         accepted = 0
-        single_passages = passages
         reserve_lookups: list[CatalogueLookupCase] = []
         if category == "single":
-            prose = {
-                document.id: passages[document.id]
-                for document in corpus.documents
-                if document.kind != "csv"
-            }
             limit = target // 2 if prose else target
             lookups = list(islice(catalogue_lookup_cases(corpus, supported), target))
             reserve_lookups = lookups[limit:]
@@ -769,7 +817,6 @@ def generate_suite(
                 accepted += 1
             suite.catalogue_derived_singles = accepted
             if accepted:
-                single_passages = prose or passages
                 notify(category, accepted, target)
             if accepted == target:
                 continue
@@ -836,10 +883,15 @@ def generate_suite(
         max_batches = normal_batches + MAX_RECOVERY_BATCHES
         for batch_index in range(max_batches):
             recovery = batch_index >= normal_batches
+            source_single = (
+                category == "single"
+                and bool(atomic_prose)
+                and (suite.catalogue_derived_singles > 0 or (recovery and accepted > 0))
+            )
             if category == "refusal":
                 excerpts = _evidence_window(corpus.documents, groups, batch_index)
             else:
-                pool = single_passages if category == "single" else passages
+                pool = atomic_prose if source_single else passages
                 if recovery:
                     focused = _recovery_passages(
                         pool, category, batch_index - normal_batches, suite.cases
@@ -911,6 +963,9 @@ def generate_suite(
                     ]
             request_schema = schema_type
             request_prompt = prompt
+            if source_single:
+                request_schema = SourceSingleBatch
+                request_prompt = read_prompt("evalset_single_source")
             paired_options = []
             if source_pairs:
                 paired_options, excerpts = _source_ambiguity_input(
@@ -946,6 +1001,8 @@ def generate_suite(
                 try:
                     if isinstance(draft, SourceAmbiguityQuestion):
                         draft = _source_ambiguity_draft(draft, paired_options)
+                    if isinstance(draft, SourceSingleQuestion):
+                        draft = _source_single_draft(draft, excerpts)
                     previous = [*suite.cases, *candidates]
                     if _duplicate(draft.question, previous) or (
                         category == "ambiguous" and _duplicate_ambiguity(draft.question, previous)

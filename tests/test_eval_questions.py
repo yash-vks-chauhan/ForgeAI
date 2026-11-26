@@ -194,3 +194,20 @@ def test_literal_quantities_support_the_requested_property(question, quote) -> N
 )
 def test_common_question_transitions_preserve_valid_evidence(question, quote) -> None:
     assert verify_extractive_question(make_case(question, quote))
+
+
+@pytest.mark.parametrize(
+    ("question", "quote"),
+    [
+        (
+            "How is the deposit calculated for multiple bookings?",
+            "Multiply the deposit by the quantity at checkout.",
+        ),
+        (
+            "What amounts are included at checkout, and how are they determined?",
+            "Checkout charges include fees and deposits.",
+        ),
+    ],
+)
+def test_single_question_cannot_require_unquoted_facts(question, quote) -> None:
+    assert not verify_extractive_question(make_case(question, quote))

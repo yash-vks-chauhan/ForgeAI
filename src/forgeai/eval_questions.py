@@ -402,6 +402,18 @@ def verify_extractive_question(
     question = original_question.casefold()
     clauses = [unicodedata.normalize("NFKC", ref.quote).casefold() for ref in anchors]
     joined = "\n".join(clauses)
+    if (
+        re.search(r"\band\s+(?:how|what|when|where|whether|why)\b", question)
+        and len([fragment for fragment in _CLAUSE_END.split(joined) if fragment.strip()]) == 1
+    ):
+        return False
+    quantities = r"(?:multiple|several|more than one)"
+    for subject in re.findall(rf"\b{quantities}\s+([^\W\d_]+)", question):
+        if not any(
+            set(_words(subject)) <= set(_words(candidate))
+            for candidate in re.findall(rf"\b(?:{quantities}|each|per)\s+([^\W\d_]+)", joined)
+        ):
+            return False
     digits = _numerals(joined)
     digits.update(
         _COUNT_WORDS[word] for word in normalize_excerpt(joined).split() if word in _COUNT_WORDS

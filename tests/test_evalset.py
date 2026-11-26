@@ -16,6 +16,7 @@ from forgeai.evalset import (
     EvalSuite,
     GoldReview,
     SourceAmbiguityBatch,
+    SourceSingleBatch,
     _omit_one_named_option,
     _verify_ambiguity_options,
     generate_suite,
@@ -88,6 +89,12 @@ class GeneratorFixture:
         self.generation_requests.append(data)
         if self.issue == "invalid schema" and len(self.generation_requests) == 1:
             raise ModelError(f"Model returned invalid {schema_type.__name__} after two attempts.")
+        if schema_type is SourceSingleBatch:
+            assert self.issue == "needs recovery"
+            ref = next(item["ref"] for item in data["excerpts"] if _booth_fact(10) in item["text"])
+            return schema_type.model_validate(
+                {"cases": [{"ref": ref, "question": "When does booth 10 open?"}]}
+            )
         expected_schema, _ = DRAFT_REQUESTS[category]
         assert schema_type is expected_schema
         if category != "refusal":
