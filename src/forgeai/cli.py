@@ -81,7 +81,8 @@ def _build(args: argparse.Namespace) -> int:
 
 
 def _chat(args: argparse.Namespace) -> int:
-    runtime = load_runtime(args.definition)
+    model = OllamaModel(args.model) if args.model else None
+    runtime = load_runtime(args.definition, model=model)
     corpus = runtime.corpus
     paths = {source.id: source.path for source in corpus.documents}
     citations = {
@@ -209,6 +210,9 @@ def main(argv: list[str] | None = None) -> int:
 
     chat = commands.add_parser("chat", help="Chat with a generated definition.")
     chat.add_argument("--definition", required=True, type=Path)
+    chat.add_argument(
+        "--model", help="Override the saved inference model with a local Ollama model."
+    )
     chat.add_argument("--question")
     chat.add_argument("--json", dest="json_output", action="store_true")
     chat.set_defaults(handler=_chat)

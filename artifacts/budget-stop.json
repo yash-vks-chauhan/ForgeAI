@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "status": "incomplete",
+  "stop_reason": "token_budget",
+  "error": "The run reached its token budget.",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": null,
+  "quality_target": 0.85,
+  "score": null,
+  "tournament": null,
+  "unsupported_requirements": [],
+  "remaining_failures": [],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 1,
+    "elapsed_seconds": 0.009,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "model_calls": 0,
+    "estimated_calls": 0
+  }
+}

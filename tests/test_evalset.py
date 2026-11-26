@@ -226,12 +226,12 @@ def test_unverifiable_quotes_cannot_pad_the_quota(corpus) -> None:
     }
 
 
-def test_gold_review_rejects_an_unsupported_fact_even_if_quote_exists(corpus) -> None:
+def test_drafted_answer_cannot_override_the_exact_source_clause(corpus) -> None:
     suite = generate_suite(_requirements(), corpus, GeneratorFixture("unsupported expectation"))
     assert len(suite.cases) == 20
-    assert suite.rejected_candidates == {
-        "gold review found incomplete or unsupported expectations": 1
-    }
+    first = suite.cases[0]
+    assert first.facts[0].text == _booth_fact(1)
+    assert "sunrise" not in first.expectation
 
 
 def test_ambiguity_case_cannot_name_the_alternatives_in_its_question() -> None:
@@ -256,6 +256,19 @@ def test_ambiguity_case_cannot_name_the_alternatives_in_its_question() -> None:
         )
         == "Where must it be returned?"
     )
+
+
+def test_ambiguity_case_cannot_provide_the_unique_value_of_one_option() -> None:
+    draft = AmbiguousDraft(
+        question="Which pass do I get if I’m 14?",
+        expectation="Ask the requester to identify the pass.",
+        context=[
+            {"ref": 1, "label": "Youth", "quote": "The Youth pass is issued from age 7 to 14."},
+            {"ref": 2, "label": "Adult", "quote": "The Adult pass is issued from age 15."},
+        ],
+    )
+    with pytest.raises(ValueError, match="specified a value that distinguishes"):
+        _verify_ambiguity_options(draft)
 
 
 def test_one_source_cannot_satisfy_cross_document_requirement(tmp_path: Path) -> None:

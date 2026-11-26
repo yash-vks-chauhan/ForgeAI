@@ -24,7 +24,7 @@ uv run --locked forgeai build --unattended \
   --brief examples/rental/brief.md --docs examples/rental/docs --out runs/rental
 ```
 
-Omit `--question` to open interactive chat. A run includes its own source snapshot. Keep it with the definition when moving or downloading the run. Use a fresh output directory for each build.
+Omit `--question` to open interactive chat. To chat locally with a definition built on hosted inference, add `--model qwen3:4b-instruct-2507-q4_K_M`. The saved scorecards still report the provider and model used when they were measured. A run includes its own source snapshot. Keep it with the definition when moving or downloading the run. Use a fresh output directory for each build.
 
 The document loader accepts UTF-8 Markdown, text, CSV, and PDFs with extractable text. It records skipped files and preserves PDF pages, CSV rows, and text spans. The library fixture deliberately omits the opening hours requested in its brief. The rental fixture uses a rate-card row and the rental terms to calculate a pickup quote.
 

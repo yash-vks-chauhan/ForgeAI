@@ -9,7 +9,7 @@ from forgeai.contracts import (
     ToolSelection,
 )
 from forgeai.documents import load_corpus
-from forgeai.factory import collect_requirements, generate_definition
+from forgeai.factory import _assess_topics, collect_requirements, generate_definition
 
 
 class FixtureModel:
@@ -35,22 +35,19 @@ class FixtureModel:
                 {
                     "topics": [
                         {
-                            "topic_number": 1,
-                            "supported": True,
-                            "reason": "Expiry is printed in the source.",
+                            "topic_number": topic["topic_number"],
+                            "supported": topic["topic"] == "Permit expiry",
+                            "reason": "Checked the supplied policy.",
                             "evidence": [
                                 {
                                     "chunk_id": chunk_id,
                                     "quote": "31 April" if self.bad_quote else "31 March",
                                 }
-                            ],
-                        },
-                        {
-                            "topic_number": 2,
-                            "supported": False,
-                            "reason": "No opening hours appear in the source.",
-                            "evidence": [],
-                        },
+                            ]
+                            if topic["topic"] == "Permit expiry"
+                            else [],
+                        }
+                        for topic in data["topics"]
                     ]
                 }
             )
@@ -140,7 +137,7 @@ def test_unverifiable_coverage_can_be_recovered_with_a_focused_recheck(tmp_path:
 
     model = RecheckFixture()
     requirements = collect_requirements("Explain permits.", load_corpus(tmp_path), model)
-    assert model.calls.count(CoverageReview) == 2
+    assert model.calls.count(CoverageReview) == 3
     assert requirements.topics[0].status == "supported"
     assert requirements.topics[0].evidence[0].quote == "31 March"
     assert requirements.topics[1].status == "unsupported"
@@ -172,3 +169,91 @@ def test_unsolicited_live_tools_are_omitted(tmp_path: Path) -> None:
         "Explain permits.", load_corpus(tmp_path), OverselectingFixture()
     )
     assert requirements.tools == []
+
+
+def test_invalid_coverage_batch_retries_separately_without_discarding_supported_topics(
+    tmp_path: Path,
+) -> None:
+    from forgeai.model import ModelError
+
+    (tmp_path / "workshop.md").write_text("Admission starts at noon.", encoding="utf-8")
+
+    class FragileCoverage:
+        def generate(self, schema_type, *, system, user):
+            content = json.loads(user)
+            topics = content["topics"]
+            if len(topics) > 1:
+                raise ModelError("Model returned invalid CoverageReview after two attempts.")
+            supported = topics[0]["topic"] == "Admission time"
+            return CoverageReview.model_validate(
+                {
+                    "topics": [
+                        {
+                            "topic_number": 1,
+                            "supported": supported,
+                            "reason": "Checked the source.",
+                            "evidence": [
+                                {
+                                    "chunk_id": content["excerpts"][0]["chunk_id"],
+                                    "quote": "Admission starts at noon.",
+                                }
+                            ]
+                            if supported
+                            else [],
+                        }
+                    ]
+                }
+            )
+
+    results = _assess_topics(
+        ["Admission time", "Ticket price"],
+        load_corpus(tmp_path),
+        FragileCoverage(),
+    )
+    assert [item.status for item in results] == ["supported", "unsupported"]
+
+
+def test_focused_recheck_recovers_missed_procedures_without_filling_gaps(tmp_path: Path) -> None:
+    arrival = "Live presenters must check in at the studio 15 minutes before transmission"
+    handover = "The outgoing presenter leaves console settings and cue notes at the desk"
+    (tmp_path / "arrival.md").write_text(arrival + ".", encoding="utf-8")
+    (tmp_path / "transition.md").write_text(f"# Handover\n\n{handover}.", encoding="utf-8")
+    supported = {"studio arrival procedures": arrival, "Handing over a live show": handover}
+    calls = []
+
+    class MissedProcedures:
+        def generate(self, schema_type, *, system, user):
+            assert schema_type is CoverageReview
+            content = json.loads(user)
+            topics = content["topics"]
+            calls.append(len(topics))
+            if len(topics) == 1:
+                assert "equivalent wording" in system
+            results = []
+            for topic in topics:
+                quote = supported.get(topic["topic"]) if len(topics) == 1 else None
+                evidence = [
+                    {"chunk_id": excerpt["chunk_id"], "quote": quote}
+                    for excerpt in content["excerpts"]
+                    if quote and quote in excerpt["text"]
+                ]
+                results.append(
+                    {
+                        "topic_number": topic["topic_number"],
+                        "supported": bool(evidence),
+                        "reason": "Checked for a substantive answer.",
+                        "evidence": evidence,
+                    }
+                )
+            return CoverageReview.model_validate({"topics": results})
+
+    results = _assess_topics(
+        [*supported, "Studio hire fees"], load_corpus(tmp_path), MissedProcedures()
+    )
+    assert calls == [3, 1, 1, 1]
+    assert [item.status for item in results] == ["supported", "supported", "unsupported"]
+    assert [(item.evidence[0].source_path, item.evidence[0].quote) for item in results[:2]] == [
+        ("arrival.md", arrival),
+        ("transition.md", handover),
+    ]
+    assert results[2].evidence == []

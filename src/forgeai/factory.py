@@ -9,6 +9,7 @@ from forgeai.contracts import (
     AgentDefinition,
     AgentDraft,
     Clarification,
+    CoverageDecision,
     CoverageReview,
     IntakeDraft,
     Requirements,
@@ -20,7 +21,7 @@ from forgeai.contracts import (
     VerifiedExcerpt,
 )
 from forgeai.documents import Chunk, Corpus, find_exact_excerpt
-from forgeai.model import ModelClient, read_prompt
+from forgeai.model import ModelClient, ModelError, read_prompt
 
 MAX_EVIDENCE_CHARS = 12_000
 COVERAGE_BATCH_SIZE = 4
@@ -94,9 +95,36 @@ def _assess_topics(
             for ref, item in evidence_by_ref.items()
         ],
     }
-    review = model.generate(
-        CoverageReview, system=read_prompt("coverage"), user=json.dumps(content)
-    )
+    prompt = read_prompt("coverage" if recheck else "coverage_recheck")
+    try:
+        review = model.generate(CoverageReview, system=prompt, user=json.dumps(content))
+    except ModelError as error:
+        if str(error) != "Model returned invalid CoverageReview after two attempts.":
+            raise
+        if len(topics) > 1:
+            return [
+                result
+                for topic in topics
+                for result in _assess_topics([topic], corpus, model, recheck=False)
+            ]
+        try:
+            decision = model.generate(
+                CoverageDecision,
+                system=prompt + "\nReturn only the coverage decision for topic 1.",
+                user=json.dumps(content),
+            )
+        except ModelError as fallback_error:
+            if str(fallback_error) != "Model returned invalid CoverageDecision after two attempts.":
+                raise
+            return [
+                TopicAssessment(
+                    topic=topics[0],
+                    status="unsupported",
+                    reason="The model did not return a usable coverage decision.",
+                    evidence=[],
+                )
+            ]
+        review = CoverageReview(topics=[decision])
     texts = {ref: item["text"] for ref, item in evidence_by_ref.items()}
     chunks = {chunk.id: chunk for chunk in corpus.chunks}
     paths = {doc.id: doc.path for doc in corpus.documents}
@@ -123,10 +151,6 @@ def _assess_topics(
         supported = decision.supported and citations_valid
         reason = decision.reason
         if decision.supported and not citations_valid:
-            if recheck:
-                assessments.extend(_assess_topics([topic], corpus, model, recheck=False))
-                recheck = False
-                continue
             reason = "The coverage decision did not provide verifiable quotes from the sources."
         verified = []
         if supported:
@@ -148,6 +172,12 @@ def _assess_topics(
                 evidence=verified,
             )
         )
+    if recheck:
+        for index, assessment in enumerate(assessments):
+            if assessment.status == "unsupported":
+                focused = _assess_topics([assessment.topic], corpus, model, recheck=False)[0]
+                if focused.status == "supported":
+                    assessments[index] = focused
     return assessments
 
 

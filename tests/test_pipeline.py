@@ -55,7 +55,7 @@ def factory_inputs(tmp_path, monkeypatch):
             system_prompt="Answer ticket questions.", sources=requirements.sources
         ),
     )
-    monkeypatch.setattr(pipeline, "generate_suite", lambda *args: suite)
+    monkeypatch.setattr(pipeline, "generate_suite", lambda *args, **kwargs: suite)
     return docs, suite
 
 

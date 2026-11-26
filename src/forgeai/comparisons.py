@@ -102,12 +102,15 @@ def compare_baseline(
         factory_only=[
             item["case_id"]
             for item in paired
-            if item["before"] == "pass" and item["after"] != "pass"
+            if item["before"] == "pass" and item["after"] == "fail"
         ],
         supplied_only=[
             item["case_id"]
             for item in paired
-            if item["after"] == "pass" and item["before"] != "pass"
+            if item["after"] == "pass" and item["before"] == "fail"
+        ],
+        unscored_comparisons=[
+            item["case_id"] for item in paired if "unscored" in (item["before"], item["after"])
         ],
         paired=paired,
         usage=budget.summary(),

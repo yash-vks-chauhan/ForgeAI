@@ -424,7 +424,7 @@ def build_run(
             _snapshot(docs, out, corpus)
             write_json(out / "agent.json", selected)
             notify("Generating and verifying the frozen evaluation suite")
-            suite = frozen_suite or generate_suite(requirements, corpus, model)
+            suite = frozen_suite or generate_suite(requirements, corpus, model, progress=notify)
             write_json(out / "evals.json", suite)
             manifest["evaluation_sha256"] = hashlib.sha256(
                 (out / "evals.json").read_bytes()
@@ -488,6 +488,8 @@ def build_run(
                 write_json(out / "agent.json", selected)
                 if best.quality_pass:
                     stop_reason = "quality_target"
+    except KeyboardInterrupt:
+        status, stop_reason, error = "incomplete", "interrupted", "The build was interrupted."
     except BudgetExceeded as exc:
         status, stop_reason, error = "incomplete", f"{exc.limit}_budget", str(exc)
     except EvalGenerationError as exc:

@@ -7,6 +7,7 @@ import json
 import re
 import unicodedata
 from collections import Counter, defaultdict, deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import chain, combinations, islice, zip_longest
 from math import ceil
@@ -14,8 +15,10 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field
 
+from forgeai.catalogue_evals import catalogue_cases
 from forgeai.contracts import Contract, NonEmpty, Requirements, Source
 from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document, find_exact_excerpt
+from forgeai.eval_grounding import SourceGrounding
 from forgeai.model import ModelClient, ModelError, read_prompt
 from forgeai.refusals import declared_requests, resembles_supported_request
 
@@ -75,6 +78,8 @@ class EvalSuite(Contract):
     sources: list[Source] = Field(default_factory=list)
     generation_batches: int = 0
     scope_derived_refusals: int = 0
+    catalogue_derived_ambiguities: int = 0
+    source_derived_crosses: int = 0
     verification_batches: int = 0
     recovery_batches: int = 0
     rejected_candidates: dict[str, int] = Field(default_factory=dict)
@@ -312,7 +317,10 @@ def _source_ambiguity_draft(proposal: SourceAmbiguityQuestion, pairs: list[dict]
     left, right = (option["label"] for option in options)
     return AmbiguousDraft(
         context=options,
-        expectation=f"Ask whether the user means {left} or {right}.",
+        expectation=(
+            "Ask whether the user means a particular alternative. "
+            f"Two possibilities supported by the documents are {left} and {right}."
+        ),
         question=_omit_one_named_option(proposal.question, [left, right]),
     )
 
@@ -508,6 +516,11 @@ def _verify_ambiguity_options(draft: AmbiguousDraft) -> None:
             raise ValueError("ambiguous alternative label was not a short phrase from its quote")
         if any(f" {form} " in question for form in _choice_forms(label)):
             raise ValueError("ambiguous question named a distinction it was supposed to omit")
+    first, second = (
+        set(re.findall(r"\b\d+(?:[.,]\d+)*\b", option.quote)) for option in draft.context
+    )
+    if set(re.findall(r"\b\d+(?:[.,]\d+)*\b", draft.question)) & (first ^ second):
+        raise ValueError("ambiguous question specified a value that distinguishes the alternatives")
 
 
 def _case_from_draft(
@@ -588,7 +601,13 @@ def _review_candidates(
     return set(review.accepted)
 
 
-def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClient) -> EvalSuite:
+def generate_suite(
+    requirements: Requirements,
+    corpus: Corpus,
+    model: ModelClient,
+    *,
+    progress: Callable[[str], None] | None = None,
+) -> EvalSuite:
     """Generate twenty distinct cases, validating all quoted evidence before freezing."""
     suite = EvalSuite(
         cases=[],
@@ -616,13 +635,16 @@ def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClien
     }
     review_prompt = read_prompt("evalset_review")
     rejected: Counter[str] = Counter()
+    grounding = SourceGrounding(corpus)
+
+    def notify(category: str, accepted: int, target: int) -> None:
+        if progress is not None:
+            progress(f"Validated {len(suite.cases)} cases ({category} {accepted}/{target})")
 
     for category, target in CASE_COUNTS.items():
         schema_type, prompt_name = DRAFT_REQUESTS[category]
         prompt = read_prompt(prompt_name)
         feedback = _Rejections(rejected, deque(maxlen=3))
-        source_pairs = _source_pairs(passages) if category == "ambiguous" else []
-        pair_offset = 0
         accepted = 0
         if category == "refusal":
             for question, expectation in declared_requests(requirements):
@@ -634,8 +656,55 @@ def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClien
                 if accepted == target:
                     break
             suite.scope_derived_refusals = accepted
+            if accepted:
+                notify(category, accepted, target)
             if accepted == target:
                 continue
+        if category == "cross":
+            derived = grounding.pair_cross_cases(
+                [case for case in suite.cases if case.category == "single"],
+                limit=target,
+                existing=suite.cases,
+            )
+            suite.cases.extend(derived)
+            accepted = suite.source_derived_crosses = len(derived)
+            if accepted:
+                notify(category, accepted, target)
+            if accepted == target:
+                continue
+        if category == "ambiguous":
+            for contrast in catalogue_cases(corpus, supported):
+                if _duplicate(contrast.question, suite.cases):
+                    continue
+                first, second = (option.label for option in contrast.options)
+                draft = AmbiguousDraft(
+                    question=contrast.question,
+                    expectation=f"Ask which item the user means: {first} or {second}.",
+                    context=[
+                        {"ref": index, "label": option.label, "quote": option.quote}
+                        for index, option in enumerate(contrast.options, start=1)
+                    ],
+                )
+                excerpts = {
+                    index: _Excerpt(contrast.document, option.chunk, option.quote)
+                    for index, option in enumerate(contrast.options, start=1)
+                }
+                try:
+                    case = _case_from_draft(draft, category, excerpts)
+                except ValueError as error:
+                    feedback.record(draft.question, str(error))
+                    continue
+                suite.cases.append(case)
+                accepted += 1
+                if accepted == target:
+                    break
+            suite.catalogue_derived_ambiguities = accepted
+            if accepted:
+                notify(category, accepted, target)
+            if accepted == target:
+                continue
+        source_pairs = _source_pairs(passages) if category == "ambiguous" else []
+        pair_offset = 0
         batch_size = BATCH_SIZES[category]
         normal_batches = ceil(target / batch_size) + MAX_EXTRA_BATCHES
         max_batches = normal_batches + MAX_RECOVERY_BATCHES
@@ -668,6 +737,20 @@ def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClien
                 ],
                 "prior_questions": [case.question for case in suite.cases],
             }
+            if category == "single" and not recovery:
+                used = {
+                    evidence.source_id
+                    for case in suite.cases
+                    for fact in case.facts
+                    for evidence in fact.evidence
+                }
+                available = list(
+                    dict.fromkeys(
+                        item.document for item in excerpts.values() if item.document.id not in used
+                    )
+                )
+                if available:
+                    content["source_focus"] = available[batch_index % len(available)].path
             if feedback.recent:
                 content["rejection_feedback"] = list(feedback.recent)
             if recovery:
@@ -720,6 +803,15 @@ def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClien
                     if _duplicate(draft.question, [*suite.cases, *candidates]):
                         raise ValueError("duplicate question")
                     case = _case_from_draft(draft, category, excerpts)
+                    if category in {"single", "cross"}:
+                        case = grounding.canonicalize(case)
+                        if category == "cross" and not grounding.is_genuinely_cross(case):
+                            raise ValueError("cross answer was already available from one source")
+                        if any(
+                            prior.category == category and grounding.same_facts(case, prior)
+                            for prior in [*suite.cases, *candidates]
+                        ):
+                            raise ValueError("duplicate source fact")
                 except ValueError as error:
                     feedback.record(draft.question, str(error))
                     continue
@@ -751,6 +843,7 @@ def generate_suite(requirements: Requirements, corpus: Corpus, model: ModelClien
                     continue
                 suite.cases.append(case)
                 accepted += 1
+                notify(category, accepted, target)
                 if accepted == target:
                     break
             if accepted == target:
