@@ -1,0 +1,23 @@
+{
+  "surface": "Playwright browser on local same-origin FastAPI and built Vite assets",
+  "provider": "cloudflare",
+  "mode": "fresh unattended browser build with synthetic rental inputs",
+  "reviewer_token_required": true,
+  "browser_display_verified": [
+    "Status: completed",
+    "19/20 passed",
+    "1 unscored",
+    "Rental charge: INR 2,700",
+    "Refundable deposit: INR 2,000",
+    "Pickup total: INR 4,700",
+    "rate-card.csv, row 2",
+    "rental-terms.md, words 1-220",
+    "Calculator, Tool result"
+  ],
+  "download_sha256": "743b405d0dc05e18cbeb75c9abac668318f7175890e561b10923aaf0a345d474",
+  "download_bytes": 49396,
+  "completed_build_model_requests": 98,
+  "combined_build_and_chat_model_requests": 99,
+  "estimated_build_and_chat_neurons": 228.57111,
+  "code_commit": "500f7b8"
+}

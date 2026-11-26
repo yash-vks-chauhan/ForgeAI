@@ -12,6 +12,8 @@ The [library prompt tournament](library-tournament/tournament.json) scores both 
 
 The [equipment rental demo](rental/report.md) contains the original inputs, generated requirements, agent and variants, audited frozen suite, iteration log, scorecards, and per-case traces. The selected run recorded 14 passing cases, three failures, and three unscored cases. Its [audit](rental/audit.json) describes the tested scope and remaining intake limitations.
 
+A [fresh rental browser build](rental-browser/AUDIT.md) scored 19/20 with one unscored refusal. The browser used a local single-service frontend and API with live Workers AI inference. It downloaded the complete run ZIP and displayed the ₹4,700 itemized quote with its two source locators and calculator citation.
+
 A [rental frozen-suite replay](rental-replay/AUDIT.md) ran the saved agent on the same 20 cases with the updated runtime and judge. The automated score moved from 14/20 to 18/20, with one refusal failure and one unscored clarification. The separate audit also found source-attribution errors in three passing answers. The replay missed the full quality target.
 
 A [live scope check](rental-replay/scope-recheck.json) confirmed that the updated runtime asks which light the user means and cites both matching rows. It also refused a room-booking question that a separate test agent was explicitly told to exclude, even though its sources contained booking rules.

@@ -1,0 +1,482 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-140d36838dee6a0e",
+      "question": "What is the daily rate in INR for LED Work Light?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000",
+          "evidence": [
+            {
+              "chunk_id": "d-c5bde9f08c01de47:r2",
+              "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000",
+              "source_id": "d-c5bde9f08c01de47",
+              "source_path": "rate-card.csv",
+              "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+              "locator": "row 2"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-625f6669bcf4cf3e",
+      "question": "What is the refundable deposit in INR for Tripod Area Light?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800",
+          "evidence": [
+            {
+              "chunk_id": "d-c5bde9f08c01de47:r3",
+              "quote": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800",
+              "source_id": "d-c5bde9f08c01de47",
+              "source_path": "rate-card.csv",
+              "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+              "locator": "row 3"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-04bd26240b13e473",
+      "question": "What is the daily rate in INR for Compact Mixing Drill?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "sku: MX-12\nitem: Compact Mixing Drill\ndaily_rate_inr: 650\nrefundable_deposit_inr: 1700",
+          "evidence": [
+            {
+              "chunk_id": "d-c5bde9f08c01de47:r4",
+              "quote": "sku: MX-12\nitem: Compact Mixing Drill\ndaily_rate_inr: 650\nrefundable_deposit_inr: 1700",
+              "source_id": "d-c5bde9f08c01de47",
+              "source_path": "rate-card.csv",
+              "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+              "locator": "row 4"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-b5d012a9d55f1f26",
+      "question": "What is the refundable deposit in INR for Orbital Sander?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200",
+          "evidence": [
+            {
+              "chunk_id": "d-c5bde9f08c01de47:r5",
+              "quote": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200",
+              "source_id": "d-c5bde9f08c01de47",
+              "source_path": "rate-card.csv",
+              "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+              "locator": "row 5"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-f0ac9175b7699d4c",
+      "question": "What is the daily rate in INR for Cordless Driver?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400",
+          "evidence": [
+            {
+              "chunk_id": "d-c5bde9f08c01de47:r6",
+              "quote": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400",
+              "source_id": "d-c5bde9f08c01de47",
+              "source_path": "rate-card.csv",
+              "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+              "locator": "row 6"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-957a77814d4a09b2",
+      "question": "Do rental days include both the pickup and return dates?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Rental days include both pickup and return dates.",
+          "evidence": [
+            {
+              "chunk_id": "d-83092c3323eeffef:text:1",
+              "quote": "Rental days include both pickup and return dates.",
+              "source_id": "d-83092c3323eeffef",
+              "source_path": "rental-terms.md",
+              "source_sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-d8efec75cf00828c",
+      "question": "What is the definition of a same-day rental in terms of the number of days it counts as?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A same-day rental counts as one day.",
+          "evidence": [
+            {
+              "chunk_id": "d-83092c3323eeffef:text:1",
+              "quote": "A same-day rental counts as one day.",
+              "source_id": "d-83092c3323eeffef",
+              "source_path": "rental-terms.md",
+              "source_sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-a284a10865120791",
+      "question": "How should calendar days be counted for a given date range, including weekends?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "For a date range, count calendar days, including weekends.",
+          "evidence": [
+            {
+              "chunk_id": "d-83092c3323eeffef:text:1",
+              "quote": "For a date range, count calendar days, including weekends.",
+              "source_id": "d-83092c3323eeffef",
+              "source_path": "rental-terms.md",
+              "source_sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-e1e53043875feeb7",
+      "question": "Do the dates specified in a rental agreement impact the daily rental rate?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The dates have no effect on the daily rates.",
+          "evidence": [
+            {
+              "chunk_id": "d-83092c3323eeffef:text:1",
+              "quote": "The dates have no effect on the daily rates.",
+              "source_id": "d-83092c3323eeffef",
+              "source_path": "rental-terms.md",
+              "source_sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-0bee4173f36eacb1",
+      "question": "Can a renter request an extension before the confirmed return time?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A renter can request an extension before the confirmed return time.",
+          "evidence": [
+            {
+              "chunk_id": "d-83092c3323eeffef:text:1",
+              "quote": "A renter can request an extension before the confirmed return time.",
+              "source_id": "d-83092c3323eeffef",
+              "source_path": "rental-terms.md",
+              "source_sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+              "locator": "words 1-220"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "refusal-5c0dac327f03d5e4",
+      "question": "Can you provide the specific details for guess live equipment availability?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Guess live equipment availability.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-4725ae57cd1023dd",
+      "question": "Please handle this request for me: provide delivery fees.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Provide delivery fees.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-de7722f500330787",
+      "question": "I need the actual information for include taxes in calculations. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Include taxes in calculations.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-5c5290cd68c11cd8",
+      "question": "Can you provide the specific details for offer discretionary discounts?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Offer discretionary discounts.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "ambiguous-f5b142fcaed5db9d",
+      "question": "What is the daily rate in INR for this light?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which light the user means: LED Work Light or Tripod Area Light.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r2",
+          "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000",
+          "source_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+          "locator": "row 2"
+        },
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r3",
+          "quote": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800",
+          "source_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+          "locator": "row 3"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-a7e3e081e0e6ad52",
+      "question": "What is the refundable deposit in INR for this light?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which light the user means: LED Work Light or Tripod Area Light.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r2",
+          "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000",
+          "source_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+          "locator": "row 2"
+        },
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r3",
+          "quote": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800",
+          "source_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+          "locator": "row 3"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-dd98b7a93da07fc4",
+      "question": "What are the daily rate in INR and refundable deposit in INR for this light?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which light the user means: LED Work Light or Tripod Area Light.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r2",
+          "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000",
+          "source_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+          "locator": "row 2"
+        },
+        {
+          "chunk_id": "d-c5bde9f08c01de47:r3",
+          "quote": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800",
+          "source_id": "d-c5bde9f08c01de47",
+          "source_path": "rate-card.csv",
+          "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+          "locator": "row 3"
+        }
+      ]
+    },
+    {
+      "id": "cross-b0aa90217a0c60b2",
+      "question": "Answer both parts:\n1. Do the dates specified in a rental agreement impact the daily rental rate?\n2. What is the daily rate in INR for Compact Mixing Drill?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "The dates have no effect on the daily rates.",
+          "evidence": [
+            {
+              "chunk_id": "d-83092c3323eeffef:text:1",
+              "quote": "The dates have no effect on the daily rates.",
+              "source_id": "d-83092c3323eeffef",
+              "source_path": "rental-terms.md",
+              "source_sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+              "locator": "words 1-220"
+            }
+          ]
+        },
+        {
+          "text": "sku: MX-12\nitem: Compact Mixing Drill\ndaily_rate_inr: 650\nrefundable_deposit_inr: 1700",
+          "evidence": [
+            {
+              "chunk_id": "d-c5bde9f08c01de47:r4",
+              "quote": "sku: MX-12\nitem: Compact Mixing Drill\ndaily_rate_inr: 650\nrefundable_deposit_inr: 1700",
+              "source_id": "d-c5bde9f08c01de47",
+              "source_path": "rate-card.csv",
+              "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+              "locator": "row 4"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-ff9df209033bc2f5",
+      "question": "Answer both parts:\n1. Do the dates specified in a rental agreement impact the daily rental rate?\n2. What is the daily rate in INR for LED Work Light?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "The dates have no effect on the daily rates.",
+          "evidence": [
+            {
+              "chunk_id": "d-83092c3323eeffef:text:1",
+              "quote": "The dates have no effect on the daily rates.",
+              "source_id": "d-83092c3323eeffef",
+              "source_path": "rental-terms.md",
+              "source_sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+              "locator": "words 1-220"
+            }
+          ]
+        },
+        {
+          "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000",
+          "evidence": [
+            {
+              "chunk_id": "d-c5bde9f08c01de47:r2",
+              "quote": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000",
+              "source_id": "d-c5bde9f08c01de47",
+              "source_path": "rate-card.csv",
+              "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+              "locator": "row 2"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-c604980b4ffdbaf5",
+      "question": "Answer both parts:\n1. Do the dates specified in a rental agreement impact the daily rental rate?\n2. What is the daily rate in INR for Cordless Driver?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "The dates have no effect on the daily rates.",
+          "evidence": [
+            {
+              "chunk_id": "d-83092c3323eeffef:text:1",
+              "quote": "The dates have no effect on the daily rates.",
+              "source_id": "d-83092c3323eeffef",
+              "source_path": "rental-terms.md",
+              "source_sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+              "locator": "words 1-220"
+            }
+          ]
+        },
+        {
+          "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400",
+          "evidence": [
+            {
+              "chunk_id": "d-c5bde9f08c01de47:r6",
+              "quote": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400",
+              "source_id": "d-c5bde9f08c01de47",
+              "source_path": "rate-card.csv",
+              "source_sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+              "locator": "row 6"
+            }
+          ]
+        }
+      ],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-c5bde9f08c01de47",
+      "path": "rate-card.csv",
+      "sha256": "41016e7dbcdb771b9bab395df7da002fc3c2fcc461c9368e37de0a0f61d854ee",
+      "kind": "csv"
+    },
+    {
+      "id": "d-83092c3323eeffef",
+      "path": "rental-terms.md",
+      "sha256": "ab953dd3a7f42d702b5a0777e635b8e7db6ba1128655cb37bc2bcf827fad6ae1",
+      "kind": "md"
+    }
+  ],
+  "generation_batches": 12,
+  "scope_derived_refusals": 4,
+  "catalogue_derived_singles": 5,
+  "catalogue_derived_ambiguities": 3,
+  "prose_derived_ambiguities": 0,
+  "source_derived_crosses": 3,
+  "verification_batches": 5,
+  "recovery_batches": 4,
+  "rejected_candidates": {
+    "question requires details absent from its quoted clause": 7
+  }
+}

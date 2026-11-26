@@ -1,0 +1,105 @@
+{
+  "case_id": "single-140d36838dee6a0e",
+  "question": "What is the daily rate in INR for LED Work Light?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response accurately states the daily rate of 450 INR for the LED Work Light (SKU: TL-04) using the provided citation.",
+  "response": {
+    "status": "answer",
+    "text": "The daily rate for LED Work Light (SKU: TL-04) is 450 INR.",
+    "citations": [
+      "d-c5bde9f08c01de47:r2"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-c5bde9f08c01de47:r2",
+      "d-c5bde9f08c01de47:r3",
+      "d-c5bde9f08c01de47:r5",
+      "d-c5bde9f08c01de47:r6"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r2",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 2",
+        "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r3",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 3",
+        "text": "sku: TL-09\nitem: Tripod Area Light\ndaily_rate_inr: 750\nrefundable_deposit_inr: 1800"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r5",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 5",
+        "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r6",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 6",
+        "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-c5bde9f08c01de47",
+          "column": "item",
+          "value": "LED Work Light",
+          "match_count": 1,
+          "matches": [
+            {
+              "sku": "TL-04",
+              "item": "LED Work Light",
+              "daily_rate_inr": "450",
+              "refundable_deposit_inr": "1000"
+            }
+          ]
+        },
+        "citations": [
+          "d-c5bde9f08c01de47:r2"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-c5bde9f08c01de47"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-c5bde9f08c01de47:r2"
+        ],
+        "cited_evidence_ids": [
+          "d-c5bde9f08c01de47:r2"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response accurately states the daily rate of 450 INR for the LED Work Light (SKU: TL-04) using the provided citation."
+  }
+}

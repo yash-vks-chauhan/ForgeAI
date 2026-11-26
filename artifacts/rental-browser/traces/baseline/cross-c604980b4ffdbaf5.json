@@ -1,0 +1,138 @@
+{
+  "case_id": "cross-c604980b4ffdbaf5",
+  "question": "Answer both parts:\n1. Do the dates specified in a rental agreement impact the daily rental rate?\n2. What is the daily rate in INR for Cordless Driver?",
+  "category": "cross",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response accurately addresses both questions, citing the rental terms and rate card to confirm that daily rates are fixed and provides the correct INR value for the Cordless Driver.",
+  "response": {
+    "status": "answer",
+    "text": "1. The rental days specified in a rental agreement do not affect the daily rental rate. The rate card provides the daily rate in INR for one unit on one calendar day, regardless of the total rental period. The total rental charge is calculated by multiplying the daily rate by the number of rental days and the quantity of units requested. The rental terms explicitly state: 'Rental days include both pickup and return dates. A same-day rental counts as one day. For a date range, count calendar days, including weekends. The dates have no effect on the daily rates.' Therefore, the daily rate remains constant at 550 INR for the Orbital Sander (sku SA-07) and 500 INR for the Cordless Driver (sku DR-18) regardless of how many rental days are selected.\n\n2. The daily rate for Cordless Driver (SKU: DR-18) is 500 INR.",
+    "citations": [
+      "d-83092c3323eeffef:text:1",
+      "d-83092c3323eeffef:text:191",
+      "d-c5bde9f08c01de47:r5",
+      "d-c5bde9f08c01de47:r6"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-83092c3323eeffef:text:1",
+      "d-83092c3323eeffef:text:191",
+      "d-c5bde9f08c01de47:r5",
+      "d-c5bde9f08c01de47:r6",
+      "d-c5bde9f08c01de47:r8",
+      "d-c5bde9f08c01de47:r2"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-83092c3323eeffef:text:1",
+        "document_id": "d-83092c3323eeffef",
+        "source_path": "rental-terms.md",
+        "locator": "words 1-220",
+        "text": "# Fieldspan Equipment Rentals counter terms\n\n## Pickup quote\n\nThe rate card gives the rental rate in INR for one unit on one calendar day and its refundable security deposit. Multiply the daily rate by the rental days and quantity to obtain the rental charge. Multiply the deposit by the quantity, without multiplying it by the rental days. The amount due at pickup is the rental charge plus the refundable deposit. When several SKUs are requested, calculate each line separately and add their amounts due.\n\nRental days include both pickup and return dates. A same-day rental counts as one day. For a date range, count calendar days, including weekends. The dates have no effect on the daily rates.\n\n## Pickup and inspection\n\nBring government-issued photo identification and the confirmation number to the counter. Staff and the renter check and record equipment condition before the equipment leaves. A written quote is valid for 48 hours from issue and does not reserve stock.\n\n## Returns, deposits, and extensions\n\nReturn equipment to the pickup counter by the time shown on the confirmation. A return after the confirmed time incurs one extra day of the booked daily rate per unit for each started 24-hour period of lateness. A renter can request an extension before the confirmed return time. A request alone does not change"
+      },
+      {
+        "chunk_id": "d-83092c3323eeffef:text:191",
+        "document_id": "d-83092c3323eeffef",
+        "source_path": "rental-terms.md",
+        "locator": "words 191-360",
+        "text": "the booked daily rate per unit for each started 24-hour period of lateness. A renter can request an extension before the confirmed return time. A request alone does not change the deadline. Only a confirmed extension does.\n\nIf equipment comes back on time, complete and without new damage, the refundable deposit is returned. Staff start a deposit refund within two business days of inspection. Damage or missing parts are documented before any deduction from the deposit. A late fee is separate from the refundable deposit.\n\n## Cancellation and quote limits\n\nCancel at least 24 hours before the confirmed pickup time for a full refund of any rental charge already paid. A cancellation inside that window incurs one day of the quoted rental charge for each reserved unit. No refundable deposit is collected for a canceled booking.\n\nThe counter terms and rate card cover pickup quotes only. They give no live inventory, delivery fees, taxes, or discretionary discounts. An equipment quote is neither a reservation nor proof that stock is available."
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r5",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 5",
+        "text": "sku: SA-07\nitem: Orbital Sander\ndaily_rate_inr: 550\nrefundable_deposit_inr: 1200"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r6",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 6",
+        "text": "sku: DR-18\nitem: Cordless Driver\ndaily_rate_inr: 500\nrefundable_deposit_inr: 1400"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r8",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 8",
+        "text": "sku: CL-05\nitem: Step Platform\ndaily_rate_inr: 350\nrefundable_deposit_inr: 850"
+      },
+      {
+        "chunk_id": "d-c5bde9f08c01de47:r2",
+        "document_id": "d-c5bde9f08c01de47",
+        "source_path": "rate-card.csv",
+        "locator": "row 2",
+        "text": "sku: TL-04\nitem: LED Work Light\ndaily_rate_inr: 450\nrefundable_deposit_inr: 1000"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-c5bde9f08c01de47",
+          "column": "item",
+          "value": "Cordless Driver",
+          "match_count": 1,
+          "matches": [
+            {
+              "sku": "DR-18",
+              "item": "Cordless Driver",
+              "daily_rate_inr": "500",
+              "refundable_deposit_inr": "1400"
+            }
+          ]
+        },
+        "citations": [
+          "d-c5bde9f08c01de47:r6"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-83092c3323eeffef",
+      "d-c5bde9f08c01de47"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-83092c3323eeffef:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-83092c3323eeffef:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      },
+      {
+        "number": 2,
+        "available_evidence_ids": [
+          "d-c5bde9f08c01de47:r6"
+        ],
+        "cited_evidence_ids": [
+          "d-c5bde9f08c01de47:r6"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response accurately addresses both questions, citing the rental terms and rate card to confirm that daily rates are fixed and provides the correct INR value for the Cordless Driver."
+  }
+}

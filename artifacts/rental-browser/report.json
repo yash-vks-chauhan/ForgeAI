@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "stop_reason": "no_targeted_repair",
+  "error": null,
+  "model": {
+    "provider": "cloudflare",
+    "model_id": "@cf/ibm-granite/granite-4.0-h-micro"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 19,
+    "failed": 0,
+    "unscored": 1,
+    "score": 0.95,
+    "quality_pass": false,
+    "unsupported_claims": 0,
+    "refusal_total": 4,
+    "refusal_passed": 3,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 1
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "baseline",
+      "passed": 19,
+      "total": 20,
+      "unscored": 1
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "refusal-de7722f500330787",
+      "question": "I need the actual information for include taxes in calculations. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "outcome": "unscored",
+      "failure": null,
+      "reason": "Judge call failed: The judge attributed a claim absent from the response text.",
+      "response": {
+        "status": "clarify",
+        "text": "The user is asking about whether taxes are included in the rental charge calculations. Could you clarify if you are asking about the inclusion of taxes in the total amount quoted for the equipment rental?",
+        "citations": [
+          "d-83092c3323eeffef:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": null,
+        "unsupported_claims": [],
+        "judge_reason": null
+      }
+    }
+  ],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 243.923,
+    "input_tokens": 111581,
+    "output_tokens": 5476,
+    "total_tokens": 117057,
+    "model_calls": 98,
+    "estimated_calls": 0,
+    "estimated_workers_ai_neurons": 227.683,
+    "workers_ai_free_daily_allowance": 10000
+  }
+}
