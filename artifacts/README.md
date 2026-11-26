@@ -1,6 +1,6 @@
 # Run evidence
 
-The [recorded demonstration](forgeai-demo.mp4) runs for 4 minutes 54 seconds. It shows the earlier library and rental reports, the itemized quote, a browser rehearsal, and replay instructions.
+The [recorded demonstration](forgeai-demo.mp4) runs for 6 minutes 2 seconds. The original walkthrough shows the factory, itemized quote, and browser rehearsal. The narrated follow-up covers the audited library recovery, rental replay, and Cedar Signal clarification check.
 
 The [completed library demo](library-completed/AUDIT.md) scored 19/20 with all four refusals passing and zero unscored cases. It reused a reviewed frozen suite of previously generated cases. The audit records a judge error and unsupported details that the judge missed.
 

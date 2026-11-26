@@ -26,6 +26,17 @@ uv run --locked forgeai build --unattended \
 
 Omit `--question` to open interactive chat. To chat locally with a definition built on hosted inference, add `--model qwen3:4b-instruct-2507-q4_K_M`. The saved scorecards still report the provider and model used when they were measured. A run includes its own source snapshot. Keep it with the definition when moving or downloading the run. Use a fresh output directory for each build.
 
+Open the archived library agent directly, or allow 40 minutes for a fresh local rehearsal on slower hardware.
+
+```sh
+uv run --locked forgeai chat --definition artifacts/library-completed/agent.json \
+  --model qwen3:4b-instruct-2507-q4_K_M \
+  --question 'What does a guardian need to do when registering a child for a Youth card?'
+
+uv run --locked forgeai build --unattended --budget-seconds 2400 \
+  --brief examples/library/brief.md --docs examples/library/docs --out runs/library-rehearsal
+```
+
 The document loader accepts UTF-8 Markdown, text, CSV, and PDFs with extractable text. It records skipped files and preserves PDF pages, CSV rows, and text spans. The library fixture deliberately omits the opening hours requested in its brief. The rental fixture uses a rate-card row and the rental terms to calculate a pickup quote.
 
 When a request names one catalogue item and gives a quantity and number of days, ForgeAI can calculate the itemized quote directly if the selected tools and exact source rules support it. The reply cites the rate-card row and the pricing policy. When a catalogue lookup could refer to several items with different values, ForgeAI asks which item the user means and cites the matching rows.
