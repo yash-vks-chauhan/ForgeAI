@@ -273,3 +273,62 @@ def test_address_proof_requires_a_qualifying_document() -> None:
     assert verify_extractive_question(
         make_case(question, "A recent water bill is accepted as proof of address.")
     )
+
+
+@pytest.mark.parametrize(
+    ("question", "quote", "valid"),
+    [
+        (
+            "What is the maximum number of tool kits an apprentice can borrow at once?",
+            "An apprentice may borrow up to four tool kits at once, for a loan of 21 days.",
+            True,
+        ),
+        (
+            "What is the maximum number of tool kits an apprentice can borrow at once?",
+            "An apprentice permit is available to residents who are at least 16 years old.",
+            False,
+        ),
+        (
+            "What is the maximum number of tool kits an apprentice can borrow at once?",
+            "An apprentice may exchange a damaged tool kit for free after showing identification.",
+            False,
+        ),
+        (
+            "What is the maximum number of tool kits allowed?",
+            "Members may borrow tool kits for up to 14 calendar days.",
+            False,
+        ),
+        (
+            "What is the maximum number of tool kits allowed?",
+            "Members can borrow six first-aid kits or reserve tool kits at the desk.",
+            False,
+        ),
+        (
+            "What is the maximum number of tool kits allowed?",
+            "Members who borrow tool kits must wait 14 calendar days before another loan.",
+            False,
+        ),
+        (
+            "What is the permitted count of visitor passes?",
+            "Visitor passes are limited to 5 for each organizer.",
+            True,
+        ),
+        (
+            "What is the total number of visitor passes available?",
+            "The total number of visitor passes available is twenty-one.",
+            True,
+        ),
+        (
+            "What is the maximum number of visitor passes?",
+            "The duration for visitor passes is 12 weeks.",
+            False,
+        ),
+        (
+            "What is the maximum number of visitor passes?",
+            "Visitor passes are 12 USD each.",
+            False,
+        ),
+    ],
+)
+def test_number_of_questions_require_a_count_of_the_same_object(question, quote, valid):
+    assert verify_extractive_question(make_case(question, quote)) is valid

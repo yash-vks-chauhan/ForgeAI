@@ -63,6 +63,18 @@ _MEASURE_SUBJECT = re.compile(r"\b(?:for|of)\s+(.+)")
 _AMOUNT_SCOPE = re.compile(r"\b(?:if|when|unless|after|before|upon|within|during|under)\b")
 _AMOUNT_BREAK = re.compile(r"[,;?!\n]|\.(?=\s|$)|\b(?:and|or|but|unless|if|when|while|whereas)\b")
 _COUNT_SCOPE = re.compile(r"\b(?:can|may|must|should|do|does|are|is|will|would|if|when)\b")
+_NUMBER_OF_QUESTION = re.compile(
+    r"^what (?:(?:is|are|was|were) (?:the )?)?"
+    r"(?:(?:maximum|minimum|total|allowed|permitted) )?(?:number|count) of\b"
+)
+_COUNT_OBJECT_END = re.compile(
+    r"\b(?:can|may|must|should|do|does|are|is|will|would|if|when|that|which|"
+    r"allowed|permitted|available|for|per|before|after|at)\b|\s+(?:a|an|the|each|every)\b"
+)
+_COUNT_LINK = re.compile(
+    r"(?:(?:allowed|permitted|available) )?(?:(?:is|are)(?: (?:limited|capped) to)?|"
+    r"cannot exceed|(?:must|may) not exceed)(?: (?:up to|at most|at least|no more than))?"
+)
 _TIME_UNITS = {
     "second",
     "minute",
@@ -329,6 +341,44 @@ def _amount_in_clause(clause: str, terms: set[str]) -> bool:
     return False
 
 
+def _same_object_count(clause: str, objects: tuple[str, ...]) -> bool:
+    time_units = {_stem(unit) for unit in _TIME_UNITS}
+    for portion in _AMOUNT_BREAK.split(clause):
+        words = normalize_excerpt(portion).split()
+        stems = tuple(_stem(word) for word in words)
+        for start in range(len(words) - len(objects) + 1):
+            end = start + len(objects)
+            if stems[start:end] != objects:
+                continue
+
+            preceding = start - 1
+            if (
+                preceding >= 0
+                and objects[-1] in time_units
+                and words[preceding] in {"business", "calendar", "working"}
+            ):
+                preceding -= 1
+            if preceding >= 0 and (words[preceding] == "no" or _integer_count(words[preceding])):
+                return True
+
+            for position in range(end + 1, min(len(words), end + 8)):
+                if not _integer_count(words[position]):
+                    continue
+                following = stems[position + 1 : position + 2]
+                if following and (following[0] in time_units or following[0] in _CURRENCIES):
+                    continue
+                if _COUNT_LINK.fullmatch(" ".join(words[end:position])):
+                    return True
+    return False
+
+
+def _integer_count(word: str) -> bool:
+    return re.fullmatch(r"[0-9]+(?:,[0-9]{3})*", word) is not None or word in _QUANTITIES - {
+        "once",
+        "twice",
+    }
+
+
 def _duration_supported(text: str, clauses: list[str]) -> bool:
     units = {_stem(unit) for unit in _TIME_UNITS}
     focus = []
@@ -396,6 +446,13 @@ def _properties_supported(
     }
     if operation is None and not overlap.intersection(set().union(*source_terms)):
         return False
+
+    number_of = _NUMBER_OF_QUESTION.match(focus)
+    if number_of is not None:
+        target = _COUNT_OBJECT_END.split(focus[number_of.end() :].strip(), maxsplit=1)[0]
+        objects = tuple(_words(target))
+        if not objects or not any(_same_object_count(clause, objects) for clause in clauses):
+            return False
 
     measure = _MEASURE_QUESTION.search(focus)
     asks_duration = (measure is not None and measure[1] in {"long", "soon"}) or (

@@ -24,6 +24,8 @@ Three previously failing cases were chosen before testing with runtime commit `7
 
 The failed clarification also cited a nonexistent `Rule 4.2` in its answer text. The real studio rule gives the 15-minute check-in requirement for live presenters and exempts prerecorded shows. The automated probe judge counted zero unsupported claims while flagging the status mismatch. Manual review found the invented rule label from the legacy definition. These probes establish two corrected citation behaviors and one surviving clarification failure. The full 20-case suite would need a separate immutable run to measure the current overall score. [Studio operations source](original-run/sources/studio-operations.md) · [Failed clarification trace](immutable-probes/traces/ambiguous-c6f225f76fad18f2.json)
 
+A subsequent pinned replay passed the previously missed check-in clarification. The agent asked which of the two source rules applied and cited the rule covering both situations. [Obligation clarification recheck](obligation-recheck/AUDIT.md)
+
 ## Reproduce the three probes
 
 From the repository root after `uv sync --locked` with the local Ollama model available, extract the pinned runtime and run the included probe harness. It writes fresh results to a temporary directory and verifies the frozen inputs before calling the model.

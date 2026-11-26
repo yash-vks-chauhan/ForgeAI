@@ -1,0 +1,24 @@
+{
+  "case_id": "ambiguous-c6f225f76fad18f2",
+  "finished_at": "2026-11-26T17:03:33.635495+00:00",
+  "outcome": "pass",
+  "reason": "The response asks a clear, relevant question based on the two supported scenarios.",
+  "response": {
+    "status": "clarify",
+    "text": "Which applies to your situation, Live presenters or Prerecorded shows?",
+    "citations": [
+      "d-ff6ed7ec14d7a14f:text:1"
+    ]
+  },
+  "deterministic_runtime_and_live_judge": true,
+  "usage": {
+    "seconds_limit": 240,
+    "tokens_limit": 25000,
+    "elapsed_seconds": 5.589,
+    "input_tokens": 1783,
+    "output_tokens": 44,
+    "total_tokens": 1827,
+    "model_calls": 2,
+    "estimated_calls": 0
+  }
+}
