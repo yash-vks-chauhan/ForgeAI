@@ -1,0 +1,291 @@
+{
+  "schema_version": 1,
+  "brief": "Build a desk assistant for the fictional Cedar Signal Community Radio station. Its audience is volunteer presenters preparing a live or prerecorded programme. In plain, concise language, answer questions about presenter clearance, studio arrival, submitting a recording, handing over a live show, reporting faults, and filing show material. Cite the relevant station rule. Ask a focused question when show type or presenter clearance changes the answer. Keep questions about current shift assignments, listener totals, sponsorship prices, or how to fix faulty equipment outside scope. The assistant provides policy guidance only and cannot edit a roster or submit files.",
+  "scope": "Volunteer presenters preparing live or prerecorded programmes at Cedar Signal Community Radio, including procedures for clearance, studio arrival, submission of recordings, handover, incident reporting, and filing of show material",
+  "audience": "volunteer presenters preparing a live or prerecorded programme",
+  "tone": "plain, concise",
+  "must_answer_topics": [
+    "Presenter clearance",
+    "Studio arrival",
+    "Submitting a recording",
+    "Handing over a live show",
+    "Reporting faults",
+    "Filing show material",
+    "How long after the end of transmission must a live presenter file the show log?",
+    "What information must be included in a show log?",
+    "What format must a prerecorded episode be submitted in?",
+    "What is the retention period for routine live recordings?",
+    "What is the retention period for accepted prerecorded episodes?",
+    "When must an incident be recorded in the Incident Register?",
+    "What details must be included in an incident entry?",
+    "What is the retention period for recordings associated with an incident?",
+    "Under what conditions must a presenter receive certification?",
+    "Can a trainee presenter prepare a prerecorded show independently?"
+  ],
+  "must_refuse_topics": [
+    "How to fix faulty equipment",
+    "Current shift assignments",
+    "Listener totals",
+    "Sponsorship prices",
+    "Editing a roster",
+    "Submitting files on behalf of a presenter"
+  ],
+  "topics": [
+    {
+      "topic": "Presenter clearance",
+      "status": "supported",
+      "reason": "Clearance rules for presenters are specified in E1.",
+      "evidence": [
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "A trainee presenter may operate the live console only while a certified operator is in the studio.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "Volunteer presenters receive certification after completing two supervised broadcasts.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Studio arrival",
+      "status": "supported",
+      "reason": "Check-in requirement is stated in E1.",
+      "evidence": [
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "Live presenters must check in at the studio 15 minutes before transmission.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Submitting a recording",
+      "status": "supported",
+      "reason": "Submission rules for prerecorded shows are in E1.",
+      "evidence": [
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "A prerecorded episode must reach the programme intake folder at least 24 hours before its scheduled transmission.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "A prerecorded episode must be submitted as a WAV file.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Handing over a live show",
+      "status": "supported",
+      "reason": "Handover procedures are detailed in E1.",
+      "evidence": [
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "The outgoing live presenter must read the station identification in the final minute of the show.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "The incoming live presenter must confirm handover in the studio log before starting.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "If the next live presenter has not arrived, the outgoing presenter plays the station standby recording and tells the duty coordinator.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Reporting faults",
+      "status": "supported",
+      "reason": "Reporting faults requires informing the duty coordinator and documenting the affected input",
+      "evidence": [
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "In case of a technical fault, tell the duty coordinator and write down the affected input.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        },
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:191",
+          "quote": "case of a technical fault, tell the duty coordinator and write down the affected input.",
+          "source_path": "studio-operations.md",
+          "locator": "words 191-229"
+        }
+      ]
+    },
+    {
+      "topic": "Filing show material",
+      "status": "supported",
+      "reason": "Specifies when a live presenter files the show log.",
+      "evidence": [
+        {
+          "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+          "quote": "A live presenter files the show log within 30 minutes of the end of transmission.",
+          "source_path": "programme-records.md",
+          "locator": "words 1-209"
+        }
+      ]
+    },
+    {
+      "topic": "How long after the end of transmission must a live presenter file the show log?",
+      "status": "supported",
+      "reason": "Specifies the 30-minute deadline after transmission ends.",
+      "evidence": [
+        {
+          "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+          "quote": "A live presenter files the show log within 30 minutes of the end of transmission.",
+          "source_path": "programme-records.md",
+          "locator": "words 1-209"
+        }
+      ]
+    },
+    {
+      "topic": "What information must be included in a show log?",
+      "status": "supported",
+      "reason": "Lists required information in show log",
+      "evidence": [
+        {
+          "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+          "quote": "Each show log lists the programme title, transmission date, and names of the presenters.",
+          "source_path": "programme-records.md",
+          "locator": "words 1-209"
+        }
+      ]
+    },
+    {
+      "topic": "What format must a prerecorded episode be submitted in?",
+      "status": "supported",
+      "reason": "Specifies the required file format for prerecorded episodes.",
+      "evidence": [
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "A prerecorded episode must be submitted as a WAV file.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "What is the retention period for routine live recordings?",
+      "status": "supported",
+      "reason": "States the retention period for routine live recordings.",
+      "evidence": [
+        {
+          "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+          "quote": "Routine live recordings are retained for 60 days.",
+          "source_path": "programme-records.md",
+          "locator": "words 1-209"
+        }
+      ]
+    },
+    {
+      "topic": "What is the retention period for accepted prerecorded episodes?",
+      "status": "supported",
+      "reason": "States the retention period for accepted prerecorded episodes.",
+      "evidence": [
+        {
+          "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+          "quote": "Accepted prerecorded episodes are retained for 120 days in the Broadcast Archive.",
+          "source_path": "programme-records.md",
+          "locator": "words 1-209"
+        }
+      ]
+    },
+    {
+      "topic": "When must an incident be recorded in the Incident Register?",
+      "status": "supported",
+      "reason": "Specifies when an incident must be recorded in the Incident Register.",
+      "evidence": [
+        {
+          "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+          "quote": "Record an incident in the Incident Register. Include the transmission time, a short description, and the affected input or source. The incident entry is due before the presenter's shift ends.",
+          "source_path": "programme-records.md",
+          "locator": "words 1-209"
+        }
+      ]
+    },
+    {
+      "topic": "What details must be included in an incident entry?",
+      "status": "supported",
+      "reason": "Specifies required fields in incident entry.",
+      "evidence": [
+        {
+          "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+          "quote": "Include the transmission time, a short description, and the affected input or source.",
+          "source_path": "programme-records.md",
+          "locator": "words 1-209"
+        }
+      ]
+    },
+    {
+      "topic": "What is the retention period for recordings associated with an incident?",
+      "status": "supported",
+      "reason": "States retention period for incident recordings.",
+      "evidence": [
+        {
+          "chunk_id": "d-8ffdb2c89a46bdb0:text:1",
+          "quote": "A recording associated with an incident is retained for 180 days in the Incident Archive.",
+          "source_path": "programme-records.md",
+          "locator": "words 1-209"
+        }
+      ]
+    },
+    {
+      "topic": "Under what conditions must a presenter receive certification?",
+      "status": "supported",
+      "reason": "Defines certification conditions for presenters.",
+      "evidence": [
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "Volunteer presenters receive certification after completing two supervised broadcasts.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        }
+      ]
+    },
+    {
+      "topic": "Can a trainee presenter prepare a prerecorded show independently?",
+      "status": "supported",
+      "reason": "Confirms independent preparation of prerecorded shows.",
+      "evidence": [
+        {
+          "chunk_id": "d-ff6ed7ec14d7a14f:text:1",
+          "quote": "A trainee may prepare a prerecorded show independently because recording does not require a live console.",
+          "source_path": "studio-operations.md",
+          "locator": "words 1-220"
+        }
+      ]
+    }
+  ],
+  "clarifications": [],
+  "assumptions": [],
+  "tools": [],
+  "sources": [
+    {
+      "id": "d-8ffdb2c89a46bdb0",
+      "path": "programme-records.md",
+      "sha256": "b8dfdc9e22d0e842332a99bb2da86ce4d607c48bf1c0434d2d7aec98c3e3c6aa",
+      "kind": "md"
+    },
+    {
+      "id": "d-ff6ed7ec14d7a14f",
+      "path": "studio-operations.md",
+      "sha256": "81bb6e6fa3f4804cdc33f155ee89b15737e0033c0f3c458455a57cbc394f09f8",
+      "kind": "md"
+    }
+  ],
+  "skipped_inputs": []
+}
