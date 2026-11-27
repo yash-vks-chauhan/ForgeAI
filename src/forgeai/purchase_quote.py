@@ -21,9 +21,6 @@ if TYPE_CHECKING:
 _MAX_REQUEST = 600
 _MAX_QUANTITY = 10_000
 _QUOTE_TOOLS = {"csv_lookup", "calculator"}
-_PRICE_LANGUAGE = re.compile(
-    r"\b(?:quot(?:e[sd]?|ing|ation)|pric(?:e[sd]?|ing)|cost|subtotal|estimate|rates?|how much)\b"
-)
 _WRITE_INTENT = re.compile(
     r"(?:^|\b(?:and|then) )(?:(?:can|could|would|will) you )?(?:please )?(?:"
     r"buy|purchase(?! quote\b)|order|reserve|"
@@ -46,6 +43,10 @@ _CATALOGUE_BROWSE = re.compile(
 )
 _DIRECT_UNIT_PRICE = re.compile(
     r"^(?:what(?: is|'s) .+ per unit\b|what(?: is|'s) (?:the )?unit price\b)"
+)
+_OPEN_PRICE_REQUEST = re.compile(
+    r"(?:what(?: is| are|'s) (?:the )?(?:current )?"
+    r"(?:prices?|rates?|costs?|quote subtotal)|how much(?: should (?:i|we) pay| would it cost)?)"
 )
 _POLICY_QUESTION = re.compile(
     r"^(?:what|which|who|when|where|why|how|explain|describe|do you have|is|are|does)\b.*"
@@ -441,7 +442,6 @@ def prepare_purchase_quote(question: str, registry: ToolRegistry) -> PurchaseQuo
     text = _canonical(question).rstrip("?.!").removesuffix(", please")
     policy_request = _POLICY_QUESTION.search(text) or _QUOTE_POLICY_QUESTION.search(text)
     stock_request = _STOCK_INTENT.search(text)
-    pricing = _PRICE_LANGUAGE.search(text)
     rows = _catalogue_rows(corpus)
     known_item = _mentions_item(text, rows)
     if not policy_request and (stock_request or (_ITEM_AVAILABILITY.search(text) and known_item)):
@@ -458,9 +458,11 @@ def prepare_purchase_quote(question: str, registry: ToolRegistry) -> PurchaseQuo
     if match is None:
         if _CATALOGUE_BROWSE.search(text):
             return _refuse("I can verify one identified catalogue part and quantity per quote.")
-        if policy_request and not _DIRECT_UNIT_PRICE.search(text):
-            return None
-        if pricing or known_item:
+        if (
+            _DIRECT_UNIT_PRICE.search(text)
+            or _OPEN_PRICE_REQUEST.fullmatch(text)
+            or (known_item and (not policy_request or text.startswith("how much")))
+        ):
             return _clarify("What part number and quantity should I use for the purchase quote?")
         return None
     if len(text) > _MAX_REQUEST:

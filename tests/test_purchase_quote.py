@@ -219,6 +219,9 @@ def test_managed_stock_order_and_approval_requests_do_not_execute(tmp_path, monk
         ("What is SP-042 per unit?", "clarify"),
         ("What is SP-042 per unit under the purchasing policy?", "clarify"),
         ("Which catalogue entry is cheapest under the purchasing policy?", "refuse"),
+        ("What are the current prices?", "clarify"),
+        ("How much should I pay?", "clarify"),
+        ("How much should I pay for SP-042 under the purchasing policy?", "clarify"),
         ("SP-042?", "clarify"),
     ],
 )
@@ -252,6 +255,11 @@ def test_explicit_policy_question_with_a_known_part_continues_to_retrieval(tmp_p
         "What does a quote exclude?",
         "Where do I record a supplier quote?",
         "Who approves a quote?",
+        "How do you calculate the quote subtotal?",
+        "How many calendar days is a standard written quote valid after issue?",
+        "Does a quote include freight and tax?",
+        "What currency does the subtotal use?",
+        "How many calendar days is an expedited written quote valid after issue?",
     ],
 )
 def test_documented_policy_questions_continue_to_general_policy_retrieval(tmp_path, question):
