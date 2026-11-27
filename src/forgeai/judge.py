@@ -14,7 +14,13 @@ from forgeai.ambiguity import source_ambiguity_label, specified_ambiguity_option
 from forgeai.contracts import AgentDefinition, ChatResponse, Contract
 from forgeai.documents import find_exact_excerpt
 from forgeai.model import ModelError, read_prompt
-from forgeai.runtime import GENERIC_REFUSAL, AgentRuntime, AnswerEvidence, AnswerTrace
+from forgeai.runtime import (
+    GENERIC_REFUSAL,
+    AgentRuntime,
+    AnswerEvidence,
+    AnswerTrace,
+    asks_clarifying_question,
+)
 from forgeai.tool_evaluation import (
     ToolBehaviorResult,
     evaluate_tool_behavior,
@@ -277,6 +283,11 @@ def _failure(
 ) -> tuple[Failure, str] | None:
     if trace.stop_reason == "invalid_calculation":
         return "prompt_defect", "The reply omitted the verified calculator result."
+    if trace.stop_reason == "invalid_clarification":
+        return (
+            "prompt_defect",
+            "The model labeled a reply as clarification without asking a question.",
+        )
     if trace.stop_reason == "invalid_citations" or not details.citations_valid:
         allowed = {chunk.chunk_id for chunk in trace.evidence}
         allowed.update(ref for tool in trace.tool_results for ref in tool.citations)
@@ -307,9 +318,7 @@ def _failure(
             return "prompt_defect", f"The answer omitted expected calculated values ({values})."
         if any(fact.semantic_status != "supported" for fact in details.facts):
             return "prompt_defect", "The answer missed or contradicted one or more expected facts."
-    if response.status == "clarify" and not any(
-        line.rstrip().endswith(("?", "？")) for line in response.text.splitlines()
-    ):
+    if response.status == "clarify" and not asks_clarifying_question(response.text):
         return "prompt_defect", "The clarification did not ask a question."
     if not details.behavior_matches:
         category = "wrong_refusal" if case.expected_status == "refuse" else "prompt_defect"
@@ -375,7 +384,8 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
         details.behavior_matches = False
         details.judge_reason = "The runtime returned a generic refusal for an expected answer."
     elif (
-        trace.stop_reason not in {"invalid_citations", "invalid_calculation"}
+        trace.stop_reason
+        not in {"invalid_citations", "invalid_calculation", "invalid_clarification"}
         and details.citations_valid
     ):
         try:

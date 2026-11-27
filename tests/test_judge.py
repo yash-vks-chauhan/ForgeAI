@@ -178,17 +178,18 @@ def test_judge_accepts_a_clarifying_question_before_grounded_branch_details(
     )
     clarification = "Which type of loan applies?\n\n" if starts_with_question else ""
     _, citation = _fact(corpus, "general.txt", "Standard book loans last 14 days.")
-    model = ScriptedModel(
-        {
-            "status": "clarify",
-            "text": clarification + "Standard book loans last 14 days.",
-            "citations": [citation],
-        },
-        {"in_scope": True},
-        _verdict(),
-    )
+    candidate = {
+        "status": "clarify",
+        "text": clarification + "Standard book loans last 14 days.",
+        "citations": [citation],
+    }
+    continuation = ({"in_scope": True}, _verdict()) if starts_with_question else (candidate,)
+    model = ScriptedModel(candidate, *continuation)
     [result] = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case])).results
     assert result.outcome == ("pass" if starts_with_question else "fail")
+    if not starts_with_question:
+        assert result.failure == "prompt_defect"
+        assert result.trace.stop_reason == "invalid_clarification"
 
 
 def test_hallucinated_citation_is_a_critical_failure(corpus):

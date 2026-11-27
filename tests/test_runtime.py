@@ -1,5 +1,6 @@
 import json
 from collections import deque
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -214,6 +215,35 @@ def test_original_schedule_lookup_cites_table_and_preserves_declared_field_scope
         item.source_path for item in combined_trace.evidence if item.chunk_id in combined.citations
     } == {"planning.md", "guide.md"}
     assert len(model.calls) == 1
+
+
+def test_library_registration_keeps_both_answers_and_source_citations():
+    corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples/library/docs")
+    definition = _definition()
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {
+            "supported_topics": ["Membership types and eligibility criteria", "Book renewals"],
+            "excluded_topics": [],
+        }
+    )
+    renewal = "Renew before the due date. A held or already overdue book cannot be renewed."
+    model = ScriptedModel({"status": "answer", "text": renewal, "citations": ["E1"]})
+    runtime = AgentRuntime(definition, corpus, model)
+    registration = "What must a parent or guardian do to complete the registration process?"
+
+    direct = runtime.answer(registration)
+    assert direct.status == "answer"
+    assert direct.text.endswith("and sign the consent form.")
+    assert not model.calls
+
+    both, trace = runtime.answer_with_trace(
+        "Answer both parts:\n1. What must a borrower do to renew a loan before the due date?\n"
+        f"2. {registration}"
+    )
+    assert both.status == "answer"
+    assert both.text == f"1. {renewal}\n\n2. {direct.text}"
+    cited_sources = {item.source_path for item in trace.evidence if item.chunk_id in both.citations}
+    assert cited_sources == {"borrowing.md", "membership.md"}
 
 
 def test_numbered_questions_retrieve_and_cite_each_part(tmp_path):
@@ -483,6 +513,19 @@ def test_generated_clarification_cannot_bypass_scope(records):
     assert response.status == "refuse"
     assert trace.stop_reason == "out_of_scope"
     assert model.calls[-1][2]["proposed_clarification"] == "Which tax applies to this loan?"
+
+
+def test_declarative_clarification_is_retried_as_a_direct_answer(records):
+    invalid = {"status": "clarify", "text": "Loans last fourteen days.", "citations": ["E1"]}
+    model = ScriptedModel(invalid, {**invalid, "status": "answer"})
+    reply, trace = AgentRuntime(_definition(), records, model).answer_with_trace(
+        "How long do standard book loans last?"
+    )
+
+    assert reply.status == "answer" and reply.text == "Loans last fourteen days."
+    assert reply.citations == [records.chunks[0].id]
+    assert [item.status for item in trace.rejected_responses] == ["clarify"]
+    assert [schema for schema, _, _ in model.calls] == [ChatResponse, ChatResponse]
 
 
 def test_declared_action_exclusion_bypasses_inference(records):

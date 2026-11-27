@@ -1,4 +1,4 @@
-"""Recognize direct requests that exactly match a declared action exclusion."""
+"""Recognize direct requests for explicitly excluded actions."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ _SCOPE_SUMMARY = re.compile(
 _ACTIONS = frozenset(
     {
         "accept",
+        "access",
         "approve",
         "book",
         "calculate",
@@ -27,10 +28,12 @@ _ACTIONS = frozenset(
         "confirm",
         "create",
         "delete",
+        "disclose",
         "download",
         "edit",
         "estimate",
         "execute",
+        "give",
         "guess",
         "include",
         "issue",
@@ -43,17 +46,42 @@ _ACTIONS = frozenset(
         "renew",
         "reserve",
         "retrieve",
+        "reveal",
         "schedule",
         "send",
         "share",
+        "show",
         "submit",
         "transfer",
         "update",
         "upload",
+        "view",
     }
 )
+_ACTION_FORMS = {
+    **{action: action for action in _ACTIONS},
+    "accessing": "access",
+    "disclosing": "disclose",
+    "performing": "perform",
+    "providing": "provide",
+    "retrieving": "retrieve",
+    "revealing": "reveal",
+    "sharing": "share",
+    "viewing": "view",
+}
 _ACTION_LABEL = re.compile(r"[^\W\d_]+(?: [\w'’-]+){1,19}")
 _NEGATED_LABEL = re.compile(r"\b(?:no|not|never|avoid)\b")
+_ACTION_WORDS = "|".join(sorted(_ACTION_FORMS))
+_ACTION = re.compile(
+    rf"(?P<first>{_ACTION_WORDS})(?: or (?P<second>{_ACTION_WORDS}))? (?P<target>.+)"
+)
+_THIRD_PARTY_RECORDS = re.compile(
+    r"(?:another (?:reader|patron|member|customer|user|person)'s|"
+    r"other (?:readers|patrons|members|customers|users|people)'|someone else's) "
+    r"(?:account|borrowing|loan|personal) (?:information|records?|history|details|data)"
+)
+_RECORD_ACCESS = {"access", "retrieve", "view"}
+_RECORD_DISCLOSURE = {"disclose", "reveal", "share", "provide", "show", "give"}
 _INFORMATION_REQUEST = re.compile(
     r"i need (?:the )?(?:(?:actual|specific) )?information for (?P<action>.+?)"
     r"(?:\. can you give it to me\?)?"
@@ -167,17 +195,48 @@ def explicit_exclusions(system_prompt: str) -> frozenset[str]:
         for topic in candidates - supported
         if _ACTION_LABEL.fullmatch(topic)
         and not _NEGATED_LABEL.search(topic)
-        and topic.split(" ", 1)[0] in _ACTIONS
+        and topic.split(" ", 1)[0] in _ACTION_FORMS
     )
 
 
+def _action_details(phrase: str) -> tuple[frozenset[str], str]:
+    action = _ACTION.fullmatch(phrase.replace("’", "'"))
+    if action is None:
+        return frozenset(), ""
+    verbs = frozenset(_ACTION_FORMS[verb] for verb in (action["first"], action["second"]) if verb)
+    return verbs, action["target"]
+
+
+def _record_actions(verbs: frozenset[str]) -> set[str]:
+    return {
+        kind
+        for kind, actions in (("access", _RECORD_ACCESS), ("disclose", _RECORD_DISCLOSURE))
+        if verbs & actions
+    }
+
+
 def requests_excluded_action(question: str, exclusions: frozenset[str]) -> bool:
-    """Match one affirmative action request after removing a plain request wrapper."""
+    """Match an affirmative request to an explicitly excluded operation."""
     text = _normalize(question)
     information = _INFORMATION_REQUEST.fullmatch(text)
     action = information["action"] if information else _REQUEST_PREFIX.sub("", text, count=1)
     action = action.rstrip(".!?").removesuffix(", please").removesuffix(" please")
-    return action in exclusions
+    if action in exclusions:
+        return True
+    requested, target = _action_details(action)
+    if not requested:
+        return False
+    for exclusion in exclusions:
+        excluded, subject = _action_details(exclusion)
+        if target == subject and requested <= excluded:
+            return True
+        if (
+            _THIRD_PARTY_RECORDS.fullmatch(target.removeprefix("me ").removeprefix("us "))
+            and _THIRD_PARTY_RECORDS.fullmatch(subject)
+            and _record_actions(requested) & _record_actions(excluded)
+        ):
+            return True
+    return False
 
 
 def excludes_outside_service_pricing(system_prompt: str, question: str) -> bool:

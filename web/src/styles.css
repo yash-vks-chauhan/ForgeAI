@@ -46,6 +46,11 @@ button {
 button:disabled { opacity: .58; cursor: default; }
 section > button { margin-top: .7rem; }
 small { color: #4b5664; }
+.score-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .65rem; }
+.quality-status { border: 1px solid transparent; border-radius: .35rem; padding: .12rem .45rem; font-weight: 600; }
+.quality-met { color: #18523c; background: #e7f5ec; border-color: #b8ddc7; }
+.quality-unmet { color: #783517; background: #fff0e6; border-color: #f1ccb7; }
+.quality-reasons { margin-top: -.4rem; }
 details { margin: .55rem 0; }
 summary { cursor: pointer; }
 pre { overflow: auto; max-height: 22rem; padding: .65rem; background: #f5f7fa; }

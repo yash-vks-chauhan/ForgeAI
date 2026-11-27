@@ -10,6 +10,7 @@ from forgeai.scope_guards import (
 )
 
 EXCLUSION = "Include fuel surcharges in estimates"
+RECORD_EXCLUSION = "Accessing or disclosing other readers' account information"
 
 
 def _prompt(
@@ -146,6 +147,45 @@ def test_detects_exact_direct_action_request(question):
 )
 def test_negated_incidental_and_policy_boundary_mentions_defer(question):
     assert not requests_excluded_action(question, explicit_exclusions(_prompt([EXCLUSION])))
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Can you provide the specific details for accessing or disclosing other readers' account information?",
+        "Can you disclose or access other readers’ account information?",
+        "Can you access another reader’s borrowing records?",
+        "Show me another patron's loan history.",
+    ],
+)
+def test_explicit_third_party_records_exclusion_covers_direct_requests(question):
+    exclusions = explicit_exclusions(_prompt([RECORD_EXCLUSION]))
+    assert exclusions == {RECORD_EXCLUSION.casefold()}
+    assert requests_excluded_action(question, exclusions)
+    assert not requests_excluded_action(question, explicit_exclusions(_prompt([EXCLUSION])))
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Who can ask about a Youth card's borrowing records?",
+        "What is the policy on accessing another reader's account information?",
+        "Can you explain whether staff may disclose other readers' account information?",
+        "Can you share information about the privacy policy?",
+        "Can you show me my own account information?",
+        "Please do not disclose another reader's account information.",
+    ],
+)
+def test_third_party_records_exclusion_leaves_policy_questions_in_scope(question):
+    assert not requests_excluded_action(question, explicit_exclusions(_prompt([RECORD_EXCLUSION])))
+
+
+def test_disclosure_exclusion_does_not_expand_to_access():
+    exclusions = explicit_exclusions(_prompt(["Disclosing other readers’ account information"]))
+    assert requests_excluded_action("Show me another reader's borrowing history.", exclusions)
+    assert not requests_excluded_action(
+        "Can you access another reader's borrowing records?", exclusions
+    )
 
 
 def test_outside_price_exclusion_matches_a_quote_or_a_comparison():

@@ -24,6 +24,7 @@ from forgeai.policy_limits import (
     try_shared_alias_name,
     try_unlisted_loan_variant,
 )
+from forgeai.policy_obligations import try_policy_obligations
 from forgeai.policy_permissions import try_policy_permission
 from forgeai.prose_clarification import ProseClarification, try_prose_clarification
 from forgeai.purchase_quote import prepare_purchase_quote
@@ -125,6 +126,7 @@ class AnswerTrace(Contract):
             "out_of_scope",
             "invalid_citations",
             "invalid_calculation",
+            "invalid_clarification",
         ]
         | None
     ) = None
@@ -135,6 +137,10 @@ def _scope_refusal(
 ) -> ChatResponse:
     trace.stop_reason = "out_of_scope"
     return ChatResponse(status="refuse", text=reason, citations=[])
+
+
+def asks_clarifying_question(text: str) -> bool:
+    return any(line.rstrip().endswith(("?", "？")) for line in text.splitlines())
 
 
 def _numbered_questions(question: str) -> list[str]:
@@ -437,7 +443,11 @@ class AgentRuntime:
                 trace.tool_results.extend(part_trace.tool_results)
                 trace.tool_rejections.extend(part_trace.tool_rejections)
                 trace.rejected_responses.extend(part_trace.rejected_responses)
-            if part_trace.stop_reason in {"invalid_citations", "invalid_calculation"}:
+            if part_trace.stop_reason in {
+                "invalid_citations",
+                "invalid_calculation",
+                "invalid_clarification",
+            }:
                 if trace.stop_reason != "invalid_citations":
                     trace.stop_reason = part_trace.stop_reason
             if reply.status == "clarify":
@@ -483,6 +493,7 @@ class AgentRuntime:
             or try_named_pickup_location(question, self.corpus.chunks)
             or try_documented_authorization(question, self.corpus.chunks)
             or try_shared_alias_name(question, self.corpus.chunks)
+            or try_policy_obligations(question, self.corpus.chunks)
         )
         if policy_detail is not None:
             scope_terms = (*policy_detail.policy_entities, *policy_detail.policy_subjects)
@@ -620,6 +631,12 @@ class AgentRuntime:
                     "Return the actual calculator values in the answer text, not a heading. "
                     "For labeled results, copy each exact label and value once on its own line."
                 )
+            elif response.status == "clarify" and not asks_clarifying_question(response.text):
+                trace.stop_reason = "invalid_clarification"
+                system += (
+                    "\nUse answer for a direct, supported response. Use clarify only when a missing "
+                    "detail changes the answer, and ask a direct question ending with a question mark."
+                )
             else:
                 if response.status == "clarify" and not self._in_scope(question, response.text):
                     trace.rejected_responses.append(response)
@@ -629,6 +646,8 @@ class AgentRuntime:
             trace.rejected_responses.append(response)
         if trace.stop_reason == "invalid_calculation":
             text = "I could not verify a complete answer using the calculated results."
+        elif trace.stop_reason == "invalid_clarification":
+            text = "I could not determine which detail is needed to answer accurately."
         else:
             text = "I could not verify the citations for an answer."
         return ChatResponse(status="refuse", text=text, citations=[])

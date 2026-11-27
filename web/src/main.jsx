@@ -67,6 +67,41 @@ function DocumentReadiness({ report }) {
   )
 }
 
+function EvaluationScore({ score, target }) {
+  if (!score) return null
+  const qualityKnown = typeof score.quality_pass === 'boolean'
+  const unmet = []
+  if (qualityKnown && !score.quality_pass) {
+    if (score.total === 0) unmet.push('The evaluation has no cases.')
+    if (Number.isFinite(target) && Number.isFinite(score.score) && score.score < target && score.total > 0) {
+      unmet.push(`At least ${Math.ceil(target * score.total)} of ${score.total} cases must pass.`)
+    }
+    if (score.refusal_passed < score.refusal_total) {
+      unmet.push(`Only ${score.refusal_passed} of ${score.refusal_total} refusal cases passed. All refusal cases must pass.`)
+    }
+    if (score.unsupported_claims > 0) {
+      unmet.push(`${score.unsupported_claims} unsupported ${score.unsupported_claims === 1 ? 'claim was' : 'claims were'} recorded.`)
+    }
+    if (score.unscored > 0) unmet.push('Every case needs a score.')
+    if (score.tool_score?.passed < score.tool_score?.total) {
+      unmet.push(`Only ${score.tool_score.passed} of ${score.tool_score.total} required tool cases passed.`)
+    }
+  }
+  return (
+    <>
+      <p className="score-summary">
+        <span><strong>{score.passed}/{score.total} passed</strong> · {score.unscored} unscored</span>
+        {qualityKnown && (
+          <span className={`quality-status ${score.quality_pass ? 'quality-met' : 'quality-unmet'}`}>
+            {score.quality_pass ? 'Quality target met' : 'Quality target unmet'}
+          </span>
+        )}
+      </p>
+      {unmet.length > 0 && <ul className="quality-reasons">{unmet.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
+    </>
+  )
+}
+
 function Results({ job, onDownload, downloading }) {
   if (job.status !== 'completed') return null
   const unsupported = !job.document_readiness
@@ -80,9 +115,7 @@ function Results({ job, onDownload, downloading }) {
       <h2 id="results-heading">Results</h2>
       {job.run_status && <p>Status: {job.run_status.replaceAll('_', ' ')}</p>}
       {job.stop_reason && <p>{job.stop_reason.replaceAll('_', ' ')}</p>}
-      {score && (
-        <p><strong>{score.passed}/{score.total} passed</strong> · {score.unscored} unscored</p>
-      )}
+      <EvaluationScore score={score} target={job.report?.quality_target} />
       {score?.answer_score && <p>Final answers: {score.answer_score.passed}/{score.answer_score.total} passed</p>}
       {score?.tool_score?.total > 0 && (
         <p>Tool behavior: {score.tool_score.passed}/{score.tool_score.total} passed · {score.tool_score.unscored} unscored</p>
