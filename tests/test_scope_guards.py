@@ -6,16 +6,25 @@ from forgeai.scope_guards import (
     excludes_outside_service_pricing,
     explicit_exclusions,
     requests_excluded_action,
+    supports_policy_subject,
 )
 
 EXCLUSION = "Include fuel surcharges in estimates"
 
 
-def _prompt(excluded=(), supported=("Explain the published estimates",), repair=""):
+def _prompt(
+    excluded=(),
+    supported=("Explain the published estimates",),
+    repair="",
+    *,
+    profile="Use the reviewed policy.",
+    **metadata,
+):
     scope = json.dumps(
-        {"supported_topics": list(supported), "excluded_topics": list(excluded)}, indent=2
+        {"supported_topics": list(supported), "excluded_topics": list(excluded), **metadata},
+        indent=2,
     )
-    return "Use the reviewed policy.\n\nScope restrictions from intake:\n" + scope + repair
+    return profile + "\n\nScope restrictions from intake:\n" + scope + repair
 
 
 def test_reads_exact_action_labels_from_valid_scope_metadata():
@@ -36,6 +45,54 @@ def test_reads_exact_action_labels_from_valid_scope_metadata():
         "include fuel surcharges in estimates",
         "edit the staff rota",
     }
+
+
+@pytest.mark.parametrize("metadata", [{}, {"unsupported_topics": ["Gate opening hours"]}])
+def test_older_intake_metadata_keeps_the_scope_prose_fallback(metadata):
+    prompt = _prompt(profile="Scope: Collections and facility details.", **metadata)
+    assert supports_policy_subject(prompt, "facility details", include_summary=True)
+    assert not supports_policy_subject(prompt, "facility details")
+
+
+def test_validated_summary_takes_precedence_over_model_scope_prose():
+    prompt = _prompt(
+        excluded=[EXCLUSION],
+        profile="Scope: External providers and fuel surcharges.",
+        scope_summary="Information about desk usage and facility details.",
+        unsupported_topics=["Gate opening hours"],
+        repair="\n\nEvaluation repair:\nKeep answers brief.",
+    )
+
+    assert supports_policy_subject(prompt, "desk usage", include_summary=True)
+    assert supports_policy_subject(prompt, "facility details", include_summary=True)
+    assert not supports_policy_subject(prompt, "external providers", include_summary=True)
+    assert not supports_policy_subject(prompt, "facility details")
+    assert explicit_exclusions(prompt) == {EXCLUSION.casefold()}
+
+
+def test_explicit_exclusion_overrides_a_matching_summary():
+    prompt = _prompt(
+        excluded=["Provide loan availability"],
+        scope_summary="Desk usage, facility details, and loan availability",
+    )
+
+    assert supports_policy_subject(prompt, "facility details", include_summary=True)
+    assert not supports_policy_subject(prompt, "loan availability", include_summary=True)
+    assert not supports_policy_subject(
+        prompt, "facility details", related=("loan availability",), include_summary=True
+    )
+
+
+@pytest.mark.parametrize("summary", [None, [], 7, "", "\t\n"])
+def test_malformed_scope_summary_cannot_activate_prose_scope(summary):
+    prompt = _prompt(
+        excluded=[EXCLUSION],
+        profile="Scope: Collections and facility details.",
+        scope_summary=summary,
+    )
+
+    assert not supports_policy_subject(prompt, "facility details", include_summary=True)
+    assert explicit_exclusions(prompt) == frozenset()
 
 
 @pytest.mark.parametrize(

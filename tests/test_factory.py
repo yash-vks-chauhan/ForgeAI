@@ -20,6 +20,10 @@ from forgeai.factory import (
     collect_requirements,
     generate_definition,
 )
+from forgeai.judge import CaseResult, summarize_results
+from forgeai.pipeline import _alternative, propose_repair
+from forgeai.runtime import AnswerTrace
+from forgeai.scope_guards import supports_policy_subject
 
 
 def coverage_reply(schema_type, data, decision_for):
@@ -107,6 +111,7 @@ def test_grounding_excludes_unsupported_topics(tmp_path: Path) -> None:
         "supported_topics": ["Permit expiry"],
         "excluded_topics": ["Account edits"],
         "unsupported_topics": ["Gate opening hours"],
+        "scope_summary": "Gardens office permits",
     }
 
 
@@ -157,6 +162,44 @@ def test_generation_retains_explicit_both_options_policy_if_model_drops_it(tmp_p
         "ask which option applies and give the relevant source-backed details for both"
         in definition.system_prompt
     )
+
+
+def test_validated_scope_survives_a_prompt_tournament_and_repair(tmp_path):
+    (tmp_path / "policy.md").write_text("Permits expire on 31 March.", encoding="utf-8")
+    model = FixtureModel()
+    requirements = collect_requirements("Explain permits and hours.", load_corpus(tmp_path), model)
+    requirements.scope = "Garden permits, desk usage, and facility details"
+    baseline = generate_definition(requirements, model, model_id="fixture")
+
+    class AlternateModel:
+        def generate(self, schema, *, system, user):
+            return schema(system_prompt="Explain the permit and cite the relevant policy.")
+
+    alternate = _alternative(baseline, requirements, AlternateModel())
+    scorecard = summarize_results(
+        [
+            CaseResult(
+                case_id="scope-probe",
+                category="single",
+                question="When does my permit expire?",
+                expected_status="answer",
+                outcome="fail",
+                failure="wrong_refusal",
+                reason="The agent refused a documented request.",
+                trace=AnswerTrace(),
+            )
+        ]
+    )
+    repaired = propose_repair(alternate, scorecard)
+    assert repaired is not None
+    revision, _ = repaired
+
+    for definition in (baseline, alternate, revision):
+        assert supports_policy_subject(
+            definition.system_prompt, "facility details", include_summary=True
+        )
+        assert supports_policy_subject(definition.system_prompt, "desk usage", include_summary=True)
+        assert not supports_policy_subject(definition.system_prompt, "facility details")
 
 
 def test_scope_linkers_do_not_require_a_separate_action_quote(tmp_path):

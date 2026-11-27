@@ -632,13 +632,13 @@ def generate_definition(
     }
     draft = model.generate(AgentDraft, system=read_prompt("generate"), user=json.dumps(context))
     # Preserve these requirements even if the generated prose loses a scope restriction.
-    scope_rules = json.dumps(
-        {
-            "supported_topics": supported,
-            "excluded_topics": context["excluded_topics"],
-            "unsupported_topics": unsupported,
-        }
-    )
+    scope_rules = {
+        "supported_topics": supported,
+        "excluded_topics": requirements.must_refuse_topics,
+        "unsupported_topics": unsupported,
+    }
+    if summary := requirements.scope.strip():
+        scope_rules["scope_summary"] = summary
     guidance = draft.system_prompt
     if requests_branch_details(requirements.brief) and not requests_branch_details(guidance):
         guidance = (
@@ -647,7 +647,7 @@ def generate_definition(
             + guidance
         )
     return AgentDefinition(
-        system_prompt=with_intake_scope(guidance, scope_rules),
+        system_prompt=with_intake_scope(guidance, json.dumps(scope_rules)),
         retrieval=draft.retrieval,
         tool_ids=[tool.tool_id for tool in requirements.tools],
         sources=requirements.sources,

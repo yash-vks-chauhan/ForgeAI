@@ -20,6 +20,7 @@ from forgeai.policy_limits import (
     try_documented_action_refusal,
     try_documented_authorization,
     try_named_pickup_location,
+    try_shared_alias_name,
     try_unlisted_loan_variant,
 )
 from forgeai.policy_permissions import try_policy_permission
@@ -48,6 +49,9 @@ if TYPE_CHECKING:
     from forgeai.model import ModelClient
 
 MAX_TOOL_CALLS = 2
+GENERIC_REFUSAL = (
+    "This request falls outside what I can answer from the supplied sources and scope."
+)
 QUESTION_LIST_HEADER = re.compile(
     r"(?:questions|answer (?:all|both|each)(?: of)? (?:the )?(?:parts|questions))\s*:",
     re.IGNORECASE,
@@ -475,6 +479,7 @@ class AgentRuntime:
             try_unlisted_loan_variant(question, self.corpus.chunks)
             or try_named_pickup_location(question, self.corpus.chunks)
             or try_documented_authorization(question, self.corpus.chunks)
+            or try_shared_alias_name(question, self.corpus.chunks)
         )
         if policy_detail is not None:
             scope_terms = (*policy_detail.policy_entities, *policy_detail.policy_subjects)
@@ -582,7 +587,7 @@ class AgentRuntime:
                 trace.stop_reason = "generated"
                 return ChatResponse(
                     status="refuse",
-                    text="This request falls outside what I can answer from the supplied sources and scope.",
+                    text=GENERIC_REFUSAL,
                     citations=[],
                 )
             response = response.model_copy(

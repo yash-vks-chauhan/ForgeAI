@@ -330,6 +330,7 @@ def try_prose_clarification(
                 aliases[(anchors[0].document_id, contrast)] = tuple(dict.fromkeys(anchors))
         if len(aliases) == 1:
             (_, contrast), evidence = next(iter(aliases.items()))
+            subjects = contrast.scope_subjects
             return ProseClarification(
                 ChatResponse(
                     status="clarify",
@@ -337,11 +338,9 @@ def try_prose_clarification(
                     citations=[chunk.id for chunk in evidence],
                 ),
                 evidence,
-                policy_subject=(
-                    f"available at each {contrast.place_kind}" if contrast.place_kind else None
-                ),
+                policy_subject=subjects[0] if subjects else None,
                 policy_entities=(contrast.alias, *(label for label, _ in contrast.options)),
-                scope_alternatives=(f"{contrast.place_kind} usage",) if contrast.place_kind else (),
+                scope_alternatives=subjects[1:],
             )
     count = _COUNT.fullmatch(normalized)
     required_count = _REQUIRED_COUNT.fullmatch(normalized)

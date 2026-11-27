@@ -5,6 +5,7 @@ from forgeai.policy_limits import (
     try_documented_action_refusal,
     try_documented_authorization,
     try_named_pickup_location,
+    try_shared_alias_name,
     try_unlisted_loan_variant,
 )
 
@@ -69,6 +70,37 @@ def test_authority_yes_no_question_reports_explicit_restriction_without_performi
         try_documented_authorization("Can the field office authorize individual bookings?", [guide])
         is None
     )
+
+
+def test_reports_documented_authorization_for_one_action_without_generalizing():
+    guide = _chunk(
+        "The permit office does not authorize creating or confirming individual bookings."
+    )
+    assert (
+        try_documented_authorization(
+            "Does the permit office authorize creating individual bookings?", [guide]
+        )
+        is not None
+    )
+    assert (
+        try_documented_authorization(
+            "Does the permit office authorize deleting individual bookings?", [guide]
+        )
+        is None
+    )
+
+
+def test_shared_label_question_reports_the_literal_name_and_sets_scope_subjects():
+    guide = _chunk(
+        "The dry bag is available only at East Desk. The lens case is available only at West Desk. "
+        "Staff sometimes call both items a transport pack."
+    )
+    result = try_shared_alias_name("What do staff sometimes call both items?", [guide])
+    assert result is not None
+    assert result.response.text == "Staff sometimes call both items a transport pack."
+    assert result.response.citations == [guide.id]
+    assert "desk usage" in result.policy_subjects
+    assert try_shared_alias_name("What do suppliers sometimes call both items?", [guide]) is None
 
 
 def test_partially_known_loan_inventory_states_the_confirmed_item_and_missing_size():

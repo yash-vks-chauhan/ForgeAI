@@ -10,7 +10,7 @@ from forgeai.ambiguity import choice_forms
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk, find_exact_excerpt
 from forgeai.eval_grounding import _source_passages
-from forgeai.policy_aliases import _AVAILABLE
+from forgeai.policy_aliases import _AVAILABLE, anchored_aliases
 from forgeai.policy_deadlines import _EXAMPLE_BLOCK, _policy_sections
 from forgeai.prose_clarification import _paragraphs
 
@@ -72,6 +72,10 @@ _DENIAL = re.compile(
 )
 _AUTHORIZATION_QUERY = re.compile(
     r"(?:can|does) [^?]+ (?:authori[sz]e|allow|permit) [^?]+\?", re.IGNORECASE
+)
+_ALIAS_NAME_QUERY = re.compile(
+    rf"what do (?P<speaker>{_NOUN}?) (?:sometimes |also )?call both (?:items|options)\?",
+    re.IGNORECASE,
 )
 _ITEM_FAMILY = r"(?:loan|loaner|borrowable) "
 _SIZE = r"(?:extra[- ](?:small|large)|small|medium|large|xxs|xs|xl|xxl|2xl|3xl)"
@@ -278,8 +282,12 @@ def try_documented_authorization(question: str, chunks: list[Chunk]) -> ScopedPo
             continue
         issuer = re.escape(rule["issuer"].casefold())
         item = re.escape(rule["object"].casefold())
-        if re.fullmatch(
-            rf"(?:can|does) {issuer} (?:authori[sz]e|allow|permit) {item}\?", normalized
+        match = re.fullmatch(
+            rf"(?:can|does) {issuer} (?:authori[sz]e|allow|permit) (?:(?P<action>{_RULE_VERBS}) )?{item}\?",
+            normalized,
+        )
+        if match is not None and (
+            match["action"] is None or re.search(rf"\b{match['action']}\b", rule["actions"], re.I)
         ):
             return ScopedPolicyReply(
                 ChatResponse(status="answer", text=f"No. {clause}", citations=[chunk.id]),
@@ -288,3 +296,28 @@ def try_documented_authorization(question: str, chunks: list[Chunk]) -> ScopedPo
                 policy_entities=(rule["issuer"], f"policy on {rule['object']}"),
             )
     return None
+
+
+def try_shared_alias_name(question: str, chunks: list[Chunk]) -> ScopedPolicyReply | None:
+    """Return a shared label when the named group uses one documented term."""
+    request = _ALIAS_NAME_QUERY.fullmatch(" ".join(question.split()))
+    if request is None:
+        return None
+    speaker = request["speaker"].casefold().removeprefix("the ")
+    matches = [
+        (contrast, evidence)
+        for contrast, evidence in anchored_aliases(chunks)
+        if contrast.speaker.casefold().removeprefix("the ") == speaker
+    ]
+    if len(matches) != 1:
+        return None
+    contrast, anchors = matches[0]
+    evidence = tuple(dict.fromkeys(anchors))
+    return ScopedPolicyReply(
+        ChatResponse(
+            status="answer", text=contrast.declaration, citations=[chunk.id for chunk in evidence]
+        ),
+        evidence,
+        policy_subjects=contrast.scope_subjects,
+        policy_entities=(contrast.alias, *(label for label, _ in contrast.options)),
+    )

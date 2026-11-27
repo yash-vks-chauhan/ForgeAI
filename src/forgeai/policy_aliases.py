@@ -18,7 +18,7 @@ _AVAILABLE = re.compile(
     re.IGNORECASE,
 )
 _ALIAS = re.compile(
-    rf"(?:{_WORD} ){{1,4}}?(?:sometimes |also )?"
+    rf"(?P<speaker>{_PHRASE}?) (?:sometimes |also )?"
     rf"(?:call |refer to )(?:either (?:item|option)|both (?:items|options)) (?:as )?"
     rf"(?:an? |the )?(?P<alias>{_PHRASE})\.",
     re.IGNORECASE,
@@ -31,6 +31,14 @@ class AliasAvailability:
     alias: str
     options: tuple[tuple[str, str], tuple[str, str]]
     place_kind: str | None
+    speaker: str
+    declaration: str
+
+    @property
+    def scope_subjects(self) -> tuple[str, ...]:
+        if self.place_kind is None:
+            return ()
+        return f"available at each {self.place_kind}", f"{self.place_kind} usage"
 
     @property
     def question(self) -> str:
@@ -80,6 +88,8 @@ def alias_availability(text: str) -> Iterator[AliasAvailability]:
                     (right["label"], " ".join(sentences[second : index + 1])),
                 ),
                 _common_place_kind(left["place"], right["place"]),
+                alias["speaker"],
+                sentence,
             )
 
 

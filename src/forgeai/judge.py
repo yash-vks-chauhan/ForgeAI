@@ -14,7 +14,7 @@ from forgeai.ambiguity import source_ambiguity_label, specified_ambiguity_option
 from forgeai.contracts import AgentDefinition, ChatResponse, Contract
 from forgeai.documents import find_exact_excerpt
 from forgeai.model import ModelError, read_prompt
-from forgeai.runtime import AgentRuntime, AnswerEvidence, AnswerTrace
+from forgeai.runtime import GENERIC_REFUSAL, AgentRuntime, AnswerEvidence, AnswerTrace
 from forgeai.tools import ToolError
 
 if TYPE_CHECKING:
@@ -324,6 +324,13 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
     if trace.stop_reason in {"no_evidence", "unresolved_reference", "out_of_scope"}:
         details.behavior_matches = details.status_matches
         details.judge_reason = "The runtime returned a guard response."
+    elif (
+        case.expected_status == "answer"
+        and response.status == "refuse"
+        and response.text == GENERIC_REFUSAL
+    ):
+        details.behavior_matches = False
+        details.judge_reason = "The runtime returned a generic refusal for an expected answer."
     elif (
         trace.stop_reason not in {"invalid_citations", "invalid_calculation"}
         and details.citations_valid

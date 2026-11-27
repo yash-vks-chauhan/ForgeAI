@@ -188,12 +188,12 @@ def test_refusal_on_retrieved_answer_is_wrong_refusal(corpus):
     case, _ = _single(corpus)
     model = ScriptedModel(
         {"status": "refuse", "text": "I can't help with that.", "citations": []},
-        _verdict(behavior_matches=False),
     )
     result = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case])).results[0]
     assert result.failure == "wrong_refusal"
     assert result.evaluation.expected_evidence_available
-    assert model.calls[1][2]["expected_facts"] == []
+    assert result.evaluation.unsupported_claims == []
+    assert len(model.calls) == 1
 
 
 def test_unsupported_addition_blocks_otherwise_correct_answer(corpus):

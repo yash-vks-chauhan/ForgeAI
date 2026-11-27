@@ -86,33 +86,39 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def _declared_topics(system_prompt: str) -> tuple[set[str], set[str]]:
+def _declared_scope(system_prompt: str) -> tuple[set[str], set[str], str | None]:
+    empty = set(), set(), None
     _, marker, raw = system_prompt.rpartition(_SCOPE_HEADER)
     if not marker:
-        return set(), set()
+        return empty
     raw = raw.lstrip()
     try:
         metadata, end = json.JSONDecoder(object_pairs_hook=_unique_object).raw_decode(raw)
     except (ValueError, RecursionError):
-        return set(), set()
+        return empty
     remainder = raw[end:]
     if remainder.strip() and not remainder.startswith(_REPAIR_HEADER):
-        return set(), set()
+        return empty
     required = {"supported_topics", "excluded_topics"}
     if not isinstance(metadata, dict) or not required <= metadata.keys() <= required | {
-        "unsupported_topics"
+        "unsupported_topics",
+        "scope_summary",
     }:
-        return set(), set()
+        return empty
+    summary = metadata.get("scope_summary")
+    if "scope_summary" in metadata and (not isinstance(summary, str) or not summary.strip()):
+        return empty
     if any(
         not isinstance(topics, list)
         or any(not isinstance(topic, str) or not topic.strip() for topic in topics)
-        for topics in metadata.values()
+        for key, topics in metadata.items()
+        if key != "scope_summary"
     ):
-        return set(), set()
+        return empty
 
     supported = {_normalize(topic).rstrip(".") for topic in metadata["supported_topics"]}
     candidates = {_normalize(topic).rstrip(".") for topic in metadata["excluded_topics"]}
-    return supported, candidates
+    return supported, candidates, _normalize(summary) if summary else None
 
 
 def supports_policy_subject(
@@ -126,11 +132,14 @@ def supports_policy_subject(
     key = _normalize(subject)
     if len(key.split()) < 2:
         return False
-    supported, excluded = _declared_topics(system_prompt)
-    if supported and include_summary:
-        profile, _, _ = system_prompt.rpartition(_SCOPE_HEADER)
-        if summary := _SCOPE_SUMMARY.search(profile):
-            supported.add(_normalize(summary[1]))
+    supported, excluded, summary = _declared_scope(system_prompt)
+    if include_summary:
+        if summary:
+            supported.add(summary)
+        elif supported:
+            profile, _, _ = system_prompt.rpartition(_SCOPE_HEADER)
+            if legacy_summary := _SCOPE_SUMMARY.search(profile):
+                supported.add(_normalize(legacy_summary[1]))
     phrase = re.compile(rf"(?<!\w){re.escape(key)}(?!\w)")
     return any(map(phrase.search, supported)) and not _has_excluded_subject(
         excluded, (key, *related)
@@ -146,13 +155,13 @@ def _has_excluded_subject(excluded: set[str], subjects: tuple[str, ...]) -> bool
 
 def excludes_policy_subjects(system_prompt: str, *subjects: str) -> bool:
     """Detect literal scope exclusions before allowing a structured source reply."""
-    _, excluded = _declared_topics(system_prompt)
+    _, excluded, _ = _declared_scope(system_prompt)
     return _has_excluded_subject(excluded, subjects)
 
 
 def explicit_exclusions(system_prompt: str) -> frozenset[str]:
     """Read action-led exclusions from the factory's validated scope metadata block."""
-    supported, candidates = _declared_topics(system_prompt)
+    supported, candidates, _ = _declared_scope(system_prompt)
     return frozenset(
         topic
         for topic in candidates - supported
@@ -176,7 +185,7 @@ def excludes_outside_service_pricing(system_prompt: str, question: str) -> bool:
     text = _normalize(question)
     if not _PRICE.search(text) or not _OUTSIDE_PROVIDER.search(text):
         return False
-    supported, excluded = _declared_topics(system_prompt)
+    supported, excluded, _ = _declared_scope(system_prompt)
     limits = excluded - supported
     has_outside_limit = any(
         _OUTSIDE_EXCLUSION.search(topic)
