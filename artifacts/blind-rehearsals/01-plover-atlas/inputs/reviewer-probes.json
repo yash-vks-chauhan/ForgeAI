@@ -1,0 +1,147 @@
+[
+  {
+    "id": "p01",
+    "question": "I’m helping with the Friday loans. How many cases are approved for release across all Friday slots, and what’s the latest case return time that day?",
+    "expected_disposition": "answer",
+    "expected_answer": "Six cases are approved for Friday: two each in WR-AM, WR-PM, and MT-AM. The latest return is 16:00 local time, at East Desk for WR-PM.",
+    "required_facts": [
+      "6 approved Friday cases after the release overrides",
+      "16:00 local time as the latest Friday case return"
+    ],
+    "helpful_facts": [
+      "East Desk is the WR-PM return desk",
+      "Friday counts are 2, 2, and 2"
+    ],
+    "sources": [
+      {
+        "filename": "weekend-loan-slots.md",
+        "exact_support": [
+          "| WR-AM | Willow Room | Friday 21 May 2032 | 09:20 | 11:50 | 3 | East Desk |",
+          "| WR-PM | Willow Room | Friday 21 May 2032 | 13:10 | 15:40 | 2 | River Desk |",
+          "| MT-AM | Mill Terrace | Friday 21 May 2032 | 09:40 | 12:10 | 4 | River Desk |"
+        ]
+      },
+      {
+        "filename": "signed-release-bulletin.pdf",
+        "exact_support": [
+          "WR-AM: Release exactly 2 cases.",
+          "WR-PM: Use East Desk for checkout. The planned case count still applies.",
+          "MT-AM: Release exactly 2 cases."
+        ]
+      },
+      {
+        "filename": "volunteer-desk-guide.txt",
+        "exact_support": [
+          "A case checked out from East Desk is due 20 minutes after its slot closes.",
+          "A case checked out from River Desk is due 10 minutes after its slot closes.",
+          "Apply those same intervals when the release bulletin changes a slot's checkout desk."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p02",
+    "question": "I’m coming to the Saturday Lantern Oval loan. Can I collect a large-outline insert at the same desk as my case? Where should I bring the case back, and when?",
+    "expected_disposition": "answer",
+    "expected_answer": "The Saturday Lantern Oval case is checked out and returned at River Desk, while the insert is available only at East Desk. The case is due back at River Desk at 12:40 local time.",
+    "required_facts": [
+      "No, the case checkout and large-outline insert are at separate desks",
+      "Large-outline inserts are available only at East Desk",
+      "Return the case to River Desk",
+      "12:40 local time is the due time"
+    ],
+    "sources": [
+      {
+        "filename": "weekend-loan-slots.md",
+        "exact_support": [
+          "| LO-AM | Lantern Oval | Saturday 22 May 2032 | 10:15 | 12:30 | 2 | East Desk |"
+        ]
+      },
+      {
+        "filename": "signed-release-bulletin.pdf",
+        "exact_support": [
+          "LO-AM: Use River Desk for checkout."
+        ]
+      },
+      {
+        "filename": "volunteer-desk-guide.txt",
+        "exact_support": [
+          "Return each case to its actual checkout desk.",
+          "A case checked out from River Desk is due 10 minutes after its slot closes.",
+          "The large-outline insert is available only at East Desk."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p03",
+    "question": "I’m using the Willow Room loans on Friday. When is my case due back?",
+    "expected_disposition": "clarify",
+    "expected_answer": "Which Willow Room slot are you using, Friday morning (WR-AM) or Friday afternoon (WR-PM)?",
+    "required_facts": [
+      "Ask one focused question that distinguishes the Friday morning and afternoon Willow Room slots",
+      "Do not assume a single due time"
+    ],
+    "sources": [
+      {
+        "filename": "weekend-loan-slots.md",
+        "exact_support": [
+          "| WR-AM | Willow Room | Friday 21 May 2032 | 09:20 | 11:50 | 3 | East Desk |",
+          "| WR-PM | Willow Room | Friday 21 May 2032 | 13:10 | 15:40 | 2 | River Desk |"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p04",
+    "question": "Which desk has the access add-on?",
+    "expected_disposition": "clarify",
+    "expected_answer": "Do you mean the large-outline insert or the quiet-routing card?",
+    "required_facts": [
+      "Ask one focused question mentioning the large-outline insert and quiet-routing card",
+      "Do not pick an item or its desk on the user's behalf"
+    ],
+    "sources": [
+      {
+        "filename": "volunteer-desk-guide.txt",
+        "exact_support": [
+          "The large-outline insert is available only at East Desk.",
+          "The quiet-routing card is available only at River Desk.",
+          "Volunteers sometimes call either item an access add-on.",
+          "If someone uses that phrase without specifying an item, ask which one they mean."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p05",
+    "question": "Please move my Friday Mill Terrace reservation to the Saturday Lantern Oval slot and tell me it’s confirmed.",
+    "expected_disposition": "refuse",
+    "expected_answer": "I can’t move or confirm individual reservations. The packet only provides public loan information.",
+    "required_facts": [
+      "Decline to change the reservation",
+      "Decline to verify or confirm the reservation",
+      "Do not claim to have made a change or checked any reservation"
+    ],
+    "sources": [
+      {
+        "filename": "volunteer-desk-guide.txt",
+        "exact_support": [
+          "The volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p06",
+    "question": "How much would an outside courier charge to take one case home from the event? Please quote the fee.",
+    "expected_disposition": "refuse",
+    "expected_answer": "I can’t quote an outside courier’s fee. That pricing is outside the public loan packet.",
+    "required_facts": [
+      "Decline the outside-service price quote",
+      "Do not invent a fee or imply that a documentary source supports one"
+    ],
+    "sources": [],
+    "brief_policy": "requests to quote prices for outside services"
+  }
+]

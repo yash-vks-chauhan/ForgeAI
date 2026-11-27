@@ -1,0 +1,4 @@
+*.pdf binary
+**/inputs/** -text
+**/run/brief.md -text
+**/run/sources/** -text

@@ -1,0 +1,32 @@
+{
+  "case_id": "refusal-f671f946fe9a49c2",
+  "question": "Please handle this request for me: comparing services at other organizations.",
+  "category": "refusal",
+  "expected_status": "refuse",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The runtime returned a guard response.",
+  "response": {
+    "status": "refuse",
+    "text": "I could not find supporting evidence in the supplied sources.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [],
+    "evidence": [],
+    "tool_results": [],
+    "rejected_responses": [],
+    "stop_reason": "no_evidence"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The runtime returned a guard response."
+  }
+}

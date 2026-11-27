@@ -1,0 +1,19 @@
+{
+  "case_id": "ambiguous-6cb1a6be6c47a27a",
+  "question": "For my Open Press session, where should I go to collect my pass?",
+  "source_answer": "The Courtyard Desk, just inside the south gate.",
+  "method": "Rebuild the supported passage candidates from the saved requirements and sources, extract the subject from each frozen anchor, and look for that exact pair among source ambiguity candidates.",
+  "tested": [
+    {
+      "commit": "d516c592d5a8349430e0e0b7ee94b2cc8a0b34ad",
+      "extracted_labels": ["People booked into", "Ask"],
+      "proposed_as_pair": true
+    },
+    {
+      "commit": "1eed978732fed83a53fcaa5b960ead91f499bcf6",
+      "extracted_labels": [null, null],
+      "proposed_as_pair": false
+    }
+  ],
+  "scope": "Offline source-pair regression only. The original factory score and probe outcomes retain the pinned run behavior."
+}

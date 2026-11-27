@@ -1,0 +1,17 @@
+[
+  {
+    "category": "wrong_refusal",
+    "field": "system_prompt",
+    "added_guidance": "Check the requested action and scope before choosing a status. Refuse excluded actions and unsupported facts. If an in-scope question has sufficient evidence, give the answer with citations. Ask a focused question when a missing detail changes the answer.",
+    "case_ids": [
+      "single-205a30c7b276af44"
+    ],
+    "reason": "Address the dominant diagnosed error while keeping the existing agent.",
+    "from_revision": "baseline",
+    "candidate_revision": "repair-1",
+    "score_before": 17,
+    "score_after": null,
+    "accepted": false,
+    "interrupted": true
+  }
+]

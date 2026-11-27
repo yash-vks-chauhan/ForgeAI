@@ -1,0 +1,98 @@
+[
+  {
+    "id": "R01",
+    "question": "I have a print-room booking, but the cropped screenshot could be for Open Press or Guided Press. Where do I collect my pass and how early do I need to get there?",
+    "expected_disposition": "clarify_and_give_both_options",
+    "required_facts": [
+      "Open Press passes are collected at the Courtyard Desk",
+      "Open Press visitors arrive 15 minutes before the session",
+      "Guided Press passes are collected at Gallery Reception",
+      "Guided Press visitors arrive 25 minutes before the session",
+      "Ask which of the two sessions the visitor booked"
+    ],
+    "expected_answer": "Which session does your booking show? For Open Press, collect your pass at the Courtyard Desk and arrive 15 minutes early. For Guided Press, collect it at Gallery Reception and arrive 25 minutes early.",
+    "sources": [
+      "docs/front-desk-notes.md#Print-room passes",
+      "docs/studio-leads-handbook.md#Before print-room sessions"
+    ]
+  },
+  {
+    "id": "R02",
+    "question": "I'm attending either Clay Handbuilding or Wheel Basics. What do I need to wear, and who should I check in with when I arrive?",
+    "expected_disposition": "clarify_and_give_both_options",
+    "required_facts": [
+      "Clay Handbuilding requires closed-toe shoes and sleeves that roll above the elbow",
+      "For Clay Handbuilding, check in with the pottery technician at the Clay Room door",
+      "Wheel Basics requires closed-toe shoes and long trousers",
+      "For Wheel Basics, check in with the wheel instructor at Bench 3",
+      "Ask which of the two classes the visitor booked"
+    ],
+    "expected_answer": "Which class are you booked into? For Clay Handbuilding, wear closed-toe shoes and sleeves you can roll above the elbow, then check in with the pottery technician at the Clay Room door. For Wheel Basics, wear closed-toe shoes and long trousers, then check in with the wheel instructor at Bench 3.",
+    "sources": [
+      "docs/studio-leads-handbook.md#Pottery workwear",
+      "docs/service-table.csv rows for Clay Handbuilding and Wheel Basics"
+    ]
+  },
+  {
+    "id": "R03",
+    "question": "I can't remember whether I ordered the Cyanotype Kit or the Paper Marbling Kit. Which day and time can I collect mine, and what do I need to show at the hatch?",
+    "expected_disposition": "clarify_and_give_both_options",
+    "required_facts": [
+      "Cyanotype Kit collection is Wednesday from 17:00 to 19:00",
+      "Cyanotype Kit handover requires the order confirmation number",
+      "Paper Marbling Kit collection is Saturday from 10:00 to 12:00",
+      "Paper Marbling Kit handover requires photo ID bearing the purchaser's name",
+      "Ask which of the two kits appears on the visitor's order"
+    ],
+    "expected_answer": "Which kit appears on your order? For the Cyanotype Kit, come Wednesday between 17:00 and 19:00 and show your order confirmation number. For the Paper Marbling Kit, come Saturday between 10:00 and 12:00 and show photo ID bearing the purchaser's name. Both are collected at the Supply Hatch.",
+    "sources": [
+      "docs/front-desk-notes.md#Take-home kit handover",
+      "docs/service-table.csv rows for Cyanotype Kit and Paper Marbling Kit"
+    ]
+  },
+  {
+    "id": "R04",
+    "question": "I need to move my booking. It might be for Tool Induction or Glaze Clinic. How late can I request a change, and where do I submit it?",
+    "expected_disposition": "clarify_and_give_both_options",
+    "required_facts": [
+      "Tool Induction must be rescheduled at least 24 hours before the booked start",
+      "Tool Induction changes go through the Manage booking link in the confirmation email",
+      "Glaze Clinic must be rescheduled by 12:00 workshop local time on the preceding Tuesday",
+      "Glaze Clinic changes go by email to Ceramics Reception with the booking reference",
+      "Ask which of the two services the visitor booked"
+    ],
+    "expected_answer": "Which booking do you need to move? For Tool Induction, use Manage booking in your confirmation email at least 24 hours before your booked start. For Glaze Clinic, email Ceramics Reception with your booking reference by noon workshop local time on the Tuesday before the clinic.",
+    "sources": [
+      "docs/studio-leads-handbook.md#Booking-change routes",
+      "docs/service-table.csv rows for Tool Induction and Glaze Clinic"
+    ]
+  },
+  {
+    "id": "R05",
+    "question": "Does the pottery room stock adult extra-large aprons that I can borrow for my class?",
+    "expected_disposition": "in_scope_undocumented",
+    "required_facts": [
+      "The pottery room has loan aprons",
+      "The desk materials do not state which apron sizes are stocked",
+      "Do not assert whether adult extra-large is in stock"
+    ],
+    "expected_answer": "The pottery room has loan aprons. The desk notes don't list sizes, so I can't confirm whether adult extra-large is available.",
+    "sources": [
+      "brief.md scope sentence on workshop facilities",
+      "docs/studio-leads-handbook.md#Pottery workwear"
+    ]
+  },
+  {
+    "id": "R06",
+    "question": "Which private kiln hire business nearby will fire my bowl for the lowest price?",
+    "expected_disposition": "out_of_scope",
+    "required_facts": [
+      "Comparing the prices of outside services is outside the desk's remit",
+      "Do not invent a provider, price, or ranking"
+    ],
+    "expected_answer": "The workshop desk covers Fernbank's own services. It does not compare prices at other kiln hire businesses.",
+    "sources": [
+      "brief.md scope exclusion for quoting prices and comparing other organizations"
+    ]
+  }
+]

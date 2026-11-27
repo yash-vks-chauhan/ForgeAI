@@ -1,0 +1,96 @@
+{
+  "case_id": "single-85b0d1a32fc2f4d5",
+  "question": "What should Open Press visitors be asked to do 15 minutes before a session starts?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response accurately states the required action with correct citation from the source.",
+  "response": {
+    "status": "answer",
+    "text": "Open Press visitors should be asked to reach their pass counter 15 minutes before a session starts. This is stated in the studio leads handbook under the 'Before print-room sessions' section.",
+    "citations": [
+      "d-7a77212bd08413b8:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-7a77212bd08413b8:text:1",
+      "d-68d37517790bf5c7:r3",
+      "d-c8a617808256ea31:text:1",
+      "d-68d37517790bf5c7:r2"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-7a77212bd08413b8:text:1",
+        "document_id": "d-7a77212bd08413b8",
+        "source_path": "studio-leads-handbook.md",
+        "locator": "words 1-168",
+        "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable £1 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+      },
+      {
+        "chunk_id": "d-68d37517790bf5c7:r3",
+        "document_id": "d-68d37517790bf5c7",
+        "source_path": "service-table.csv",
+        "locator": "row 3",
+        "text": "service: Wheel Basics\ncategory: session check-in\nlocation_or_contact: Wheel instructor at Bench 3\nrule: Check-in starts\ndetail: 20 minutes before class"
+      },
+      {
+        "chunk_id": "d-c8a617808256ea31:text:1",
+        "document_id": "d-c8a617808256ea31",
+        "source_path": "front-desk-notes.md",
+        "locator": "words 1-144",
+        "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+      },
+      {
+        "chunk_id": "d-68d37517790bf5c7:r2",
+        "document_id": "d-68d37517790bf5c7",
+        "source_path": "service-table.csv",
+        "locator": "row 2",
+        "text": "service: Clay Handbuilding\ncategory: session check-in\nlocation_or_contact: Pottery technician at the Clay Room door\nrule: Check-in starts\ndetail: 10 minutes before class"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-68d37517790bf5c7",
+          "column": "rule",
+          "value": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+          "match_count": 0,
+          "matches": []
+        },
+        "citations": []
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-7a77212bd08413b8"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-7a77212bd08413b8:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-7a77212bd08413b8:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response accurately states the required action with correct citation from the source."
+  }
+}

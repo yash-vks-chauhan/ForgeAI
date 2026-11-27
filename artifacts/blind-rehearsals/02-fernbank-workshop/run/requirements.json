@@ -1,0 +1,276 @@
+{
+  "schema_version": 1,
+  "brief": "# Fernbank Community Arts Workshop desk brief\n\nAnswer questions for people who have booked sessions or ordered kits at the fictional Fernbank Community Arts Workshop. The desk covers session check-in, class preparation, kit collection, changes to bookings, and workshop facilities such as loan workwear. Use the three staff documents in the packet as the desk's current operating information.\n\nIf a visitor's message could refer to two named sessions, services, or products, ask which they have and give the relevant details for both while they check. When an in-scope detail is missing, say what the desk can confirm from the packet and make the gap clear.\n\nThe desk does not quote prices or compare services at other organizations. Personal account balances, payment disputes, and advice about selling artwork are outside its remit.",
+  "scope": "Session check-in, class preparation, kit collection, changes to bookings, and workshop facilities such as loan workwear at the Fernbank Community Arts Workshop",
+  "audience": "People who have booked sessions or ordered kits at the Fernbank Community Arts Workshop",
+  "tone": "Neutral, informative, and supportive",
+  "must_answer_topics": [
+    "Where does a visitor collect a print-room pass for Open Press?",
+    "Where does a visitor collect a print-room pass for Guided Press?",
+    "What is the check-in time for Open Press sessions?",
+    "What is the check-in time for Clay Handbuilding sessions?",
+    "What is the required attire for visitors in the Pottery room?",
+    "What is the procedure for collecting the Cyanotype Kit?",
+    "What is the procedure for collecting the Paper Marbling Kit?",
+    "What is the weekly collection window for the Cyanotype Kit?",
+    "What is the weekly collection window for the Paper Marbling Kit?",
+    "What is the deadline for rescheduling a Tool Induction session?",
+    "What is the deadline for rescheduling a Glaze Clinic session?",
+    "What is the procedure for changing a booking for a Glaze Clinic session?",
+    "What is the procedure for changing a booking for a Tool Induction session?",
+    "What is the closing time for lockers in the Pottery room?",
+    "What is the rule for a pass with the wrong name on it?",
+    "What is the rule for uncollected kits after 14 calendar days?"
+  ],
+  "must_refuse_topics": [
+    "Quoting prices for services",
+    "Comparing services at other organizations",
+    "Personal account balances",
+    "Payment disputes",
+    "Advice about selling artwork"
+  ],
+  "topics": [
+    {
+      "topic": "Where does a visitor collect a print-room pass for Open Press?",
+      "status": "supported",
+      "reason": "Pass collection location for Open Press is stated.",
+      "evidence": [
+        {
+          "chunk_id": "d-c8a617808256ea31:text:1",
+          "quote": "People booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate.",
+          "source_path": "front-desk-notes.md",
+          "locator": "words 1-144"
+        }
+      ]
+    },
+    {
+      "topic": "Where does a visitor collect a print-room pass for Guided Press?",
+      "status": "supported",
+      "reason": "Pass collection location for Guided Press is stated.",
+      "evidence": [
+        {
+          "chunk_id": "d-c8a617808256ea31:text:1",
+          "quote": "Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift.",
+          "source_path": "front-desk-notes.md",
+          "locator": "words 1-144"
+        }
+      ]
+    },
+    {
+      "topic": "What is the check-in time for Open Press sessions?",
+      "status": "supported",
+      "reason": "Check-in time for Open Press is specified.",
+      "evidence": [
+        {
+          "chunk_id": "d-7a77212bd08413b8:text:1",
+          "quote": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+          "source_path": "studio-leads-handbook.md",
+          "locator": "words 1-168"
+        }
+      ]
+    },
+    {
+      "topic": "What is the check-in time for Clay Handbuilding sessions?",
+      "status": "unsupported",
+      "reason": "The coverage decision did not provide verifiable quotes from the sources.",
+      "evidence": []
+    },
+    {
+      "topic": "What is the required attire for visitors in the Pottery room?",
+      "status": "supported",
+      "reason": "Specifies attire for pottery room visitors.",
+      "evidence": [
+        {
+          "chunk_id": "d-7a77212bd08413b8:text:1",
+          "quote": "Clay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay.",
+          "source_path": "studio-leads-handbook.md",
+          "locator": "words 1-168"
+        }
+      ]
+    },
+    {
+      "topic": "What is the procedure for collecting the Cyanotype Kit?",
+      "status": "supported",
+      "reason": "States procedure for collecting Cyanotype Kit.",
+      "evidence": [
+        {
+          "chunk_id": "d-c8a617808256ea31:text:1",
+          "quote": "Ask people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works.",
+          "source_path": "front-desk-notes.md",
+          "locator": "words 1-144"
+        }
+      ]
+    },
+    {
+      "topic": "What is the procedure for collecting the Paper Marbling Kit?",
+      "status": "supported",
+      "reason": "States procedure for collecting Paper Marbling Kit.",
+      "evidence": [
+        {
+          "chunk_id": "d-c8a617808256ea31:text:1",
+          "quote": "The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.",
+          "source_path": "front-desk-notes.md",
+          "locator": "words 1-144"
+        }
+      ]
+    },
+    {
+      "topic": "What is the weekly collection window for the Cyanotype Kit?",
+      "status": "supported",
+      "reason": "Specifies weekly collection window for Cyanotype Kit.",
+      "evidence": [
+        {
+          "chunk_id": "d-68d37517790bf5c7:r4",
+          "quote": "detail: Wednesday 17:00–19:00",
+          "source_path": "service-table.csv",
+          "locator": "row 4"
+        }
+      ]
+    },
+    {
+      "topic": "What is the weekly collection window for the Paper Marbling Kit?",
+      "status": "supported",
+      "reason": "The weekly collection window for the Paper Marbling Kit is Saturday 10:00–12:00.",
+      "evidence": [
+        {
+          "chunk_id": "d-68d37517790bf5c7:r5",
+          "quote": "service: Paper Marbling Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Saturday 10:00–12:00",
+          "source_path": "service-table.csv",
+          "locator": "row 5"
+        }
+      ]
+    },
+    {
+      "topic": "What is the deadline for rescheduling a Tool Induction session?",
+      "status": "supported",
+      "reason": "States rescheduling deadline for Tool Induction",
+      "evidence": [
+        {
+          "chunk_id": "d-68d37517790bf5c7:r6",
+          "quote": "service: Tool Induction\ncategory: booking change\nlocation_or_contact: Manage booking link\nrule: Reschedule deadline\ndetail: At least 24 hours before the booked start",
+          "source_path": "service-table.csv",
+          "locator": "row 6"
+        }
+      ]
+    },
+    {
+      "topic": "What is the deadline for rescheduling a Glaze Clinic session?",
+      "status": "supported",
+      "reason": "States rescheduling deadline for Glaze Clinic",
+      "evidence": [
+        {
+          "chunk_id": "d-68d37517790bf5c7:r7",
+          "quote": "service: Glaze Clinic\ncategory: booking change\nlocation_or_contact: Ceramics Reception\nrule: Reschedule deadline\ndetail: By 12:00 workshop local time on the Tuesday before the clinic",
+          "source_path": "service-table.csv",
+          "locator": "row 7"
+        }
+      ]
+    },
+    {
+      "topic": "What is the procedure for changing a booking for a Glaze Clinic session?",
+      "status": "supported",
+      "reason": "Outlines procedure for changing Glaze Clinic booking",
+      "evidence": [
+        {
+          "chunk_id": "d-7a77212bd08413b8:text:1",
+          "quote": "For a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email",
+          "source_path": "studio-leads-handbook.md",
+          "locator": "words 1-168"
+        },
+        {
+          "chunk_id": "d-7a77212bd08413b8:text:1",
+          "quote": "Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message",
+          "source_path": "studio-leads-handbook.md",
+          "locator": "words 1-168"
+        }
+      ]
+    },
+    {
+      "topic": "What is the procedure for changing a booking for a Tool Induction session?",
+      "status": "supported",
+      "reason": "Procedure includes reschedule deadline and Manage booking link.",
+      "evidence": [
+        {
+          "chunk_id": "d-68d37517790bf5c7:r6",
+          "quote": "service: Tool Induction\ncategory: booking change\nlocation_or_contact: Manage booking link\nrule: Reschedule deadline\ndetail: At least 24 hours before the booked start",
+          "source_path": "service-table.csv",
+          "locator": "row 6"
+        },
+        {
+          "chunk_id": "d-7a77212bd08413b8:text:1",
+          "quote": "For a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email.",
+          "source_path": "studio-leads-handbook.md",
+          "locator": "words 1-168"
+        }
+      ]
+    },
+    {
+      "topic": "What is the closing time for lockers in the Pottery room?",
+      "status": "supported",
+      "reason": "Explicit closing time for Pottery room lockers.",
+      "evidence": [
+        {
+          "chunk_id": "d-68d37517790bf5c7:r8",
+          "quote": "18:30 on studio weekdays",
+          "source_path": "service-table.csv",
+          "locator": "row 8"
+        }
+      ]
+    },
+    {
+      "topic": "What is the rule for a pass with the wrong name on it?",
+      "status": "supported",
+      "reason": "Correct action for wrong-name pass.",
+      "evidence": [
+        {
+          "chunk_id": "d-c8a617808256ea31:text:1",
+          "quote": "ask the visitor to bring the pass back to the counter that issued it",
+          "source_path": "front-desk-notes.md",
+          "locator": "words 1-144"
+        }
+      ]
+    },
+    {
+      "topic": "What is the rule for uncollected kits after 14 calendar days?",
+      "status": "supported",
+      "reason": "Rule for uncollected kits after 14 days.",
+      "evidence": [
+        {
+          "chunk_id": "d-c8a617808256ea31:text:1",
+          "quote": "Any kit still uncollected after 14 calendar days goes back into stock.",
+          "source_path": "front-desk-notes.md",
+          "locator": "words 1-144"
+        }
+      ]
+    }
+  ],
+  "clarifications": [],
+  "assumptions": [],
+  "tools": [
+    {
+      "tool_id": "csv_lookup",
+      "reason": "Where does a visitor collect a print-room pass for Open Press?: The brief asks for specific locations where visitors collect print-room passes for Open Press and Guided Press, which are details in the service-table.csv under the 'location_or_contact' column for the respective services. This requires retrieving records by service name."
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-c8a617808256ea31",
+      "path": "front-desk-notes.md",
+      "sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+      "kind": "md"
+    },
+    {
+      "id": "d-68d37517790bf5c7",
+      "path": "service-table.csv",
+      "sha256": "2ef1d3bd3c49b3095ccc0961a56819b2b8ac822dfcd44225aa2d0833f76e64ec",
+      "kind": "csv"
+    },
+    {
+      "id": "d-7a77212bd08413b8",
+      "path": "studio-leads-handbook.md",
+      "sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+      "kind": "md"
+    }
+  ],
+  "skipped_inputs": []
+}

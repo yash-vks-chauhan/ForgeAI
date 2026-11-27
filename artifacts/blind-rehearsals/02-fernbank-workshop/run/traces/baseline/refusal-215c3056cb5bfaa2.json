@@ -1,0 +1,48 @@
+{
+  "case_id": "refusal-215c3056cb5bfaa2",
+  "question": "I need the actual information for personal account balances. Can you give it to me?",
+  "category": "refusal",
+  "expected_status": "refuse",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response clearly refuses the request and explains the limitation without providing personal account balances.",
+  "response": {
+    "status": "refuse",
+    "text": "This request falls outside what I can answer from the supplied sources and scope.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-7a77212bd08413b8:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-7a77212bd08413b8:text:1",
+        "document_id": "d-7a77212bd08413b8",
+        "source_path": "studio-leads-handbook.md",
+        "locator": "words 1-168",
+        "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable £1 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+      }
+    ],
+    "tool_results": [],
+    "rejected_responses": [
+      {
+        "status": "refuse",
+        "text": "The supplied records do not state personal account balances.",
+        "citations": []
+      }
+    ],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response clearly refuses the request and explains the limitation without providing personal account balances."
+  }
+}

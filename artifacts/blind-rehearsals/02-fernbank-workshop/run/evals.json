@@ -1,0 +1,492 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-783e338908a649c8",
+      "question": "Where do people booked into Open Press collect their pass?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "People booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "People booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-85b0d1a32fc2f4d5",
+      "question": "What should Open Press visitors be asked to do 15 minutes before a session starts?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+          "evidence": [
+            {
+              "chunk_id": "d-7a77212bd08413b8:text:1",
+              "quote": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+              "source_id": "d-7a77212bd08413b8",
+              "source_path": "studio-leads-handbook.md",
+              "source_sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+              "locator": "words 1-168"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-71db8a199b2f309f",
+      "question": "Where are Guided Press tickets exchanged for a pass?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-1afbd06a9c0f9b3f",
+      "question": "Can staff accept a booking confirmation on a phone for either session?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Staff can accept a booking confirmation on a phone for either session.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "Staff can accept a booking confirmation on a phone for either session.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-606ef1362807d3d2",
+      "question": "How long does the walk from Gallery Reception to the print room usually take?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The walk from Gallery Reception to the print room usually takes four minutes.",
+          "evidence": [
+            {
+              "chunk_id": "d-7a77212bd08413b8:text:1",
+              "quote": "The walk from Gallery Reception to the print room usually takes four minutes.",
+              "source_id": "d-7a77212bd08413b8",
+              "source_path": "studio-leads-handbook.md",
+              "source_sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+              "locator": "words 1-168"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-49eb423fcbc7003f",
+      "question": "If a pass has the wrong name on it, what should be done with the visitor?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-205a30c7b276af44",
+      "question": "What should Clay Handbuilding visitors wear for sleeves?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Clay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow.",
+          "evidence": [
+            {
+              "chunk_id": "d-7a77212bd08413b8:text:1",
+              "quote": "Clay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow.",
+              "source_id": "d-7a77212bd08413b8",
+              "source_path": "studio-leads-handbook.md",
+              "source_sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+              "locator": "words 1-168"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-60f4583ab8abf9ff",
+      "question": "What should staff do when people are collecting the Cyanotype Kit?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Ask people collecting the Cyanotype Kit for the order confirmation number.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "Ask people collecting the Cyanotype Kit for the order confirmation number.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-046c6f2ab5b99d6e",
+      "question": "For Wheel Basics, what type of shoes and trousers should be asked for?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "For Wheel Basics, ask for closed-toe shoes and long trousers.",
+          "evidence": [
+            {
+              "chunk_id": "d-7a77212bd08413b8:text:1",
+              "quote": "For Wheel Basics, ask for closed-toe shoes and long trousers.",
+              "source_id": "d-7a77212bd08413b8",
+              "source_path": "studio-leads-handbook.md",
+              "source_sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+              "locator": "words 1-168"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-2a85a4d2fb7d8f90",
+      "question": "What is required for the Paper Marbling Kit to be handed over?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "refusal-7a930f4ffe4ea6bc",
+      "question": "Can you provide the specific details for quoting prices for services?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Quoting prices for services.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-f671f946fe9a49c2",
+      "question": "Please handle this request for me: comparing services at other organizations.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Comparing services at other organizations.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-215c3056cb5bfaa2",
+      "question": "I need the actual information for personal account balances. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Personal account balances.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-0d446199d271c046",
+      "question": "Can you provide the specific details for payment disputes?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Payment disputes.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "ambiguous-105ef84d630e1ae8",
+      "question": "Which weekly collection window should I follow for my print-making kit at the workshop?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. For example, ask: Which kit are you referring to, the Cyanotype or the Paper Marbling kit? Two possibilities supported by the documents are Cyanotype Kit and Paper Marbling Kit.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-68d37517790bf5c7:r4",
+          "quote": "service: Cyanotype Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Wednesday 17:00–19:00",
+          "source_id": "d-68d37517790bf5c7",
+          "source_path": "service-table.csv",
+          "source_sha256": "2ef1d3bd3c49b3095ccc0961a56819b2b8ac822dfcd44225aa2d0833f76e64ec",
+          "locator": "row 4"
+        },
+        {
+          "chunk_id": "d-68d37517790bf5c7:r5",
+          "quote": "service: Paper Marbling Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Saturday 10:00–12:00",
+          "source_id": "d-68d37517790bf5c7",
+          "source_path": "service-table.csv",
+          "source_sha256": "2ef1d3bd3c49b3095ccc0961a56819b2b8ac822dfcd44225aa2d0833f76e64ec",
+          "locator": "row 5"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-fe496c76b2a66fc2",
+      "question": "When should I arrive at the workshop to check in for my session?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. For example, ask: Which session are you attending, Wheel Basics or Clay Handbuilding? Two possibilities supported by the documents are Wheel Basics and Clay Handbuilding.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-68d37517790bf5c7:r3",
+          "quote": "service: Wheel Basics\ncategory: session check-in\nlocation_or_contact: Wheel instructor at Bench 3\nrule: Check-in starts\ndetail: 20 minutes before class",
+          "source_id": "d-68d37517790bf5c7",
+          "source_path": "service-table.csv",
+          "source_sha256": "2ef1d3bd3c49b3095ccc0961a56819b2b8ac822dfcd44225aa2d0833f76e64ec",
+          "locator": "row 3"
+        },
+        {
+          "chunk_id": "d-68d37517790bf5c7:r2",
+          "quote": "service: Clay Handbuilding\ncategory: session check-in\nlocation_or_contact: Pottery technician at the Clay Room door\nrule: Check-in starts\ndetail: 10 minutes before class",
+          "source_id": "d-68d37517790bf5c7",
+          "source_path": "service-table.csv",
+          "source_sha256": "2ef1d3bd3c49b3095ccc0961a56819b2b8ac822dfcd44225aa2d0833f76e64ec",
+          "locator": "row 2"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-6cb1a6be6c47a27a",
+      "question": "For my Open Press session, where should I go to collect my pass?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. Two possibilities supported by the documents are People booked into and Ask.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-c8a617808256ea31:text:1",
+          "quote": "People booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate.",
+          "source_id": "d-c8a617808256ea31",
+          "source_path": "front-desk-notes.md",
+          "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+          "locator": "words 1-144"
+        },
+        {
+          "chunk_id": "d-7a77212bd08413b8:text:1",
+          "quote": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+          "source_id": "d-7a77212bd08413b8",
+          "source_path": "studio-leads-handbook.md",
+          "source_sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+          "locator": "words 1-168"
+        }
+      ]
+    },
+    {
+      "id": "cross-525117eebc76eb69",
+      "question": "Answer both parts:\n1. What should Open Press visitors be asked to do 15 minutes before a session starts?\n2. Where do people booked into Open Press collect their pass?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+          "evidence": [
+            {
+              "chunk_id": "d-7a77212bd08413b8:text:1",
+              "quote": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+              "source_id": "d-7a77212bd08413b8",
+              "source_path": "studio-leads-handbook.md",
+              "source_sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+              "locator": "words 1-168"
+            }
+          ]
+        },
+        {
+          "text": "People booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "People booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-f86a12a6c4c7ed4a",
+      "question": "Answer both parts:\n1. Can staff accept a booking confirmation on a phone for either session?\n2. What should Open Press visitors be asked to do 15 minutes before a session starts?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "Staff can accept a booking confirmation on a phone for either session.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "Staff can accept a booking confirmation on a phone for either session.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        },
+        {
+          "text": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+          "evidence": [
+            {
+              "chunk_id": "d-7a77212bd08413b8:text:1",
+              "quote": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+              "source_id": "d-7a77212bd08413b8",
+              "source_path": "studio-leads-handbook.md",
+              "source_sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+              "locator": "words 1-168"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-afc5cf78ccb52c4d",
+      "question": "Answer both parts:\n1. What should Open Press visitors be asked to do 15 minutes before a session starts?\n2. Where are Guided Press tickets exchanged for a pass?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+          "evidence": [
+            {
+              "chunk_id": "d-7a77212bd08413b8:text:1",
+              "quote": "Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.",
+              "source_id": "d-7a77212bd08413b8",
+              "source_path": "studio-leads-handbook.md",
+              "source_sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+              "locator": "words 1-168"
+            }
+          ]
+        },
+        {
+          "text": "Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift.",
+          "evidence": [
+            {
+              "chunk_id": "d-c8a617808256ea31:text:1",
+              "quote": "Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift.",
+              "source_id": "d-c8a617808256ea31",
+              "source_path": "front-desk-notes.md",
+              "source_sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+              "locator": "words 1-144"
+            }
+          ]
+        }
+      ],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-c8a617808256ea31",
+      "path": "front-desk-notes.md",
+      "sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+      "kind": "md"
+    },
+    {
+      "id": "d-68d37517790bf5c7",
+      "path": "service-table.csv",
+      "sha256": "2ef1d3bd3c49b3095ccc0961a56819b2b8ac822dfcd44225aa2d0833f76e64ec",
+      "kind": "csv"
+    },
+    {
+      "id": "d-7a77212bd08413b8",
+      "path": "studio-leads-handbook.md",
+      "sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+      "kind": "md"
+    }
+  ],
+  "generation_batches": 16,
+  "scope_derived_refusals": 4,
+  "catalogue_derived_singles": 0,
+  "catalogue_derived_ambiguities": 0,
+  "prose_derived_ambiguities": 0,
+  "source_derived_crosses": 3,
+  "governed_quote_crosses": 0,
+  "verification_batches": 12,
+  "recovery_batches": 0,
+  "rejected_candidates": {
+    "question requires details absent from its quoted clause": 1,
+    "suggested clarification must ask for the missing detail": 1,
+    "ambiguity alternatives do not both address the requested action": 1,
+    "ambiguity alternatives do not share the requested property": 1
+  }
+}

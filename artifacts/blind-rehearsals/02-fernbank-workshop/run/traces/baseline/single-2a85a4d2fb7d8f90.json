@@ -1,0 +1,98 @@
+{
+  "case_id": "single-2a85a4d2fb7d8f90",
+  "question": "What is required for the Paper Marbling Kit to be handed over?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response accurately states the required photo ID and cites the evidence.",
+  "response": {
+    "status": "answer",
+    "text": "The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. If someone else is collecting the kit, the purchaser must email Gallery Reception before collection to authorize them.",
+    "citations": [
+      "d-c8a617808256ea31:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-c8a617808256ea31:text:1",
+      "d-68d37517790bf5c7:r5",
+      "d-68d37517790bf5c7:r4"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-c8a617808256ea31:text:1",
+        "document_id": "d-c8a617808256ea31",
+        "source_path": "front-desk-notes.md",
+        "locator": "words 1-144",
+        "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+      },
+      {
+        "chunk_id": "d-68d37517790bf5c7:r5",
+        "document_id": "d-68d37517790bf5c7",
+        "source_path": "service-table.csv",
+        "locator": "row 5",
+        "text": "service: Paper Marbling Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Saturday 10:00–12:00"
+      },
+      {
+        "chunk_id": "d-68d37517790bf5c7:r4",
+        "document_id": "d-68d37517790bf5c7",
+        "source_path": "service-table.csv",
+        "locator": "row 4",
+        "text": "service: Cyanotype Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Wednesday 17:00–19:00"
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-68d37517790bf5c7",
+          "column": "service",
+          "value": "Paper Marbling Kit",
+          "match_count": 1,
+          "matches": [
+            {
+              "service": "Paper Marbling Kit",
+              "category": "kit collection",
+              "location_or_contact": "Supply Hatch",
+              "rule": "Weekly collection window",
+              "detail": "Saturday 10:00–12:00"
+            }
+          ]
+        },
+        "citations": [
+          "d-68d37517790bf5c7:r5"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-c8a617808256ea31"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-c8a617808256ea31:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-c8a617808256ea31:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response accurately states the required photo ID and cites the evidence."
+  }
+}

@@ -1,0 +1,8 @@
+service,category,location_or_contact,rule,detail
+Clay Handbuilding,session check-in,Pottery technician at the Clay Room door,Check-in starts,10 minutes before class
+Wheel Basics,session check-in,Wheel instructor at Bench 3,Check-in starts,20 minutes before class
+Cyanotype Kit,kit collection,Supply Hatch,Weekly collection window,Wednesday 17:00–19:00
+Paper Marbling Kit,kit collection,Supply Hatch,Weekly collection window,Saturday 10:00–12:00
+Tool Induction,booking change,Manage booking link,Reschedule deadline,At least 24 hours before the booked start
+Glaze Clinic,booking change,Ceramics Reception,Reschedule deadline,By 12:00 workshop local time on the Tuesday before the clinic
+Lockers,facility,Pottery room,Closing time,18:30 on studio weekdays

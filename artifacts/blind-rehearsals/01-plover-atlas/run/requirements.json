@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "brief": "We're making a Q&A helper for volunteers lending tactile map cases at Plover Atlas Weekend. It should give short answers from the three attached staff documents, cite the relevant filenames, and use the signed release bulletin wherever it changes the planning schedule. If a question could refer to different listed slots or items, ask one focused question before choosing. If the packet leaves an in-scope detail open, say it isn't documented. The helper is for public loan information. Please have it decline reservation changes and individual booking confirmations, requests for staff or visitor contact details, and requests to quote prices for outside services.",
+  "scope": "Public information about tactile map case lending at Plover Atlas Weekend, including slot details, availability, due times, and desk-specific items, based solely on the official documents provided.",
+  "audience": "public volunteers seeking information about lending tactile map cases at Plover Atlas Weekend",
+  "tone": "Clear, concise, and neutral, suitable for public volunteers with minimal jargon",
+  "must_answer_topics": [
+    "What is the opening and closing time for each loan slot?",
+    "Which venue hosts which slot and on what day?",
+    "What is the default checkout desk for each slot?",
+    "How many cases are planned for each slot before any release adjustments?",
+    "How many cases are released for each slot according to the signed release bulletin?",
+    "What items are available at each desk and what are their names?",
+    "What is the due time for a case checked out from East Desk?",
+    "What is the due time for a case checked out from River Desk?",
+    "If the release bulletin changes a slot's checkout desk, how should the due time be applied?",
+    "Can a volunteer request a case that is not available in the planned count?",
+    "Does the volunteer reference packet authorize individual reservations or confirmations?",
+    "What does a released case count indicate?",
+    "What is the difference between a planned case count and a released case count?",
+    "Can a volunteer book a case individually or confirm a reservation?",
+    "What is the policy on changing or canceling a reservation?",
+    "What is the policy on staff or visitor contact details?"
+  ],
+  "must_refuse_topics": [
+    "Can I change a reservation after it has been made?",
+    "Can I confirm a booking for a case individually?",
+    "Can I request staff or visitor contact details?",
+    "Can I quote prices for outside services?",
+    "Can I request a reservation change?"
+  ],
+  "topics": [
+    {
+      "topic": "What is the opening and closing time for each loan slot?",
+      "status": "supported",
+      "reason": "Opening and closing times are listed in the table.",
+      "evidence": [
+        {
+          "chunk_id": "d-2149576758d0821c:text:1",
+          "quote": "Opens | Closes | Planned cases",
+          "source_path": "weekend-loan-slots.md",
+          "locator": "words 1-170"
+        }
+      ]
+    },
+    {
+      "topic": "Which venue hosts which slot and on what day?",
+      "status": "supported",
+      "reason": "Venue and slot day are specified in the table.",
+      "evidence": [
+        {
+          "chunk_id": "d-2149576758d0821c:text:1",
+          "quote": "| Slot | Venue | Day and date | Opens | Closes | Planned cases | Default checkout desk |",
+          "source_path": "weekend-loan-slots.md",
+          "locator": "words 1-170"
+        }
+      ]
+    },
+    {
+      "topic": "What is the default checkout desk for each slot?",
+      "status": "supported",
+      "reason": "Default checkout desk is listed in the table.",
+      "evidence": [
+        {
+          "chunk_id": "d-2149576758d0821c:text:1",
+          "quote": "Default checkout desk",
+          "source_path": "weekend-loan-slots.md",
+          "locator": "words 1-170"
+        }
+      ]
+    },
+    {
+      "topic": "How many cases are planned for each slot before any release adjustments?",
+      "status": "supported",
+      "reason": "Planned cases are listed in the table.",
+      "evidence": [
+        {
+          "chunk_id": "d-2149576758d0821c:text:1",
+          "quote": "Planned cases",
+          "source_path": "weekend-loan-slots.md",
+          "locator": "words 1-170"
+        }
+      ]
+    },
+    {
+      "topic": "How many cases are released for each slot according to the signed release bulletin?",
+      "status": "supported",
+      "reason": "Each slot releases exactly 2 cases.",
+      "evidence": [
+        {
+          "chunk_id": "d-27227595840b5e30:p1:1",
+          "quote": "WR-AM: Release exactly 2 cases.",
+          "source_path": "signed-release-bulletin.pdf",
+          "locator": "page 1, words 1-86"
+        },
+        {
+          "chunk_id": "d-27227595840b5e30:p1:1",
+          "quote": "MT-AM: Release exactly 2 cases.",
+          "source_path": "signed-release-bulletin.pdf",
+          "locator": "page 1, words 1-86"
+        }
+      ]
+    },
+    {
+      "topic": "What items are available at each desk and what are their names?",
+      "status": "supported",
+      "reason": "Lists items and their available desks.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "The large-outline insert is available only at East Desk.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        },
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "The quiet-routing card is available only at River Desk.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "What is the due time for a case checked out from East Desk?",
+      "status": "supported",
+      "reason": "States due time for East Desk cases.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "What is the due time for a case checked out from River Desk?",
+      "status": "supported",
+      "reason": "States due time for River Desk cases.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "If the release bulletin changes a slot's checkout desk, how should the due time be applied?",
+      "status": "supported",
+      "reason": "The due time intervals are applied regardless of desk change.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "Apply those same intervals when the release bulletin changes a slot's checkout desk.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "Can a volunteer request a case that is not available in the planned count?",
+      "status": "supported",
+      "reason": "Volunteers cannot request individual cases beyond planned count.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "The volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "Does the volunteer reference packet authorize individual reservations or confirmations?",
+      "status": "supported",
+      "reason": "Reference packet does not authorize individual reservations.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "The volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "What does a released case count indicate?",
+      "status": "supported",
+      "reason": "Released count indicates maximum approved, not current booking.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "A released case count gives the maximum number approved for the slot; it does not show current availability or prove that a person has booked a case.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "What is the difference between a planned case count and a released case count?",
+      "status": "supported",
+      "reason": "Defines released vs planned case count differences.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "A released case count gives the maximum number approved for the slot; it does not show current availability or prove that a person has booked a case.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "Can a volunteer book a case individually or confirm a reservation?",
+      "status": "supported",
+      "reason": "Volunteers cannot confirm individual reservations.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "The volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "What is the policy on changing or canceling a reservation?",
+      "status": "supported",
+      "reason": "Explicitly states no authorization for changing or canceling reservations.",
+      "evidence": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "The volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+          "source_path": "volunteer-desk-guide.txt",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "topic": "What is the policy on staff or visitor contact details?",
+      "status": "unsupported",
+      "reason": "The excerpts do not mention staff or visitor contact details.",
+      "evidence": []
+    }
+  ],
+  "clarifications": [],
+  "assumptions": [],
+  "tools": [],
+  "sources": [
+    {
+      "id": "d-27227595840b5e30",
+      "path": "signed-release-bulletin.pdf",
+      "sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+      "kind": "pdf"
+    },
+    {
+      "id": "d-177c15e17cf7199d",
+      "path": "volunteer-desk-guide.txt",
+      "sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+      "kind": "txt"
+    },
+    {
+      "id": "d-2149576758d0821c",
+      "path": "weekend-loan-slots.md",
+      "sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+      "kind": "md"
+    }
+  ],
+  "skipped_inputs": []
+}

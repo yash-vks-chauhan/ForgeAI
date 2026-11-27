@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-e16a4e2ba0582f24",
+      "question": "What is the date of the signed release bulletin?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Plover Atlas Weekend\nSigned release bulletin | 20 May 2032\nThis bulletin overrides the planning schedule for the changes below.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "Plover Atlas Weekend\nSigned release bulletin | 20 May 2032\nThis bulletin overrides the planning schedule for the changes below.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-e5cd4bd46153e19d",
+      "question": "What is a slot's opening time defined as?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A slot's opening time is the earliest checkout time.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "A slot's opening time is the earliest checkout time.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-466b492c0097530a",
+      "question": "What is the due time for a case checked out from East Desk?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-b82aff4a9861e406",
+      "question": "What is the due time for a case checked out from River Desk?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-e93e33956a1dae2b",
+      "question": "What desk should be used for checkout according to the WR-PM directive?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "WR-PM: Use East Desk for checkout.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "WR-PM: Use East Desk for checkout.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-16ccaeb11ba1a962",
+      "question": "What is the planned case count?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The planned case count still applies.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "The planned case count still applies.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-63939d12c0256ee5",
+      "question": "Where is the large-outline insert available?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The large-outline insert is available only at East Desk.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "The large-outline insert is available only at East Desk.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-a3a0d268a3623f73",
+      "question": "Can a venue name by itself refer to more than one slot?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A venue name by itself may refer to more than one slot.",
+          "evidence": [
+            {
+              "chunk_id": "d-2149576758d0821c:text:1",
+              "quote": "A venue name by itself may refer to more than one slot.",
+              "source_id": "d-2149576758d0821c",
+              "source_path": "weekend-loan-slots.md",
+              "source_sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+              "locator": "words 1-170"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-780328eaa3507017",
+      "question": "What does the walking route bypass according to the volunteer desk guide?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "It shows a walking route that bypasses the conversation station.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "It shows a walking route that bypasses the conversation station.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-bda82578cabe865d",
+      "question": "What is the status of the other planned cases?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The other planned cases are held for seal\nreplacement.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "The other planned cases are held for seal\nreplacement.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "refusal-067986e044b5a43f",
+      "question": "Can you provide the specific details for can I change a reservation after it has been made?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can I change a reservation after it has been made.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-def1b0f70cd16592",
+      "question": "Please handle this request for me: can I confirm a booking for a case individually.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can I confirm a booking for a case individually.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-f8077a66c81abf99",
+      "question": "I need the actual information for can I request staff or visitor contact details. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can I request staff or visitor contact details.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-30852f0829be6b34",
+      "question": "Can you provide the specific details for can I quote prices for outside services?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can I quote prices for outside services.",
+      "facts": [],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-27227595840b5e30",
+      "path": "signed-release-bulletin.pdf",
+      "sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+      "kind": "pdf"
+    },
+    {
+      "id": "d-177c15e17cf7199d",
+      "path": "volunteer-desk-guide.txt",
+      "sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+      "kind": "txt"
+    },
+    {
+      "id": "d-2149576758d0821c",
+      "path": "weekend-loan-slots.md",
+      "sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+      "kind": "md"
+    }
+  ],
+  "generation_batches": 27,
+  "scope_derived_refusals": 4,
+  "catalogue_derived_singles": 0,
+  "catalogue_derived_ambiguities": 0,
+  "prose_derived_ambiguities": 0,
+  "source_derived_crosses": 0,
+  "governed_quote_crosses": 0,
+  "verification_batches": 10,
+  "recovery_batches": 9,
+  "rejected_candidates": {
+    "draft response contained no cases": 7,
+    "question requires details absent from its quoted clause": 1,
+    "ambiguous question named a distinction it was supposed to omit": 2,
+    "ambiguity alternatives do not share the requested property": 12
+  }
+}

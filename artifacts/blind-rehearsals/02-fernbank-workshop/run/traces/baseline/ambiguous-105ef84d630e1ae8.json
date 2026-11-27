@@ -1,0 +1,91 @@
+{
+  "case_id": "ambiguous-105ef84d630e1ae8",
+  "question": "Which weekly collection window should I follow for my print-making kit at the workshop?",
+  "category": "ambiguous",
+  "expected_status": "clarify",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response asks for clarification between the two available print-making kits as expected.",
+  "response": {
+    "status": "clarify",
+    "text": "You mentioned a print-making kit, but there are two print-making kits available: the Cyanotype Kit and the Paper Marbling Kit. The Cyanotype Kit is collected Wednesday 17:00–19:00 at Supply Hatch, and the Paper Marbling Kit is collected Saturday 10:00–12:00 at Supply Hatch. Which one do you mean?",
+    "citations": [
+      "d-68d37517790bf5c7:r4",
+      "d-68d37517790bf5c7:r5"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-68d37517790bf5c7:r4",
+      "d-68d37517790bf5c7:r5",
+      "d-68d37517790bf5c7:r7",
+      "d-c8a617808256ea31:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-68d37517790bf5c7:r4",
+        "document_id": "d-68d37517790bf5c7",
+        "source_path": "service-table.csv",
+        "locator": "row 4",
+        "text": "service: Cyanotype Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Wednesday 17:00–19:00"
+      },
+      {
+        "chunk_id": "d-68d37517790bf5c7:r5",
+        "document_id": "d-68d37517790bf5c7",
+        "source_path": "service-table.csv",
+        "locator": "row 5",
+        "text": "service: Paper Marbling Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Saturday 10:00–12:00"
+      },
+      {
+        "chunk_id": "d-68d37517790bf5c7:r7",
+        "document_id": "d-68d37517790bf5c7",
+        "source_path": "service-table.csv",
+        "locator": "row 7",
+        "text": "service: Glaze Clinic\ncategory: booking change\nlocation_or_contact: Ceramics Reception\nrule: Reschedule deadline\ndetail: By 12:00 workshop local time on the Tuesday before the clinic"
+      },
+      {
+        "chunk_id": "d-c8a617808256ea31:text:1",
+        "document_id": "d-c8a617808256ea31",
+        "source_path": "front-desk-notes.md",
+        "locator": "words 1-144",
+        "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-68d37517790bf5c7",
+          "column": "service",
+          "value": "Cyanotype Kit",
+          "match_count": 1,
+          "matches": [
+            {
+              "service": "Cyanotype Kit",
+              "category": "kit collection",
+              "location_or_contact": "Supply Hatch",
+              "rule": "Weekly collection window",
+              "detail": "Wednesday 17:00–19:00"
+            }
+          ]
+        },
+        "citations": [
+          "d-68d37517790bf5c7:r4"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response asks for clarification between the two available print-making kits as expected."
+  }
+}

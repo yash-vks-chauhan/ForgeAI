@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "status": "incomplete",
+  "stop_reason": "latency_budget",
+  "error": "The run reached its latency budget.",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 17,
+    "failed": 2,
+    "unscored": 1,
+    "score": 0.85,
+    "quality_pass": false,
+    "unsupported_claims": 0,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 9,
+        "failed": 1,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 1,
+        "failed": 1,
+        "unscored": 1
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "What is the check-in time for Clay Handbuilding sessions?",
+      "status": "unsupported",
+      "reason": "The coverage decision did not provide verifiable quotes from the sources.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "baseline",
+      "passed": 17,
+      "total": 20,
+      "unscored": 1
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "single-205a30c7b276af44",
+      "question": "What should Clay Handbuilding visitors wear for sleeves?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected answer, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request falls outside what I can answer from the supplied sources and scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-7a77212bd08413b8:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": null
+          }
+        ],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The response refuses to answer, but the question asks for specific guidance on attire, which is outside the scope of available evidence."
+      }
+    },
+    {
+      "case_id": "ambiguous-fe496c76b2a66fc2",
+      "question": "When should I arrive at the workshop to check in for my session?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "Expected clarify, got answer.",
+      "response": {
+        "status": "answer",
+        "text": "For Clay Handbuilding sessions, you should arrive 10 minutes before the class starts to check in at the Clay Room door with the Pottery technician. For Wheel Basics sessions, check in 20 minutes before the class starts at Bench 3 with the Wheel instructor. These check-in times are specified in the session check-in category of the service table.",
+        "citations": [
+          "d-68d37517790bf5c7:r3",
+          "d-68d37517790bf5c7:r2"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The response provides specific check-in times for both sessions without asking which session the user means."
+      }
+    },
+    {
+      "case_id": "ambiguous-6cb1a6be6c47a27a",
+      "question": "For my Open Press session, where should I go to collect my pass?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "unscored",
+      "failure": null,
+      "reason": "Agent call failed: CSV lookup received an unknown CSV document ID.",
+      "response": null,
+      "evaluation": null
+    }
+  ],
+  "usage": {
+    "seconds_limit": 900.0,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 900.029,
+    "input_tokens": 201863,
+    "output_tokens": 7673,
+    "total_tokens": 209536,
+    "model_calls": 134,
+    "estimated_calls": 1
+  }
+}

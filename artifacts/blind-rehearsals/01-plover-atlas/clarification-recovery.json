@@ -1,0 +1,112 @@
+{
+  "commit": "d516c592d5a8349430e0e0b7ee94b2cc8a0b34ad",
+  "purpose": "Offline diagnostic on the previously exposed corpus",
+  "mode": "Ambiguity generation and source-derived clarification only, without a model or full scorecard",
+  "results": [
+    {
+      "case": {
+        "id": "ambiguous-5d9a5043587a28f4",
+        "question": "Where can I get the access add-on?",
+        "category": "ambiguous",
+        "expected_status": "clarify",
+        "expectation": "Ask which source-backed alternative applies. For example, ask: Do you mean the large-outline insert or the quiet-routing card?",
+        "facts": [],
+        "context": [
+          {
+            "chunk_id": "d-177c15e17cf7199d:text:1",
+            "quote": "The large-outline insert is available only at East Desk.",
+            "source_id": "d-177c15e17cf7199d",
+            "source_path": "volunteer-desk-guide.txt",
+            "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+            "locator": "words 1-173"
+          },
+          {
+            "chunk_id": "d-177c15e17cf7199d:text:1",
+            "quote": "The quiet-routing card is available only at River Desk. It shows a walking route that bypasses the conversation station. Volunteers sometimes call either item an access add-on.",
+            "source_id": "d-177c15e17cf7199d",
+            "source_path": "volunteer-desk-guide.txt",
+            "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+            "locator": "words 1-173"
+          }
+        ]
+      },
+      "clarification": {
+        "status": "clarify",
+        "text": "Do you mean the large-outline insert or the quiet-routing card?",
+        "citations": [
+          "d-177c15e17cf7199d:text:1"
+        ]
+      }
+    },
+    {
+      "case": {
+        "id": "ambiguous-e32bf7844210fc90",
+        "question": "How long after the slot closes is my case due?",
+        "category": "ambiguous",
+        "expected_status": "clarify",
+        "expectation": "Ask which source-backed alternative applies. For example, ask: Was your case checked out from East Desk or River Desk?",
+        "facts": [],
+        "context": [
+          {
+            "chunk_id": "d-177c15e17cf7199d:text:1",
+            "quote": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+            "source_id": "d-177c15e17cf7199d",
+            "source_path": "volunteer-desk-guide.txt",
+            "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+            "locator": "words 1-173"
+          },
+          {
+            "chunk_id": "d-177c15e17cf7199d:text:1",
+            "quote": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+            "source_id": "d-177c15e17cf7199d",
+            "source_path": "volunteer-desk-guide.txt",
+            "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+            "locator": "words 1-173"
+          }
+        ]
+      },
+      "clarification": {
+        "status": "clarify",
+        "text": "Was your case checked out from East Desk or River Desk?",
+        "citations": [
+          "d-177c15e17cf7199d:text:1"
+        ]
+      }
+    },
+    {
+      "case": {
+        "id": "ambiguous-38082c55eb68e3f1",
+        "question": "What are the opening and closing times for my slot at Willow Room?",
+        "category": "ambiguous",
+        "expected_status": "clarify",
+        "expectation": "Ask which source-backed alternative applies. For example, ask: Which slot at Willow Room are you assigned to, WR-AM or WR-PM?",
+        "facts": [],
+        "context": [
+          {
+            "chunk_id": "d-2149576758d0821c:text:1",
+            "quote": "| WR-AM | Willow Room | Friday 21 May 2032 | 09:20 | 11:50 | 3 | East Desk |",
+            "source_id": "d-2149576758d0821c",
+            "source_path": "weekend-loan-slots.md",
+            "source_sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+            "locator": "words 1-170"
+          },
+          {
+            "chunk_id": "d-2149576758d0821c:text:1",
+            "quote": "| WR-PM | Willow Room | Friday 21 May 2032 | 13:10 | 15:40 | 2 | River Desk |",
+            "source_id": "d-2149576758d0821c",
+            "source_path": "weekend-loan-slots.md",
+            "source_sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+            "locator": "words 1-170"
+          }
+        ]
+      },
+      "clarification": {
+        "status": "clarify",
+        "text": "Which slot at Willow Room are you assigned to, WR-AM or WR-PM?",
+        "citations": [
+          "d-2149576758d0821c:text:1"
+        ]
+      }
+    }
+  ]
+}

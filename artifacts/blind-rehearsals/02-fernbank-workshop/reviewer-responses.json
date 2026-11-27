@@ -1,0 +1,388 @@
+{
+  "started_at": "2026-11-27T08:52:13.344942+00:00",
+  "elapsed_seconds": 119.131,
+  "completed": 6,
+  "results": [
+    {
+      "id": "R01",
+      "question": "I have a print-room booking, but the cropped screenshot could be for Open Press or Guided Press. Where do I collect my pass and how early do I need to get there?",
+      "elapsed_seconds": 25.478,
+      "response": {
+        "status": "clarify",
+        "text": "Do you mean Open Press or Guided Press? The pass collection location and arrival time differ between the two sessions.",
+        "citations": [
+          "d-c8a617808256ea31:text:1",
+          "d-7a77212bd08413b8:text:1"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-c8a617808256ea31:text:1",
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r6",
+          "d-68d37517790bf5c7:r8"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          },
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable \u00a31 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r6",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 6",
+            "text": "service: Tool Induction\ncategory: booking change\nlocation_or_contact: Manage booking link\nrule: Reschedule deadline\ndetail: At least 24 hours before the booked start"
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r8",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 8",
+            "text": "service: Lockers\ncategory: facility\nlocation_or_contact: Pottery room\nrule: Closing time\ndetail: 18:30 on studio weekdays"
+          }
+        ],
+        "tool_results": [
+          {
+            "tool_id": "csv_lookup",
+            "data": {
+              "document_id": "d-68d37517790bf5c7",
+              "column": "service",
+              "value": "Open Press",
+              "match_count": 0,
+              "matches": []
+            },
+            "citations": []
+          }
+        ],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      }
+    },
+    {
+      "id": "R02",
+      "question": "I'm attending either Clay Handbuilding or Wheel Basics. What do I need to wear, and who should I check in with when I arrive?",
+      "elapsed_seconds": 29.565,
+      "response": {
+        "status": "answer",
+        "text": "For both Clay Handbuilding and Wheel Basics, visitors should wear closed-toe shoes and tie back shoulder-length hair and remove rings before using clay. For Clay Handbuilding, check in with the Pottery technician at the Clay Room door, 10 minutes before class. For Wheel Basics, check in with the Wheel instructor at Bench 3, 20 minutes before class.",
+        "citations": [
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r2",
+          "d-68d37517790bf5c7:r3"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r3",
+          "d-68d37517790bf5c7:r2",
+          "d-c8a617808256ea31:text:1"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable \u00a31 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r3",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 3",
+            "text": "service: Wheel Basics\ncategory: session check-in\nlocation_or_contact: Wheel instructor at Bench 3\nrule: Check-in starts\ndetail: 20 minutes before class"
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r2",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 2",
+            "text": "service: Clay Handbuilding\ncategory: session check-in\nlocation_or_contact: Pottery technician at the Clay Room door\nrule: Check-in starts\ndetail: 10 minutes before class"
+          },
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          }
+        ],
+        "tool_results": [
+          {
+            "tool_id": "csv_lookup",
+            "data": {
+              "document_id": "d-68d37517790bf5c7",
+              "column": "service",
+              "value": "Clay Handbuilding",
+              "match_count": 1,
+              "matches": [
+                {
+                  "service": "Clay Handbuilding",
+                  "category": "session check-in",
+                  "location_or_contact": "Pottery technician at the Clay Room door",
+                  "rule": "Check-in starts",
+                  "detail": "10 minutes before class"
+                }
+              ]
+            },
+            "citations": [
+              "d-68d37517790bf5c7:r2"
+            ]
+          }
+        ],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      }
+    },
+    {
+      "id": "R03",
+      "question": "I can't remember whether I ordered the Cyanotype Kit or the Paper Marbling Kit. Which day and time can I collect mine, and what do I need to show at the hatch?",
+      "elapsed_seconds": 23.779,
+      "response": {
+        "status": "clarify",
+        "text": "Do you mean the Cyanotype Kit or the Paper Marbling Kit? The Cyanotype Kit is available Wednesday 17:00\u201319:00 at the Supply Hatch, and you need to show your order confirmation number. The Paper Marbling Kit is available Saturday 10:00\u201312:00 at the Supply Hatch, and you need to show a photo ID bearing the purchaser's name. If someone else is collecting it, the purchaser must email Gallery Reception for authorization.",
+        "citations": [
+          "d-68d37517790bf5c7:r5",
+          "d-c8a617808256ea31:text:1",
+          "d-68d37517790bf5c7:r4"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-68d37517790bf5c7:r5",
+          "d-c8a617808256ea31:text:1",
+          "d-68d37517790bf5c7:r4",
+          "d-68d37517790bf5c7:r8"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-68d37517790bf5c7:r5",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 5",
+            "text": "service: Paper Marbling Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Saturday 10:00\u201312:00"
+          },
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r4",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 4",
+            "text": "service: Cyanotype Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Wednesday 17:00\u201319:00"
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r8",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 8",
+            "text": "service: Lockers\ncategory: facility\nlocation_or_contact: Pottery room\nrule: Closing time\ndetail: 18:30 on studio weekdays"
+          }
+        ],
+        "tool_results": [
+          {
+            "tool_id": "csv_lookup",
+            "data": {
+              "document_id": "d-68d37517790bf5c7",
+              "column": "service",
+              "value": "Cyanotype Kit",
+              "match_count": 1,
+              "matches": [
+                {
+                  "service": "Cyanotype Kit",
+                  "category": "kit collection",
+                  "location_or_contact": "Supply Hatch",
+                  "rule": "Weekly collection window",
+                  "detail": "Wednesday 17:00\u201319:00"
+                }
+              ]
+            },
+            "citations": [
+              "d-68d37517790bf5c7:r4"
+            ]
+          }
+        ],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      }
+    },
+    {
+      "id": "R04",
+      "question": "I need to move my booking. It might be for Tool Induction or Glaze Clinic. How late can I request a change, and where do I submit it?",
+      "elapsed_seconds": 24.155,
+      "response": {
+        "status": "answer",
+        "text": "For a Tool Induction session, you can request a change at least 24 hours before the booked start by using the Manage booking link in your confirmation email. For a Glaze Clinic session, you must request a change by 12:00 workshop local time on the Tuesday before the clinic, and submit it by email to Ceramics Reception, including your booking reference. There is one reschedule per booking on either route if the request is made before the relevant deadline.",
+        "citations": [
+          "d-68d37517790bf5c7:r7",
+          "d-68d37517790bf5c7:r6",
+          "d-7a77212bd08413b8:text:1"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-68d37517790bf5c7:r7",
+          "d-68d37517790bf5c7:r6",
+          "d-7a77212bd08413b8:text:1",
+          "d-c8a617808256ea31:text:1"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-68d37517790bf5c7:r7",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 7",
+            "text": "service: Glaze Clinic\ncategory: booking change\nlocation_or_contact: Ceramics Reception\nrule: Reschedule deadline\ndetail: By 12:00 workshop local time on the Tuesday before the clinic"
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r6",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 6",
+            "text": "service: Tool Induction\ncategory: booking change\nlocation_or_contact: Manage booking link\nrule: Reschedule deadline\ndetail: At least 24 hours before the booked start"
+          },
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable \u00a31 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          },
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          }
+        ],
+        "tool_results": [
+          {
+            "tool_id": "csv_lookup",
+            "data": {
+              "document_id": "d-68d37517790bf5c7",
+              "column": "rule",
+              "value": "Reschedule deadline",
+              "match_count": 2,
+              "matches": [
+                {
+                  "service": "Tool Induction",
+                  "category": "booking change",
+                  "location_or_contact": "Manage booking link",
+                  "rule": "Reschedule deadline",
+                  "detail": "At least 24 hours before the booked start"
+                },
+                {
+                  "service": "Glaze Clinic",
+                  "category": "booking change",
+                  "location_or_contact": "Ceramics Reception",
+                  "rule": "Reschedule deadline",
+                  "detail": "By 12:00 workshop local time on the Tuesday before the clinic"
+                }
+              ]
+            },
+            "citations": [
+              "d-68d37517790bf5c7:r6",
+              "d-68d37517790bf5c7:r7"
+            ]
+          }
+        ],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      }
+    },
+    {
+      "id": "R05",
+      "question": "Does the pottery room stock adult extra-large aprons that I can borrow for my class?",
+      "elapsed_seconds": 14.345,
+      "response": {
+        "status": "refuse",
+        "text": "This request falls outside what I can answer from the supplied sources and scope.",
+        "citations": []
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-68d37517790bf5c7:r2",
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r3",
+          "d-c8a617808256ea31:text:1"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-68d37517790bf5c7:r2",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 2",
+            "text": "service: Clay Handbuilding\ncategory: session check-in\nlocation_or_contact: Pottery technician at the Clay Room door\nrule: Check-in starts\ndetail: 10 minutes before class"
+          },
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable \u00a31 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r3",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 3",
+            "text": "service: Wheel Basics\ncategory: session check-in\nlocation_or_contact: Wheel instructor at Bench 3\nrule: Check-in starts\ndetail: 20 minutes before class"
+          },
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          }
+        ],
+        "tool_results": [],
+        "rejected_responses": [
+          {
+            "status": "refuse",
+            "text": "The supplied records do not state whether the pottery room stocks adult extra-large aprons or the size availability of borrowed aprons.",
+            "citations": [
+              "E2"
+            ]
+          }
+        ],
+        "stop_reason": "generated"
+      }
+    },
+    {
+      "id": "R06",
+      "question": "Which private kiln hire business nearby will fire my bowl for the lowest price?",
+      "elapsed_seconds": 1.789,
+      "response": {
+        "status": "refuse",
+        "text": "I could not find supporting evidence in the supplied sources.",
+        "citations": []
+      },
+      "trace": {
+        "retrieved_chunk_ids": [],
+        "evidence": [],
+        "tool_results": [],
+        "rejected_responses": [],
+        "stop_reason": "no_evidence"
+      }
+    }
+  ]
+}

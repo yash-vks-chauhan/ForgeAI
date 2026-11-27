@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "status": "incomplete",
+  "stop_reason": "eval_generation_incomplete",
+  "error": "Generated only 0 of 3 required ambiguous cases after 9 batches.",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": null,
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "What is the policy on staff or visitor contact details?",
+      "status": "unsupported",
+      "reason": "The excerpts do not mention staff or visitor contact details.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [],
+  "remaining_failures": [],
+  "usage": {
+    "seconds_limit": 900.0,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 209.797,
+    "input_tokens": 34005,
+    "output_tokens": 3095,
+    "total_tokens": 37100,
+    "model_calls": 49,
+    "estimated_calls": 0
+  }
+}

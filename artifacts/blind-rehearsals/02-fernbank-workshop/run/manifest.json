@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-11-27T08:37:11.414638+00:00",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "options": {
+    "tournament": false,
+    "budget_seconds": 900.0,
+    "token_budget": 300000
+  },
+  "prompt_sha256": {
+    "chat.md": "747795978c39c08893e605fc3d9ec227562782ef91e1690bbfa1e86b0eb35131",
+    "coverage.md": "20f6371851014002141a2b2f1c7eedb7597ac0c0031784d8cd1e16f75016f2ec",
+    "coverage_quote_review.md": "44ed4386d003b20a413826b6e42bac8de09c0feb11998513a7bb0edebd2a151a",
+    "coverage_recheck.md": "75b817e3f9a6316844e192a06b0f5e85701db9a760a9615cced4fa37a4cf6a1d",
+    "evalset.md": "3410894e7edde4e4cbe6890b0afe5e6674fec718b7b533b6ef8e5559d6e19ab2",
+    "evalset_ambiguity.md": "9088da57104feee8f7de996f2ac35e62a86d709f48a4bed84e346a02478ccfe2",
+    "evalset_ambiguity_source.md": "144887513f04e07360a9c9bab6f45b1941deb8330d29ec00b04b41801900bebe",
+    "evalset_cross.md": "b97b960bf1d838efe91c0636c601875e1dfb598b7f1129d2527385a2279a89b5",
+    "evalset_refusal.md": "04cc414543ba303602d1aa9d0f4a178905c3e08afbfcd5456dd60e67d5b6405c",
+    "evalset_review.md": "3091ab88abaf02f4beacd0838f8a6b0d7367b44e49ddea0f5b13073b4a4b7d0f",
+    "evalset_single_source.md": "04a38baf8b9b2e7b6a288faf282bd9a19017282986dbb8764aee02b6888b497d",
+    "generate.md": "e408d917a13acf5de8655c963062fbc722cfa5e9090f36760e886c916c170201",
+    "intake.md": "fd974434721f224f0fe24691b3925ed02ec6bb0e1cab1f5350b02e683fe3e136",
+    "judge.md": "4dd4c90c5daab2b889d2a8921b37383f86b22cad08764aa4cc6daa0647cffaef",
+    "scope.md": "6c098cbc900d3fc03ba018598226ba233bb83374fd32a58008829a84518c1609",
+    "select_tools.md": "330ea7095581f801fde4d521bd243ed8e44cd977ac23274d10e9d2397bf8ecc4",
+    "tools.md": "4677924c996a2e42e2a6c4d27d3d7272b9c4eceada1c6389fd48c90bc3f64511"
+  },
+  "evaluation_policy": "frozen",
+  "inputs": [
+    {
+      "id": "d-c8a617808256ea31",
+      "path": "front-desk-notes.md",
+      "sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+      "kind": "md"
+    },
+    {
+      "id": "d-68d37517790bf5c7",
+      "path": "service-table.csv",
+      "sha256": "2ef1d3bd3c49b3095ccc0961a56819b2b8ac822dfcd44225aa2d0833f76e64ec",
+      "kind": "csv"
+    },
+    {
+      "id": "d-7a77212bd08413b8",
+      "path": "studio-leads-handbook.md",
+      "sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+      "kind": "md"
+    }
+  ],
+  "evaluation_sha256": "d56c8be4c198c41bdd95b5196a21ee2cc2b5caf89184bfc18a4aed4ab4ffea5a"
+}

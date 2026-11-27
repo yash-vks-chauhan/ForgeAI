@@ -1,0 +1,14 @@
+{
+  "commit": "cc72c744eb48d7c1d082629f8e55d669e9d065a0",
+  "execution": "git archive of pinned src/forgeai, locked virtualenv, CLI stdin closed",
+  "input_manifest_sha256": "5132d3ad3dee0bfcbcc02adfe4748cb36d02f65024cd015c9d10ba208b2e4623",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "model_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "ollama_version": "0.32.13",
+  "python_version": "3.12.14",
+  "started_utc": "2026-11-27T08:23:29Z",
+  "finished_utc": "2026-11-27T08:27:00Z",
+  "cli_exit_code": 2,
+  "lockfile_sha256": "f24e31872327d611546f76c31339bdd5cb2aac40e1c2c85b03a5e26ce78b83c0",
+  "probe_submission": "Each independent question sent separately to the saved model definition. No expected facts or answer key in model input."
+}
