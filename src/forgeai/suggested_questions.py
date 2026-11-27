@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pydantic import ConfigDict, Field
 
 from forgeai.budget import BudgetExceeded, RunBudget
-from forgeai.contracts import Contract, NonEmpty, Requirements, VerifiedExcerpt
+from forgeai.contracts import Contract, NonEmpty, Requirements
 from forgeai.documents import Corpus, find_exact_excerpt
 from forgeai.evalset import (
     EvalCase,
@@ -29,9 +29,15 @@ MAX_EVIDENCE_CHARS = 3900
 MAX_EXCERPT_CHARS = 380
 
 
+class SuggestionSource(Contract):
+    chunk_id: NonEmpty
+    source_path: NonEmpty
+    locator: NonEmpty
+
+
 class SuggestedQuestion(Contract):
     question: NonEmpty
-    evidence: list[VerifiedExcerpt] = Field(min_length=1)
+    sources: list[SuggestionSource] = Field(min_length=1)
 
 
 class _StarterDraft(Contract):
@@ -175,15 +181,20 @@ def generate_suggested_questions(
     seen = {_question_key(question) for question in excluded_questions}
     seen_evidence = set()
     accepted = []
-    for draft in batch.questions:
+    # Check concise questions first so a long scenario cannot consume the verification window.
+    for draft in sorted(
+        batch.questions, key=lambda item: len(_question_key(item.question).split()) > 14
+    ):
         text = draft.question
         key = _question_key(text)
+        answer_key = _question_key(draft.answer)
         if (
             draft.topic not in topics
             or len(key.split()) < 3
             or key in seen
             or not text.endswith(("?", "？", "؟"))
             or sum(text.count(mark) for mark in ("?", "？", "؟")) != 1
+            or (len(answer_key.split()) >= 2 and f" {answer_key} " in f" {key} ")
             or any(unicodedata.category(char).startswith("C") for char in text)
             or requests_excluded_action(text, exclusions)
         ):
@@ -206,21 +217,20 @@ def generate_suggested_questions(
             tool.tool_id not in {"csv_lookup", "calculator"} for tool in result.trace.tool_results
         ):
             continue
-        seen_evidence.add(signature)
-        accepted.append(
-            SuggestedQuestion(
-                question=text,
-                evidence=[
-                    VerifiedExcerpt(
-                        chunk_id=anchor.chunk_id,
-                        quote=anchor.quote,
-                        source_path=anchor.source_path,
-                        locator=anchor.locator,
-                    )
-                    for anchor in anchors
-                ],
+        cited = set(result.response.citations) if result.response else set()
+        sources = [
+            SuggestionSource(
+                chunk_id=evidence.chunk_id,
+                source_path=evidence.source_path,
+                locator=evidence.locator,
             )
-        )
+            for evidence in result.trace.evidence
+            if evidence.chunk_id in cited
+        ]
+        if not sources:
+            continue
+        seen_evidence.add(signature)
+        accepted.append(SuggestedQuestion(question=text, sources=sources))
         if len(accepted) >= MAX_SUGGESTIONS:
             break
     return accepted

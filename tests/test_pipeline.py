@@ -17,7 +17,7 @@ from forgeai.evalset import EvalCase, EvalSuite
 from forgeai.judge import CaseResult, summarize_results
 from forgeai.model import ModelError, OllamaModel
 from forgeai.runtime import AnswerTrace
-from forgeai.suggested_questions import SuggestedQuestion
+from forgeai.suggested_questions import SuggestedQuestion, SuggestionSource
 from forgeai.tool_evaluation import ToolBehaviorResult, ToolCheck
 
 
@@ -186,7 +186,13 @@ def test_suggestions_use_selected_agent_and_leave_evaluation_intact(
         return [
             SuggestedQuestion(
                 question="When do tickets expire?",
-                evidence=requirements.topics[0].evidence,
+                sources=[
+                    SuggestionSource(
+                        chunk_id=requirements.topics[0].evidence[0].chunk_id,
+                        source_path="policy.md",
+                        locator="words 1-4",
+                    )
+                ],
             )
         ]
 

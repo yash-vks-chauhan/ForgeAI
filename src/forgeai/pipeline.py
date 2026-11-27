@@ -45,6 +45,7 @@ MAX_REPAIR_ROUNDS = 2
 SUGGESTION_SECONDS = 60
 LOCAL_SUGGESTION_SECONDS = 150
 SUGGESTION_TOKENS = 24_000
+LOCAL_SUGGESTION_TOKENS = 32_000
 REPAIR_GUIDANCE = {
     "hallucination": (
         "Before stating a fact, verify that the cited evidence establishes the exact claim. "
@@ -344,12 +345,14 @@ def _save_suggested_questions(
 ) -> None:
     if not any(topic.status == "supported" and topic.evidence for topic in requirements.topics):
         return
+    local_model = isinstance(model, OllamaModel)
     try:
-        cap = LOCAL_SUGGESTION_SECONDS if isinstance(model, OllamaModel) else SUGGESTION_SECONDS
+        cap = LOCAL_SUGGESTION_SECONDS if local_model else SUGGESTION_SECONDS
         seconds = min(budget.check(), cap)
     except BudgetExceeded:
         return
-    tokens = min(budget.tokens - budget.input_tokens - budget.output_tokens, SUGGESTION_TOKENS)
+    token_cap = LOCAL_SUGGESTION_TOKENS if local_model else SUGGESTION_TOKENS
+    tokens = min(budget.tokens - budget.input_tokens - budget.output_tokens, token_cap)
     suggestion_budget = RunBudget(seconds, tokens, clock=budget.clock)
     suggestion_model = _tracked(model, suggestion_budget)
     notify("Checking suggested questions against the selected agent")

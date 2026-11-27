@@ -67,7 +67,7 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
             "scorecards.json": [{"passed": 1}],
             "suggested-questions.json": {
                 "schema_version": 1,
-                "questions": [{"question": "How many books can a member borrow?", "evidence": []}],
+                "questions": [{"question": "How many books can a member borrow?", "sources": []}],
             },
         }.items():
             write_json(out / name, value)

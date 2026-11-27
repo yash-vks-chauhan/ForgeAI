@@ -144,8 +144,8 @@ def test_suggestions_use_verified_source_and_filter_fabrication_scope_and_duplic
     )
     suggestions = generate(workshop, model, excluded=[frozen])
     assert [item.question for item in suggestions] == [question]
-    assert suggestions[0].evidence[0].quote == VALIDITY
-    assert suggestions[0].evidence[0].source_path == "tickets.md"
+    assert suggestions[0].sources[0].chunk_id == workshop[1].chunks[0].id
+    assert suggestions[0].sources[0].source_path == "tickets.md"
     assert model.asked == [question]
     (payload,) = model.generation_inputs
     assert payload["brief"] == workshop[0].brief
@@ -176,6 +176,15 @@ def test_suggestions_drop_questions_the_selected_agent_does_not_answer_completel
 
 def test_model_failure_returns_no_suggestions(workshop):
     assert generate(workshop, StarterModel(ModelError("Provider unavailable"), {})) == []
+
+
+def test_suggestions_drop_questions_that_already_give_the_requested_value(workshop):
+    model = StarterModel(
+        [draft("How long do tickets that expire 14 days after issue last?", "14 days after issue")],
+        {},
+    )
+    assert generate(workshop, model) == []
+    assert not model.asked
 
 
 def test_budget_expiry_keeps_questions_that_already_passed(workshop):
