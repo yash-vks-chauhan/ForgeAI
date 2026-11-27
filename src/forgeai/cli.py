@@ -89,11 +89,16 @@ def _build(args: argparse.Namespace) -> int:
 def _chat(args: argparse.Namespace) -> int:
     model = OllamaModel(args.model) if args.model else None
     runtime = load_runtime(args.definition, model=model)
+    follow_up = None
 
     def respond(question: str) -> None:
+        nonlocal follow_up
         if not question.strip():
             raise ValueError("The question is empty.")
+        if follow_up is not None:
+            question = follow_up.resolve(question) or question
         answer, trace = runtime.answer_with_trace(question)
+        follow_up = trace.follow_up
         if args.json_output:
             print(answer.model_dump_json())
         else:

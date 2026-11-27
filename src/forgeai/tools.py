@@ -291,7 +291,11 @@ class ToolRegistry:
             if tool_id == "csv_lookup":
                 return self._csv_lookup(_CsvLookupArgs.model_validate(arguments))
             if tool_id == "calculator":
-                return _calculate(_CalculatorArgs.model_validate(arguments))
+                operands = _CalculatorArgs.model_validate(arguments)
+                try:
+                    return _calculate(operands)
+                except ToolError as error:
+                    raise ToolArgumentsError(tool_id, ("expression",), str(error)) from error
             if tool_id == "current_date":
                 return _current_date(_DateArgs.model_validate(arguments))
             if tool_id == "weather_forecast":

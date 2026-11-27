@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from forgeai.catalogue_clarification import CatalogueFollowUp
 from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS
 from forgeai.model import CloudflareModel, ModelError, OllamaModel
 from forgeai.pipeline import BuildOptions, build_run, load_runtime
@@ -39,6 +40,7 @@ MAX_BRIEF_CHARS = 4_000
 MAX_QUESTION_CHARS = 2_000
 JOB_TTL_SECONDS = 60 * 60
 MAX_JOBS = 8
+MAX_PENDING_CLARIFICATIONS = 16
 LOGGER = logging.getLogger(__name__)
 
 
@@ -48,6 +50,7 @@ class UploadLimitExceeded(MultiPartException):
 
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+    clarification_id: str | None = Field(default=None, max_length=64)
 
 
 @dataclass
@@ -59,6 +62,7 @@ class Job:
     finished_at: float | None = None
     run_status: str | None = None
     stop_reason: str | None = None
+    clarifications: dict[str, CatalogueFollowUp] = field(default_factory=dict)
 
     @property
     def output(self) -> Path:
@@ -355,7 +359,10 @@ def create_app() -> FastAPI:
                 definition = job.output / "agent.json"
                 if job.status != "completed" or not definition.is_file():
                     raise HTTPException(409, "This run has no generated agent to chat with.")
+                follow_up = job.clarifications.get(payload.clarification_id or "")
                 runtime = load_runtime(definition, model=configured_model())
+            if follow_up is not None:
+                question = follow_up.resolve(question) or question
             answer, trace = runtime.answer_with_trace(question)
             citations = {
                 evidence.chunk_id: {
@@ -371,13 +378,21 @@ def create_app() -> FastAPI:
                     citations.setdefault(
                         reference, {"id": reference, "name": tool_name, "locator": "Tool result"}
                     )
-            return {
+            reply = {
                 "status": answer.status,
                 "text": answer.text,
                 "citations": [
                     citations[citation] for citation in answer.citations if citation in citations
                 ],
             }
+            if trace.follow_up is not None:
+                clarification_id = secrets.token_urlsafe(16)
+                with jobs_lock:
+                    if len(job.clarifications) >= MAX_PENDING_CLARIFICATIONS:
+                        del job.clarifications[next(iter(job.clarifications))]
+                    job.clarifications[clarification_id] = trace.follow_up
+                reply["clarification_id"] = clarification_id
+            return reply
         except ModelError as error:
             raise HTTPException(503, str(error)) from error
         finally:

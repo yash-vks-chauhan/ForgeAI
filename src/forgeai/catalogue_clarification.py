@@ -41,16 +41,35 @@ _QUOTE_SELECTORS = (
     re.compile(rf"{_NUMBER} {_ITEM_WORDS}"),
 )
 _MAX_OPTIONS = 16
+_CHOICE_FILLER = {"the", "a", "an", "one", "please", "i", "mean", "choose", "want", "meant"}
+
+
+@dataclass(frozen=True)
+class CatalogueFollowUp:
+    before: str
+    after: str
+    options: tuple[str, ...]
+
+    def resolve(self, reply: str) -> str | None:
+        words = set(_words(reply)) - _CHOICE_FILLER
+        if not words:
+            return None
+        matches = [option for option in self.options if words <= set(_words(option))]
+        if len(matches) == 1:
+            return self.before + matches[0] + self.after
+        return None
 
 
 @dataclass(frozen=True)
 class CatalogueClarification:
     response: ChatResponse
     evidence: tuple[Chunk, ...]
+    follow_up: CatalogueFollowUp
 
 
-def _rental_quote_selector(question: str, registry: ToolRegistry) -> tuple[str, str | None] | None:
-    text = " ".join(unicodedata.normalize("NFKC", question).casefold().split())
+def _rental_quote_selector(
+    text: str, registry: ToolRegistry
+) -> tuple[str, str | None, tuple[int, int]] | None:
     if (
         len(text) > _MAX_REQUEST
         or "calculator" not in registry.allowed
@@ -63,7 +82,7 @@ def _rental_quote_selector(question: str, registry: ToolRegistry) -> tuple[str, 
         for match in pattern.finditer(text):
             start, end = match.span("qualifier")
             if counts := _counts(text[:start] + "__item__" + text[end:]):
-                selectors.add((match["qualifier"], counts[2]))
+                selectors.add((match["qualifier"], counts[2], (start, end)))
         if selectors:
             return selectors.pop() if len(selectors) == 1 else None
     return None
@@ -75,8 +94,11 @@ def try_catalogue_clarification(
     """Find distinct, source-backed options for a missing catalogue identity."""
     if "csv_lookup" not in registry.allowed or not registry.corpus.csv_rows:
         return None
-    request = _REQUEST.fullmatch(question.strip())
-    quote = _rental_quote_selector(question, registry) if request is None else None
+    text = " ".join(unicodedata.normalize("NFKC", question).split())
+    request = _REQUEST.fullmatch(text)
+    if request is None:
+        text = text.casefold()
+    quote = _rental_quote_selector(text, registry) if request is None else None
     if request is None and quote is None:
         return None
     qualifier = tuple(_words(request["qualifier"] if request is not None else quote[0]))
@@ -157,6 +179,7 @@ def try_catalogue_clarification(
     names = [option.label for option in supported]
     choices = " or ".join(names) if len(names) == 2 else ", ".join(names[:-1]) + ", or " + names[-1]
     evidence = tuple(option.chunk for option in supported)
+    start, end = request.span("qualifier") if request is not None else quote[2]
     return CatalogueClarification(
         response=ChatResponse(
             status="clarify",
@@ -164,4 +187,5 @@ def try_catalogue_clarification(
             citations=[chunk.id for chunk in evidence],
         ),
         evidence=evidence,
+        follow_up=CatalogueFollowUp(text[:start], text[end:], tuple(names)),
     )

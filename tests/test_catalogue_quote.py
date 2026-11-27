@@ -118,3 +118,36 @@ def test_quote_requires_both_tools_complete_policy_and_unique_compatible_row(
     tmp_path, changes, query
 ):
     assert try_catalogue_quote(query, _registry(tmp_path, **changes)) is None
+
+
+@pytest.mark.parametrize(
+    "window",
+    ["if I pick them up on Friday and return them Sunday", "from 2026-11-27 to 2026-11-29"],
+)
+def test_quote_counts_documented_inclusive_pickup_and_return_dates(window):
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    registry = ToolRegistry(load_corpus(docs), ("csv_lookup", "calculator"))
+    quote = try_catalogue_quote(
+        f"What is the pickup quote for 2 units of TL-04 {window}?", registry
+    )
+    assert quote is not None and quote.response.text.endswith("Pickup total: INR 4,700")
+    assert quote.tool_results[1].data["results"][0]["expression"] == "450 * 3 * 2"
+
+
+def test_quote_prices_distinct_lines_and_calculates_a_grand_total():
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    registry = ToolRegistry(load_corpus(docs), ("csv_lookup", "calculator"))
+    quote = try_catalogue_quote(
+        "Quote 2 units of TL-04 and 1 unit of TL-09 for 3 rental days. Give each line and the grand total.",
+        registry,
+    )
+    assert quote is not None and quote.response.text.endswith("Grand total at pickup: INR 8,750")
+    assert "TL-04 (2 units): INR 4,700" in quote.response.text
+    assert "TL-09 (1 unit): INR 4,050" in quote.response.text
+    assert quote.tool_results[-1].data["expression"] == "4700 + 4050"
+    assert (
+        try_catalogue_quote(
+            "Quote 2 units of TL-04 and 1 unit of missing TL-99 for 3 rental days.", registry
+        )
+        is None
+    )

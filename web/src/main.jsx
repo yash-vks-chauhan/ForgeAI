@@ -3,6 +3,24 @@ import { createRoot } from 'react-dom/client'
 import './styles.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+const runStorageKey = 'forgeai.activeRun'
+
+function savedRun() {
+  try {
+    return window.sessionStorage.getItem(runStorageKey)
+  } catch {
+    return null
+  }
+}
+
+function rememberRun(id) {
+  try {
+    if (id) window.sessionStorage.setItem(runStorageKey, id)
+    else window.sessionStorage.removeItem(runStorageKey)
+  } catch {
+    // The current run remains available in this page when storage is disabled.
+  }
+}
 
 async function request(path, token, options = {}) {
   const headers = new Headers(options.headers)
@@ -120,6 +138,11 @@ function Results({ job, onDownload, downloading }) {
       {score?.tool_score?.total > 0 && (
         <p>Tool behavior: {score.tool_score.passed}/{score.tool_score.total} passed · {score.tool_score.unscored} unscored</p>
       )}
+      {job.can_download && (
+        <button type="button" onClick={onDownload} disabled={downloading}>
+          {downloading ? 'Downloading…' : 'Download run ZIP'}
+        </button>
+      )}
       {partial && (
         <details open={!score}>
           <summary>Interrupted {partial.revision} evaluation</summary>
@@ -154,11 +177,6 @@ function Results({ job, onDownload, downloading }) {
       <JsonDetails label="Requirements" value={job.requirements} />
       <JsonDetails label="Scorecards" value={job.scorecards} />
       <JsonDetails label="Run report" value={job.report} />
-      {job.can_download && (
-        <button type="button" onClick={onDownload} disabled={downloading}>
-          {downloading ? 'Downloading…' : 'Download run ZIP'}
-        </button>
-      )}
     </section>
   )
 }
@@ -167,6 +185,8 @@ function App() {
   const [health, setHealth] = useState(null)
   const [token, setToken] = useState('')
   const [job, setJob] = useState(null)
+  const [resumeId, setResumeId] = useState(savedRun)
+  const [resuming, setResuming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [chatting, setChatting] = useState(false)
@@ -176,6 +196,7 @@ function App() {
   const [pollError, setPollError] = useState('')
   const running = job?.status === 'running'
   const jobId = job?.id
+  const needsToken = health?.reviewer_token_required && !token.trim()
 
   useEffect(() => {
     let timeout
@@ -206,6 +227,7 @@ function App() {
       } catch (pollFailure) {
         if (controller.signal.aborted) return
         if (pollFailure.status === 404) {
+          rememberRun(null)
           setJob((previous) => ({ ...previous, status: 'failed', error: pollFailure.message }))
           return
         }
@@ -219,6 +241,26 @@ function App() {
     return () => { controller.abort(); window.clearTimeout(timeout) }
   }, [jobId, running, token])
 
+  async function resume() {
+    setResuming(true)
+    setError('')
+    try {
+      const response = await request(`/jobs/${resumeId}`, token)
+      setJob(await response.json())
+      setResumeId(null)
+    } catch (failure) {
+      if (failure.status === 404) {
+        rememberRun(null)
+        setResumeId(null)
+        setError('This run has expired or the server restarted. Build a new agent to continue.')
+      } else {
+        setError(failure.message)
+      }
+    } finally {
+      setResuming(false)
+    }
+  }
+
   async function build(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -227,7 +269,10 @@ function App() {
     setError('')
     try {
       const response = await request('/jobs', token, { method: 'POST', body: form })
-      setJob(await response.json())
+      const accepted = await response.json()
+      rememberRun(accepted.id)
+      setResumeId(null)
+      setJob(accepted)
       setTranscript([])
       setQuestion('')
       setPollError('')
@@ -268,7 +313,10 @@ function App() {
       const response = await request(`/jobs/${jobId}/chat`, token, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: asked }),
+        body: JSON.stringify({
+          question: asked,
+          clarification_id: transcript.at(-1)?.answer.clarification_id,
+        }),
       })
       const answer = await response.json()
       setTranscript((previous) => [...previous, { question: asked, answer }])
@@ -287,6 +335,9 @@ function App() {
         <p role="status">{health ? (health.provider === 'cloudflare' ? 'Hosted inference' : 'Local inference') : 'Connecting to the API…'}</p>
       </header>
 
+      {error && <p role="alert">{error}</p>}
+      {job && <Results job={job} onDownload={download} downloading={downloading} />}
+
       <section aria-labelledby="build-heading">
         <h2 id="build-heading">Build an agent</h2>
         {health?.reviewer_token_required && (
@@ -294,6 +345,14 @@ function App() {
             Reviewer access token
             <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
           </label>
+        )}
+        {resumeId && (
+          <div className="resume-run">
+            <p>{health?.reviewer_token_required ? 'Enter your reviewer token to reopen your previous run.' : 'Your previous run can be reopened.'}</p>
+            <button type="button" onClick={resume} disabled={!health || needsToken || resuming || submitting}>
+              {resuming ? 'Reopening…' : 'Resume previous run'}
+            </button>
+          </div>
         )}
         <form onSubmit={build}>
           <label htmlFor="brief">Brief</label>
@@ -304,22 +363,28 @@ function App() {
           <label className="checkbox">
             <input type="checkbox" name="tournament" /> Compare two candidate prompts
           </label>
-          <button disabled={!health || running || submitting || chatting || (health.reviewer_token_required && !token.trim())}>
+          <button disabled={!health || needsToken || running || resuming || submitting || chatting || downloading}>
             {submitting ? 'Uploading…' : running ? 'Building…' : 'Build agent'}
           </button>
         </form>
       </section>
 
-      {error && <p role="alert">{error}</p>}
       {job && (
         <section aria-labelledby="progress-heading">
           <h2 id="progress-heading">Run progress</h2>
           <p role="status">{job.error || pollError || (running ? 'Running' : job.status === 'failed' ? 'Failed' : 'Finished')}</p>
-          {job.events?.length > 0 && <ol>{job.events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>}
+          {job.events?.length > 0 && (
+            <>
+              <p>{job.events.at(-1)}</p>
+              <details>
+                <summary>Full progress log</summary>
+                <ol>{job.events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>
+              </details>
+            </>
+          )}
         </section>
       )}
       <DocumentReadiness report={job?.document_readiness} />
-      {job && <Results job={job} onDownload={download} downloading={downloading} />}
 
       {job?.has_agent && (
         <section aria-labelledby="chat-heading">
@@ -346,7 +411,11 @@ function App() {
               aria-describedby="question-format"
               required
             />
-            <small id="question-format">For multiple questions, number each one on a separate line.</small>
+            <small id="question-format">
+              {transcript.at(-1)?.answer.clarification_id
+                ? 'Reply with one of the items above to continue your request.'
+                : 'For multiple questions, number each one on a separate line.'}
+            </small>
             <button disabled={chatting || submitting || !question.trim()}>{chatting ? 'Answering…' : 'Ask'}</button>
           </form>
         </section>

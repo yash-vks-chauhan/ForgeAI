@@ -10,9 +10,13 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from forgeai.branch_clarification import try_branch_clarification
-from forgeai.catalogue_clarification import try_catalogue_clarification
+from forgeai.catalogue_clarification import (
+    CatalogueClarification,
+    CatalogueFollowUp,
+    try_catalogue_clarification,
+)
 from forgeai.catalogue_lookup import prepare_catalogue_lookup
-from forgeai.catalogue_quote import prepare_catalogue_quote
+from forgeai.catalogue_quote import prepare_catalogue_quote, try_rental_policy
 from forgeai.contracts import ChatResponse, Contract
 from forgeai.loan_schedule import try_loan_schedule
 from forgeai.model import read_prompt
@@ -113,6 +117,7 @@ class AnswerEvidence(Contract):
 
 
 class AnswerTrace(Contract):
+    follow_up: CatalogueFollowUp | None = Field(default=None, exclude=True)
     retrieved_chunk_ids: list[str] = Field(default_factory=list)
     evidence: list[AnswerEvidence] = Field(default_factory=list)
     tool_results: list[ToolResult] = Field(default_factory=list)
@@ -323,6 +328,7 @@ class AgentRuntime:
                             **context,
                             "selected_tool": plan.tool_id,
                             "previous": plan.arguments,
+                            "validation_error": str(error),
                         },
                         ensure_ascii=False,
                     ),
@@ -368,6 +374,17 @@ class AgentRuntime:
         return self._answer_single(question, trace), trace
 
     def _structured_response(self, question: str, trace: AnswerTrace) -> ChatResponse | None:
+        rental = try_rental_policy(question, self.corpus)
+        if rental is not None:
+            response, evidence, subject = rental
+            if response.status == "answer":
+                if excludes_policy_subjects(self.definition.system_prompt, subject):
+                    return _scope_refusal(trace)
+                if not supports_policy_subject(
+                    self.definition.system_prompt, subject, include_summary=True
+                ) and not self._in_scope(question, response.text):
+                    return _scope_refusal(trace)
+            return self._source_reply(response, evidence, trace)
         if requests_excluded_action(question, self._explicit_exclusions):
             return _scope_refusal(trace)
         if excludes_outside_service_pricing(self.definition.system_prompt, question):
@@ -538,6 +555,8 @@ class AgentRuntime:
                 )
             if not declared and not self._in_scope(question, proposed):
                 return _scope_refusal(trace)
+            if isinstance(clarification, CatalogueClarification):
+                trace.follow_up = clarification.follow_up
             return self._source_reply(candidate.response, candidate.evidence, trace)
         lookup = prepare_catalogue_lookup(question, self.registry)
         if lookup is not None:

@@ -443,6 +443,66 @@ def test_unselected_tool_cannot_be_called(records):
         runtime.answer("What is the weather?")
 
 
+def test_runtime_recovers_from_an_invalid_calculator_expression(records):
+    model = ScriptedModel(
+        {"tool_id": "calculator", "arguments": {"expression": "daily_rate * 2"}},
+        {"expression": "7 * 2"},
+        {"status": "answer", "text": "Total: 14.", "citations": ["tool:calculator"]},
+    )
+    answer, trace = AgentRuntime(_definition("calculator"), records, model).answer_with_trace(
+        "What is the total for two units at 7 each?"
+    )
+    assert answer.status == "answer"
+    assert len(trace.tool_rejections) == 1
+    assert model.calls[1][2]["validation_error"] == trace.tool_rejections[0]
+    assert trace.tool_results[0].data["value"] == "14"
+
+
+@pytest.mark.parametrize(
+    ("question", "status", "text"),
+    [
+        ("Can you add the sales tax for two TL-04 units?", "refuse", "sales tax"),
+        ("Reserve two TL-04 units for me and confirm the reservation.", "refuse", "reservation"),
+        (
+            "A renter asked for an extension before the confirmed return time. Has their deadline changed already?",
+            "answer",
+            "Only a confirmed extension changes it.",
+        ),
+        (
+            "When several SKUs are requested, what must be done to calculate the total amount due?",
+            "answer",
+            "calculate each line separately",
+        ),
+    ],
+)
+def test_rental_policy_is_grounded_without_calling_pricing_tools(question, status, text):
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    model = ScriptedModel(*([{"in_scope": True}] if status == "answer" else []))
+    runtime = AgentRuntime(_definition("csv_lookup", "calculator"), load_corpus(docs), model)
+    answer, trace = runtime.answer_with_trace(question)
+    assert answer.status == status and text in answer.text
+    assert not trace.tool_results
+    assert {piece.source_path for piece in trace.evidence} == {"rental-terms.md"}
+
+
+def test_catalogue_clarification_resolves_only_a_supported_item_choice():
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    runtime = AgentRuntime(
+        _definition("csv_lookup", "calculator"),
+        load_corpus(docs),
+        ScriptedModel({"in_scope": True}, {"in_scope": True}),
+    )
+    answer, trace = runtime.answer_with_trace("Quote 2 lights for 3 days.")
+    assert answer.status == "clarify" and not trace.tool_results
+    assert trace.follow_up is not None
+    assert trace.follow_up.resolve("The light, please.") is None
+    assert trace.follow_up.resolve("The tripod plus tax.") is None
+    assert "follow_up" not in trace.model_dump()
+    question = trace.follow_up.resolve("The tripod one, please.")
+    assert question == "quote 2 Tripod Area Light for 3 days."
+    assert runtime.answer(question).text.endswith("Pickup total: INR 8,100")
+
+
 def test_standalone_bare_reference_asks_for_clarification(records):
     model = ScriptedModel()
     result = AgentRuntime(_definition(), records, model).answer("Can I extend it?")

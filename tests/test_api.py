@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from forgeai import api
+from forgeai.catalogue_clarification import CatalogueFollowUp
 from forgeai.contracts import ChatResponse
 from forgeai.pipeline import write_json
 from forgeai.runtime import AnswerEvidence, AnswerTrace
@@ -166,6 +167,48 @@ def test_browser_rejects_an_invalid_build_budget(monkeypatch, value):
     monkeypatch.setenv("FORGEAI_BUILD_BUDGET_SECONDS", value)
     with pytest.raises(ValueError, match="FORGEAI_BUILD_BUDGET_SECONDS"):
         api.create_app()
+
+
+def test_browser_resolves_clarifications_only_within_the_original_run(monkeypatch):
+    def fake_build(_brief, _docs, out, _model, **_kwargs):
+        out.mkdir()
+        write_json(out / "agent.json", {})
+        return SimpleNamespace(status="completed", stop_reason="quality_target")
+
+    def answer(question):
+        trace = AnswerTrace()
+        if question == "Quote 2 lights for 3 days.":
+            trace.follow_up = CatalogueFollowUp(
+                "Quote 2 ", " for 3 days.", ("LED Work Light", "Tripod Area Light")
+            )
+            return ChatResponse(status="clarify", text="Which light?", citations=[]), trace
+        return ChatResponse(status="answer", text=question, citations=[]), trace
+
+    monkeypatch.setenv("FORGEAI_PROVIDER", "ollama")
+    monkeypatch.delenv("FORGEAI_REVIEWER_TOKEN", raising=False)
+    monkeypatch.setattr(api, "build_run", fake_build)
+    monkeypatch.setattr(
+        api, "load_runtime", lambda *_args, **_kwargs: SimpleNamespace(answer_with_trace=answer)
+    )
+    with TestClient(api.create_app()) as client:
+        first = submit(client).json()["id"]
+        wait_for_job(client, first)
+        second = submit(client).json()["id"]
+        wait_for_job(client, second)
+        initial = client.post(
+            f"/api/jobs/{first}/chat", json={"question": "Quote 2 lights for 3 days."}
+        ).json()
+        payload = {
+            "question": "The tripod one, please.",
+            "clarification_id": initial["clarification_id"],
+        }
+        assert client.post(f"/api/jobs/{first}/chat", json=payload).json()["text"] == (
+            "Quote 2 Tripod Area Light for 3 days."
+        )
+        assert (
+            client.post(f"/api/jobs/{second}/chat", json=payload).json()["text"]
+            == payload["question"]
+        )
 
 
 def test_rejected_uploads_leave_no_files(monkeypatch):

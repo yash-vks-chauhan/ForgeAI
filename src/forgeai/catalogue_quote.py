@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
 from forgeai.catalogue_evals import _CURRENCIES, _identity_columns, _words
@@ -85,6 +86,23 @@ _QUANTITY = (
     re.compile(_NUMBER + r"\s+(?:units?|pieces?|items?|__item__)\b"),
     re.compile(r"\b(?:qty|quantity)\s*(?:of\s+|[:=]\s*)?" + _NUMBER),
     re.compile(r"\b__item__\s*[x×]\s*" + _NUMBER),
+)
+_WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
+_DATE = r"(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|" + "|".join(_WEEKDAYS) + ")"
+_DATE_RANGE = re.compile(
+    rf"\b(?:from (?P<from>{_DATE}) (?:to|through|until) (?P<to>{_DATE})"
+    rf"|(?:if i )?pick (?:them |it )?up (?:on )?(?P<pickup>{_DATE}) and "
+    rf"return (?:them |it )?(?:on )?(?P<return>{_DATE}))\b"
+)
+_INCLUSIVE_DAYS = re.compile(
+    r"(?:rental|calendar) days (?:include|count) both (?:the )?pickup and return dates[.!]?"
+)
+_SEPARATE_LINES = re.compile(
+    r"when (?:several|multiple) (?:skus|items) are requested, "
+    r"calculate each line separately and add their amounts due[.!]?"
+)
+_LINE_BREAKDOWN = re.compile(
+    r"[.!?]\s+(?:give|show|list) each line and (?:the )?grand total[.!?]?$"
 )
 
 _RATE = r"(?:the )?(?:daily (?:rental )?rate|(?:rental )?rate per (?:calendar )?day|day rate|daily price)"
@@ -183,6 +201,48 @@ class PreparedCatalogueQuote:
             ),
             evidence=evidence,
             tool_results=(lookup, calculation),
+        )
+
+
+@dataclass(frozen=True)
+class PreparedMultiCatalogueQuote:
+    lines: tuple[PreparedCatalogueQuote, ...]
+
+    def execute(self, registry: ToolRegistry) -> CatalogueQuote | None:
+        lines = []
+        evidence: dict[str, Chunk] = {}
+        tools = []
+        totals = []
+        currency = self.lines[0].pricing_columns[2].upper()
+        for prepared in self.lines:
+            quote = prepared.execute(registry)
+            if quote is None:
+                return None
+            calculation = quote.tool_results[-1]
+            rental, deposit, total = (item["value"] for item in calculation.data["results"])
+            totals.append(total)
+            unit_label = "unit" if prepared.quantity == 1 else "units"
+            lines.append(
+                f"{prepared.identity.value} ({prepared.quantity} {unit_label}): "
+                f"{currency} {Decimal(total):,f} "
+                f"(rental charge {currency} {Decimal(rental):,f}, "
+                f"refundable deposit {currency} {Decimal(deposit):,f})"
+            )
+            evidence.update((chunk.id, chunk) for chunk in quote.evidence)
+            tools.extend(quote.tool_results)
+        try:
+            grand_total = registry.run("calculator", {"expression": " + ".join(totals)})
+        except ToolError:
+            return None
+        lines.append(f"Grand total at pickup: {currency} {Decimal(grand_total.data['value']):,f}")
+        return CatalogueQuote(
+            response=ChatResponse(
+                status="answer",
+                text="\n".join(lines),
+                citations=[*evidence, *grand_total.citations],
+            ),
+            evidence=tuple(evidence.values()),
+            tool_results=(*tools, grand_total),
         )
 
 
@@ -309,6 +369,76 @@ def _term_evidence(registry: ToolRegistry) -> tuple[Chunk, ...]:
     return tuple(dict.fromkeys(chunk for chunk, _ in rental_pricing_rules(registry.corpus)))
 
 
+def rental_policy_clause(
+    chunks: tuple[Chunk, ...] | list[Chunk], pattern: re.Pattern[str]
+) -> tuple[Chunk, str] | None:
+    for chunk in chunks:
+        for clause in re.split(r"(?<=[.!?])\s+|\n\s*\n", chunk.text):
+            sentence = " ".join(clause.split())
+            if pattern.fullmatch(sentence.casefold()):
+                return chunk, sentence
+    return None
+
+
+def _expanded_dates(text: str, corpus: Corpus) -> tuple[str, Chunk | None]:
+    windows = list(_DATE_RANGE.finditer(text))
+    if len(windows) != 1 or _count(text, _DAYS) is not None:
+        return text, None
+    rule = rental_policy_clause(corpus.chunks, _INCLUSIVE_DAYS)
+    if rule is None:
+        return text, None
+    window = windows[0]
+    start = window["from"] or window["pickup"]
+    end = window["to"] or window["return"]
+    if start in _WEEKDAYS and end in _WEEKDAYS:
+        days = (_WEEKDAYS.index(end) - _WEEKDAYS.index(start)) % 7 + 1
+    elif start[:1].isdigit() and end[:1].isdigit():
+        try:
+            days = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+        except ValueError:
+            return text, None
+    else:
+        return text, None
+    if not 1 <= days <= _MAX_COUNT:
+        return text, None
+    return f"{text[: window.start()]} {days} rental days {text[window.end() :]}", rule[0]
+
+
+def _multi_quote(
+    text: str, registry: ToolRegistry, policies: tuple[Chunk, ...]
+) -> PreparedMultiCatalogueQuote | None:
+    rule = rental_policy_clause(registry.corpus.chunks, _SEPARATE_LINES)
+    duration = _count(text, _DAYS)
+    if rule is None or duration is None or len(duration[1]) != 1:
+        return None
+    days, spans = duration
+    start, end = next(iter(spans))
+    before = re.sub(r"\bfor\s*$", "", text[:start])
+    segments = re.split(r"\s+and\s+|\s*,\s*", before + text[end:])
+    if not 2 <= len(segments) <= 4:
+        return None
+    lines = []
+    for segment in segments:
+        subject = _identity(segment, registry)
+        if subject is None:
+            return None
+        identity, remaining = subject
+        counts = _counts(f"{remaining} {days} rental days")
+        if counts is None:
+            return None
+        _, quantity, currency = counts
+        columns = _pricing_columns(identity.document, currency)
+        if columns is None:
+            return None
+        evidence = tuple(dict.fromkeys((*policies, rule[0])))
+        lines.append(PreparedCatalogueQuote(identity, days, quantity, columns, evidence))
+    if len({line.identity.chunk_id for line in lines}) != len(lines):
+        return None
+    if len({line.pricing_columns[2] for line in lines}) != 1:
+        return None
+    return PreparedMultiCatalogueQuote(tuple(lines))
+
+
 def _price(raw: str, currency: str) -> str | None:
     normalized = raw.strip().casefold()
     for symbol, codes in _CURRENCY_SYMBOLS.items():
@@ -328,7 +458,9 @@ def _price(raw: str, currency: str) -> str | None:
     return format(amount, "f") if amount <= 10**9 else None
 
 
-def prepare_catalogue_quote(question: str, registry: ToolRegistry) -> PreparedCatalogueQuote | None:
+def prepare_catalogue_quote(
+    question: str, registry: ToolRegistry
+) -> PreparedCatalogueQuote | PreparedMultiCatalogueQuote | None:
     """Resolve a source-backed quote without running lookup or arithmetic."""
     if (
         not {"csv_lookup", "calculator"} <= registry.allowed
@@ -337,11 +469,18 @@ def prepare_catalogue_quote(question: str, registry: ToolRegistry) -> PreparedCa
     ):
         return None
     text = unicodedata.normalize("NFKC", question).casefold()
-    if not _QUOTE_INTENT.search(text):
+    if not _QUOTE_INTENT.search(text) or _PAYMENT_ACTION.search(text):
         return None
+    policies = _term_evidence(registry)
+    if not policies:
+        return None
+    text = _LINE_BREAKDOWN.sub("", text)
+    text, date_policy = _expanded_dates(text, registry.corpus)
+    if date_policy is not None:
+        policies = tuple(dict.fromkeys((*policies, date_policy)))
     subject = _identity(text, registry)
     if subject is None:
-        return None
+        return _multi_quote(text, registry, policies)
     identity, remaining = subject
     if not _QUOTE_INTENT.search(remaining) or _PAYMENT_ACTION.search(remaining):
         return None
@@ -350,13 +489,93 @@ def prepare_catalogue_quote(question: str, registry: ToolRegistry) -> PreparedCa
         return None
     days, quantity, requested_currency = counts
     columns = _pricing_columns(identity.document, requested_currency)
-    policies = _term_evidence(registry)
-    if columns is None or not policies:
+    if columns is None:
         return None
     return PreparedCatalogueQuote(identity, days, quantity, columns, policies)
 
 
 def try_catalogue_quote(question: str, registry: ToolRegistry) -> CatalogueQuote | None:
-    """Quote one item with explicit duration and quantity when the policy supports it."""
+    """Calculate pickup amounts when the rate card and rental policy support them."""
     prepared = prepare_catalogue_quote(question, registry)
     return prepared.execute(registry) if prepared is not None else None
+
+
+_EXTENSION_UNCONFIRMED = re.compile(
+    r"(?:an? )?(?:extension )?request alone does not change the deadline[.!]?"
+)
+_EXTENSION_CONFIRMED = re.compile(r"only a confirmed extension (?:does|changes the deadline)[.!]?")
+_UNSUPPORTED_PRICING = re.compile(
+    r"(?:the )?(?:counter )?terms and rate card cover pickup quotes only[.!]?"
+)
+_NO_EXTRAS = re.compile(
+    r"(?:they|the rate card|the terms) (?:give|include|provide) no (?P<limits>[^.!?]+)[.!]?"
+)
+_NO_RESERVATION = re.compile(
+    r"(?:an? equipment|a pickup|a rental) quote is neither a reservation nor proof that stock is available[.!]?"
+)
+_BOOK_ACTION = re.compile(
+    r"^(?:(?:please|can you|could you|would you) )?(?:book|reserve|confirm (?:a|my|the) reservation)\b"
+)
+_PRICE_ACTION = re.compile(
+    r"\b(?:add|calculate|charge|estimate|quote|cost|how much|price|total|what (?:is|are))\b"
+)
+_EXTRAS = (
+    (re.compile(r"\b(?:sales )?tax(?:es)?\b"), "sales tax"),
+    (re.compile(r"\bdelivery (?:fee|charge|cost|price)s?\b"), "delivery charges"),
+    (re.compile(r"\b(?:discretionary )?discounts?\b"), "discretionary discounts"),
+)
+
+
+def try_rental_policy(
+    question: str, corpus: Corpus
+) -> tuple[ChatResponse, tuple[Chunk, ...], str] | None:
+    """Apply narrow rules for rental questions backed by an explicit policy clause."""
+    if corpus.source_policy is not None:
+        return None
+    text = " ".join(question.casefold().split())
+    prose = {document.id for document in corpus.documents if document.kind != "csv"}
+    chunks = tuple(chunk for chunk in corpus.chunks if chunk.document_id in prose)
+    subject, status = "", "answer"
+    if _BOOK_ACTION.match(text) and (rule := rental_policy_clause(chunks, _NO_RESERVATION)):
+        answer = "I can’t make or confirm a reservation. A pickup quote does not reserve stock."
+        subject, status = "reservations", "refuse"
+    elif (
+        _PRICE_ACTION.search(text)
+        and any(term.search(text) for term, _ in _EXTRAS)
+        and (eligible := rental_policy_clause(chunks, _UNSUPPORTED_PRICING))
+        and (rule := rental_policy_clause((eligible[0],), _NO_EXTRAS))
+    ):
+        subject = next(
+            (
+                label
+                for term, label in _EXTRAS
+                if term.search(text) and term.search(rule[1].casefold())
+            ),
+            "",
+        )
+        if not subject:
+            return None
+        answer = f"The supplied terms and rate card provide no information for pricing {subject}. I can quote the documented pickup charges."
+        status = "refuse"
+    elif (
+        re.search(r"\b(?:how (?:do|does|should|is|are|to)|what (?:must|should) be done)\b", text)
+        and re.search(r"\b(?:several|multiple) (?:skus|items)\b", text)
+        and re.search(r"\b(?:calculate|compute|work out|total|amount due)\b", text)
+        and (rule := rental_policy_clause(chunks, _SEPARATE_LINES))
+    ):
+        answer = rule[1]
+        subject = "pickup quotes"
+    elif (
+        re.search(r"\bextension\b", text)
+        and re.search(r"\b(?:ask(?:ed|ing)?|request(?:ed|ing)?|pending|unconfirmed)\b", text)
+        and not re.search(r"\b(?:was|has been|is now) confirmed\b", text)
+        and re.search(r"\b(?:deadline|return time|due date)\b", text)
+        and re.search(r"\b(?:change[ds]?|extend(?:s|ed)?|move[ds]?|same|still)\b", text)
+        and (rule := rental_policy_clause(chunks, _EXTENSION_UNCONFIRMED))
+        and rental_policy_clause((rule[0],), _EXTENSION_CONFIRMED)
+    ):
+        answer = "An extension request alone leaves the original return deadline in place. Only a confirmed extension changes it."
+        subject = "extensions"
+    else:
+        return None
+    return ChatResponse(status=status, text=answer, citations=[rule[0].id]), (rule[0],), subject
