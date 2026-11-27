@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 import forgeai.evalset as evalset
+from forgeai.ambiguity import source_ambiguity_label
 from forgeai.contracts import Requirements, TopicAssessment
 from forgeai.documents import load_corpus
 from forgeai.evalset import (
@@ -305,6 +306,20 @@ def test_ambiguity_case_rejects_a_reordered_qualifier() -> None:
             update={"question": "How many receiving records do I need for deliveries?"}
         )
     )
+
+
+@pytest.mark.parametrize(
+    ("quote", "label"),
+    [
+        ("People booked into Open Press collect passes at the Courtyard Desk.", None),
+        ("Ask Open Press visitors to reach the counter before the session.", None),
+        ("People booked into open workshops should use the annex.", None),
+        ("The Open Press pass expires after three days.", "Open Press pass"),
+        ("The May permit costs twenty crowns.", "May permit"),
+    ],
+)
+def test_prose_alternatives_require_a_complete_subject_before_a_rule(quote, label):
+    assert source_ambiguity_label(quote) == label
 
 
 def test_ambiguity_quantity_must_apply_to_both_alternatives() -> None:

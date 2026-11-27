@@ -9,14 +9,26 @@ from collections.abc import Sequence
 from forgeai.documents import QUERY_STOP_WORDS
 
 _CHOICE_SUBJECT = re.compile(
-    r"^(?:(?:an?|the|only)\s+)?([^,.!?;:]{1,64}?)\s+"
+    r"^(?:(?i:an?|the|only)\s+)?([^,.!?;:]{1,64}?)\s+"
     r"(?:can(?:not)?|may|must|is|are|do(?:es)?\s+not\s+require|"
     r"allows?|costs?|includes?|incurs?|requires?|"
     r"expires?|lasts?|opens?|takes?|qualifies?|receives?|files?|sends?|submits?|stores?|keeps?|"
-    r"has|have)\b",
-    re.IGNORECASE,
+    r"has|have)\b"
 )
 _NON_SELECTION = {"cannot", "except", "instead", "neither", "nor", "not", "or", "versus", "vs"}
+_INCOMPLETE_SUBJECT_TAIL = {
+    "and",
+    "at",
+    "by",
+    "for",
+    "from",
+    "in",
+    "into",
+    "of",
+    "on",
+    "to",
+    "with",
+}
 
 
 def question_tokens(question: str) -> list[str]:
@@ -46,7 +58,11 @@ def source_ambiguity_label(quote: str) -> str | None:
     if subject is None:
         return None
     words = question_tokens(subject[1])
-    if not 1 <= len(words) <= 4 or words[0] in {"if", "when", "once", "unless"}:
+    if (
+        not 1 <= len(words) <= 4
+        or words[0] in {"if", "when", "once", "unless"}
+        or words[-1] in _INCOMPLETE_SUBJECT_TAIL
+    ):
         return None
     return subject[1] if set(words) - QUERY_STOP_WORDS else None
 
