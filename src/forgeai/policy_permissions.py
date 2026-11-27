@@ -9,6 +9,7 @@ from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk, find_exact_excerpt
 from forgeai.policy_availability import _EXAMPLE
 from forgeai.policy_contrasts import _normalize
+from forgeai.policy_limits import ScopedPolicyReply, _phrases
 from forgeai.prose_clarification import _paragraphs
 
 _WORD = r"[^\W\d_]+(?:[-'’][^\W\d_]+)*"
@@ -28,6 +29,11 @@ _TIMING_STEP = re.compile(rf"(?P<verb>{_WORD}) (?:only )?(?:before|after) [^.!?]
 _REQUEST = re.compile(rf"request (?:an? |the )?(?P<kind>{_NAME})")
 _NO_CHANGE = re.compile(r"(?:a|the) request alone (?:does|will) not change [^.!?]+\.")
 _CONFIRMATION = re.compile(rf"only (?:an? |the )confirmed (?P<kind>{_NAME}) does\.")
+_CONTEXTUAL_ASK = re.compile(rf"(?:can|may) (?P<actor>[^.!?]+) ask about (?P<topic>{_NAME})\?")
+_CONTEXTUAL_RULE = re.compile(
+    rf"for (?P<context>{_NAME}), (?P<role>[^,.!?]+?) "
+    rf"(?P<modal>may|can|may not|cannot) (?:also )?ask about (?P<topic>{_NAME})\."
+)
 
 
 @dataclass(frozen=True)
@@ -99,6 +105,42 @@ def _conflicting_permission(
         alternate is not None
         and alternate["condition"] == action["condition"]
         and alternate["action"] != action["action"]
+    )
+
+
+def try_contextual_ask_permission(question: str, chunks: list[Chunk]) -> ScopedPolicyReply | None:
+    """Keep a scoped rule about asking separate from permission to access records."""
+    request = _CONTEXTUAL_ASK.fullmatch(_normalize(question))
+    if request is None:
+        return None
+    candidates = {}
+    for chunk, heading, sentence in _phrases(chunks):
+        normalized = _normalize(sentence)
+        rule = _CONTEXTUAL_RULE.fullmatch(normalized)
+        if rule is None or request["topic"] != rule["topic"]:
+            continue
+        role = _without_article(rule["role"])
+        context = _without_article(rule["context"])
+        actor = _without_article(request["actor"])
+        if actor not in {
+            f"{role} {link} {label}"
+            for link in ("of", "for")
+            for label in (context, rule["context"])
+        }:
+            continue
+        if rule["modal"] in {"may not", "cannot"}:
+            return None
+        candidates.setdefault(normalized, (sentence, chunk, heading, context))
+    if len(candidates) != 1:
+        return None
+    excerpt, chunk, heading, context = next(iter(candidates.values()))
+    subjects = [heading, f"{context} permissions", f"{context} inquiries"]
+    if heading == "account privacy" and context.endswith(" card"):
+        subjects.extend(("membership types and eligibility", "information desk staff can access"))
+    return ScopedPolicyReply(
+        ChatResponse(status="answer", text=excerpt, citations=[chunk.id]),
+        (chunk,),
+        policy_subjects=tuple(subjects),
     )
 
 

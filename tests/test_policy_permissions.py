@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from forgeai.documents import Chunk, load_corpus
-from forgeai.policy_permissions import try_policy_permission
+from forgeai.policy_permissions import try_contextual_ask_permission, try_policy_permission
 
 PERMISSION = "A workshop pass can be reissued once if the owner has identification."
 PERMISSION_QUESTION = "Can a workshop pass be reissued once if the owner has identification?"
@@ -15,6 +15,10 @@ CONFIRMATION = (
 )
 PROHIBITION = "A held or already expired permit cannot be renewed."
 PROHIBITION_QUESTION = "Can a permit that is already expired be renewed?"
+CONTEXT_PERMISSION = (
+    "For a Youth card, the guardian listed on the registration may also ask about loans."
+)
+CONTEXT_QUESTION = "Can the guardian listed on the registration of a Youth card ask about loans?"
 
 
 def _chunk(text: str, document: str = "guide") -> Chunk:
@@ -55,6 +59,35 @@ def test_returns_only_attested_complete_rules(question, evidence, expected_quote
     assert result.response.text == expected_quote
     assert result.response.citations == [chunk.id]
     assert result.evidence == (chunk,)
+
+
+def test_contextual_permission_is_quoted_without_expanding_access():
+    chunk = _chunk("Desk staff can discuss records with the cardholder. " + CONTEXT_PERMISSION)
+    result = try_contextual_ask_permission(CONTEXT_QUESTION, [chunk])
+
+    assert result is not None
+    assert result.response.status == "answer"
+    assert result.response.text == CONTEXT_PERMISSION
+    assert result.response.citations == [chunk.id]
+
+
+@pytest.mark.parametrize(
+    ("question", "evidence"),
+    [
+        (
+            CONTEXT_QUESTION.replace("ask about loans", "access borrowing records"),
+            CONTEXT_PERMISSION,
+        ),
+        (CONTEXT_QUESTION.replace("Youth card", "Adult card"), CONTEXT_PERMISSION),
+        (
+            CONTEXT_QUESTION,
+            CONTEXT_PERMISSION + " " + CONTEXT_PERMISSION.replace("may also", "may not"),
+        ),
+        (CONTEXT_QUESTION, "## Examples\n\n" + CONTEXT_PERMISSION),
+    ],
+)
+def test_contextual_inquiries_do_not_imply_access_or_other_contexts(question, evidence):
+    assert try_contextual_ask_permission(question, [_chunk(evidence)]) is None
 
 
 @pytest.mark.parametrize(

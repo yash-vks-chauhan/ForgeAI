@@ -246,6 +246,33 @@ def test_library_registration_keeps_both_answers_and_source_citations():
     assert cited_sources == {"borrowing.md", "membership.md"}
 
 
+@pytest.mark.parametrize("exclude_policy", [False, True])
+def test_library_privacy_policy_preserves_the_documented_inquiry_permission(exclude_policy):
+    corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples/library/docs")
+    definition = _definition()
+    excluded = ["Accessing or disclosing other readers' account information"]
+    if exclude_policy:
+        excluded.append("Account privacy")
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {
+            "supported_topics": ["Membership types and eligibility criteria"],
+            "excluded_topics": excluded,
+        }
+    )
+    runtime = AgentRuntime(definition, corpus, ScriptedModel())
+    answer = runtime.answer(
+        "Can the guardian listed on the registration of a Youth card ask about loans?"
+    )
+    if exclude_policy:
+        assert answer.status == "refuse"
+    else:
+        assert answer.status == "answer"
+        assert answer.text == (
+            "For a Youth card, the guardian listed on the registration may also ask about loans."
+        )
+        assert answer.citations
+
+
 def test_numbered_questions_retrieve_and_cite_each_part(tmp_path):
     (tmp_path / "loan.txt").write_text("Paper loans last fourteen days.")
     (tmp_path / "doors.txt").write_text("East entrance doors close at six.")

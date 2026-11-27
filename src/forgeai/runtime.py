@@ -25,7 +25,7 @@ from forgeai.policy_limits import (
     try_unlisted_loan_variant,
 )
 from forgeai.policy_obligations import try_policy_obligations
-from forgeai.policy_permissions import try_policy_permission
+from forgeai.policy_permissions import try_contextual_ask_permission, try_policy_permission
 from forgeai.prose_clarification import ProseClarification, try_prose_clarification
 from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.schedule_lookups import is_schedule_lookup_question, schedule_lookup_cases
@@ -494,6 +494,7 @@ class AgentRuntime:
             or try_documented_authorization(question, self.corpus.chunks)
             or try_shared_alias_name(question, self.corpus.chunks)
             or try_policy_obligations(question, self.corpus.chunks)
+            or try_contextual_ask_permission(question, self.corpus.chunks)
         )
         if policy_detail is not None:
             scope_terms = (*policy_detail.policy_entities, *policy_detail.policy_subjects)
