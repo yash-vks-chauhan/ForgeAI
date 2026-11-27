@@ -50,10 +50,10 @@ class ToolError(ValueError):
 class ToolArgumentsError(ToolError):
     """A proposed call did not satisfy the selected tool's argument contract."""
 
-    def __init__(self, tool_id: str, field_errors: ValidationError) -> None:
-        self.fields = frozenset(issue["loc"][0] for issue in field_errors.errors() if issue["loc"])
+    def __init__(self, tool_id: str, fields: Collection[str], detail: str | None = None) -> None:
+        self.fields = frozenset(fields)
         super().__init__(
-            f"Invalid arguments for {tool_id}: {field_errors.error_count()} field error(s)."
+            detail or f"Invalid arguments for {tool_id}: {len(self.fields)} field error(s)."
         )
 
 
@@ -247,17 +247,25 @@ class ToolRegistry:
     def _csv_lookup(self, args: _CsvLookupArgs) -> ToolResult:
         rows = self.corpus.csv_rows.get(args.document_id)
         if rows is None:
-            raise ToolError("CSV lookup received an unknown CSV document ID.")
+            raise ToolArgumentsError(
+                "csv_lookup",
+                ("document_id", "column"),
+                "CSV lookup received an unknown CSV document ID.",
+            )
         document = next(item for item in self.corpus.documents if item.id == args.document_id)
         column = args.column
         if column not in document.columns:
             candidates = [name for name in document.columns if name.casefold() == column.casefold()]
             if len(candidates) != 1:
-                raise ToolError("CSV lookup requires an unambiguous column.")
+                raise ToolArgumentsError(
+                    "csv_lookup", ("column",), "CSV lookup requires an unambiguous column."
+                )
             column = candidates[0]
         value = args.value.strip().casefold()
         if not value:
-            raise ToolError("CSV lookup requires a nonblank value.")
+            raise ToolArgumentsError(
+                "csv_lookup", ("value",), "CSV lookup requires a nonblank value."
+            )
         matches = [row for row in rows if row.values[column].strip().casefold() == value]
         return ToolResult(
             "csv_lookup",
@@ -290,4 +298,9 @@ class ToolRegistry:
                 return _weather(_WeatherArgs.model_validate(arguments))
             raise ToolError(f"Tool {tool_id!r} has no registered implementation.")
         except ValidationError as error:
-            raise ToolArgumentsError(tool_id, error) from error
+            fields = [issue["loc"][0] for issue in error.errors() if issue["loc"]]
+            raise ToolArgumentsError(
+                tool_id,
+                fields,
+                f"Invalid arguments for {tool_id}: {error.error_count()} field error(s).",
+            ) from error

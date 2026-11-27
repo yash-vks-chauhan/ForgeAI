@@ -105,6 +105,80 @@ def test_verified_count_clarification_respects_declared_scope(tmp_path, excluded
         assert not model.calls
 
 
+@pytest.mark.parametrize("excluded", [[], ["Sizes for protective gloves"]])
+def test_loan_inventory_gap_honors_declared_scope_and_specific_exclusions(tmp_path, excluded):
+    source = tmp_path / "handbook.md"
+    source.write_text("## Workwear\n\nThe toolroom offers loan gloves.", encoding="utf-8")
+    definition = _definition()
+    definition.system_prompt += "\nScope: Help with workshop access and loan workwear."
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {"supported_topics": ["Where is the toolroom?"], "excluded_topics": excluded}
+    )
+    model = ScriptedModel(
+        {"in_scope": False},
+        {"status": "refuse", "text": "Glove sizes are outside scope.", "citations": []},
+    )
+    runtime = AgentRuntime(definition, load_corpus(tmp_path), model)
+
+    response = runtime.answer("Does the toolroom stock medium gloves to borrow?")
+
+    if excluded:
+        assert response.status == "refuse"
+        assert model.calls[0][0] is ScopeDecision
+    else:
+        assert response.status == "answer"
+        assert response.text.startswith("The toolroom offers loan gloves.")
+        assert "do not list sizes" in response.text
+        assert not model.calls
+
+
+@pytest.mark.parametrize("excluded", [[], ["Do not discuss transport packs"]])
+def test_shared_item_clarification_respects_location_scope(tmp_path, excluded):
+    (tmp_path / "guide.md").write_text(
+        "The soft sleeve is available only at North Station. "
+        "The rigid box is available only at South Station. Staff call either item a transport pack.",
+        encoding="utf-8",
+    )
+    definition = _definition()
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {
+            "supported_topics": ["Which items are available at each station?"],
+            "excluded_topics": excluded,
+        }
+    )
+    model = ScriptedModel({"in_scope": False})
+    response = AgentRuntime(definition, load_corpus(tmp_path), model).answer(
+        "Which location has the transport pack?"
+    )
+
+    assert response.status == ("refuse" if excluded else "clarify")
+    assert len(model.calls) == bool(excluded)
+
+
+def test_repeated_unknown_csv_id_falls_back_to_existing_prose_evidence(tmp_path):
+    (tmp_path / "policy.md").write_text("The workshop walks take twelve minutes.", encoding="utf-8")
+    (tmp_path / "products.csv").write_text("sku,item\nX,Seal\n", encoding="utf-8")
+    corpus = load_corpus(tmp_path)
+    args = {"document_id": "not-a-source-id", "column": "sku", "value": "X"}
+    model = ScriptedModel(
+        {"tool_id": "csv_lookup", "arguments": args},
+        args,
+        {"status": "answer", "text": "Twelve minutes.", "citations": ["E1"]},
+    )
+
+    response, trace = AgentRuntime(_definition("csv_lookup"), corpus, model).answer_with_trace(
+        "How long do workshop walks take?"
+    )
+
+    assert response.status == "answer"
+    assert trace.stop_reason == "generated"
+    assert trace.tool_rejections == ["CSV lookup received an unknown CSV document ID."] * 2
+    assert not trace.tool_results
+    assert {item.source_path for item in trace.evidence if item.chunk_id in response.citations} == {
+        "policy.md"
+    }
+
+
 def test_numbered_questions_retrieve_and_cite_each_part(tmp_path):
     (tmp_path / "loan.txt").write_text("Paper loans last fourteen days.")
     (tmp_path / "doors.txt").write_text("East entrance doors close at six.")

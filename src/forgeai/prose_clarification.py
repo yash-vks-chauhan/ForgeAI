@@ -89,6 +89,7 @@ class ProseClarification:
     response: ChatResponse
     evidence: tuple[Chunk, ...]
     policy_subject: str | None = None
+    policy_entities: tuple[str, ...] = ()
 
 
 def _paragraphs(chunk: Chunk):
@@ -326,6 +327,10 @@ def try_prose_clarification(
             return ProseClarification(
                 ChatResponse(status="clarify", text=contrast.clarification, citations=[chunk.id]),
                 (chunk,),
+                policy_subject=(
+                    f"available at each {contrast.place_kind}" if contrast.place_kind else None
+                ),
+                policy_entities=(contrast.alias, *(label for label, _ in contrast.options)),
             )
     count = _COUNT.fullmatch(normalized)
     required_count = _REQUIRED_COUNT.fullmatch(normalized)

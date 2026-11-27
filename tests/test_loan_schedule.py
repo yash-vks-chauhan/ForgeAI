@@ -1,0 +1,127 @@
+from pathlib import Path
+
+import pytest
+
+from forgeai.documents import load_corpus
+from forgeai.loan_schedule import try_loan_schedule
+
+SCHEDULE = """# Neighborhood instrument lending
+
+All slot times are local event time.
+
+| Slot | Venue | Day and date | Opens | Closes | Planned kits | Default checkout counter |
+| --- | --- | --- | --- | --- | --- | --- |
+| A-1 | Orchard Hall | Monday 6 May 2030 | 09:15 | 11:15 | 3 | Store Counter |
+| A-2 | Orchard Hall | Monday 6 May 2030 | 13:30 | 16:15 | 4 | Store Counter |
+| A-3 | Birch Studio | Monday 6 May 2030 | 12:45 | 14:20 | 6 | Store Counter |
+| B-1 | Birch Studio | Tuesday 7 May 2030 | 09:30 | 10:50 | 3 | Main Counter |
+"""
+BULLETIN = """This notice supersedes the published schedule. All other scheduled details remain unchanged.
+A-1: Release exactly 1 kit. The other planned kits are held for inspection.
+A-2: Use Main Counter for checkout. The planned kit count still applies.
+B-1: Use Store Counter for checkout.
+Signed: Fixtures coordinator
+"""
+GUIDE = """Return each kit to its actual checkout counter. A kit checked out from Main Counter is due 30 minutes after its slot closes. A kit checked out from Store Counter is due 5 minutes after its slot closes.
+
+The foam grip is available only at Main Counter.
+"""
+AGGREGATE = (
+    "How many kits are approved for release across all Monday slots, "
+    "and what's the latest kit return time that day?"
+)
+COMPARISON = (
+    "I'm coming to the Tuesday Birch Studio booking. "
+    "Can I collect a foam grip at the same counter as my kit? "
+    "Where should I return the kit, and when?"
+)
+
+
+def _corpus(tmp_path: Path, bulletin: str = BULLETIN, guide: str = GUIDE, schedule: str = SCHEDULE):
+    (tmp_path / "schedule.md").write_text(schedule)
+    (tmp_path / "revision.txt").write_text(bulletin)
+    (tmp_path / "handbook.txt").write_text(guide)
+    return load_corpus(tmp_path)
+
+
+def test_release_totals_use_revisions_and_include_unchanged_slots(tmp_path):
+    corpus = _corpus(tmp_path)
+    result = try_loan_schedule(AGGREGATE, corpus)
+
+    assert result is not None and result.response.status == "answer"
+    assert "11 kits are approved" in result.response.text
+    assert "1 in A-1, 4 in A-2, 6 in A-3" in result.response.text
+    assert "16:45 local time at Main Counter for A-2" in result.response.text
+    assert set(result.response.citations) == {c.id for c in corpus.chunks}
+
+
+@pytest.mark.parametrize("same_counter", [False, True])
+def test_compares_item_location_to_revised_return_counter(tmp_path, same_counter):
+    location = "Store Counter" if same_counter else "Main Counter"
+    corpus = _corpus(
+        tmp_path,
+        guide=GUIDE.replace(
+            "grip is available only at Main Counter", f"grip is available only at {location}"
+        ),
+    )
+    result = try_loan_schedule(COMPARISON, corpus)
+
+    assert result is not None and result.response.status == "answer"
+    assert result.response.text.startswith("Yes." if same_counter else "No.")
+    assert f"foam grip is available only at {location}" in result.response.text
+    assert "checked out at Store Counter" in result.response.text
+    assert "Return it to Store Counter by 10:55 local time" in result.response.text
+    assert set(result.response.citations) == {c.id for c in corpus.chunks}
+
+
+def test_missing_slot_clarifies_and_explicit_slot_answers(tmp_path):
+    corpus = _corpus(tmp_path)
+    unspecified = try_loan_schedule(
+        "I'm using the Orchard Hall slots on Monday. When is my kit due back?", corpus
+    )
+    specified = try_loan_schedule(
+        "I'm using the Orchard Hall slots on Monday afternoon. When is my kit due back?", corpus
+    )
+
+    assert unspecified is not None and unspecified.response.status == "clarify"
+    assert "Monday morning (A-1) or Monday afternoon (A-2)?" in unspecified.response.text
+    assert "16:45" not in unspecified.response.text and "11:20" not in unspecified.response.text
+    assert specified is not None and specified.response.status == "answer"
+    assert "16:45 local time" in specified.response.text
+
+
+@pytest.mark.parametrize(
+    "bulletin",
+    [
+        BULLETIN.replace("supersedes the published schedule", "mentions the published schedule"),
+        BULLETIN.replace("All other scheduled details remain unchanged.", ""),
+        BULLETIN.replace("Use Main Counter for checkout.", "Closes before the usual time."),
+        BULLETIN.replace(
+            "A-1: Release exactly 1 kit.",
+            "A-1: Release exactly 1 kit. The planned kit count still applies.",
+        ),
+        BULLETIN.replace("Signed:", "A-2: Use Store Counter for checkout.\nSigned:"),
+        BULLETIN.replace("B-1:", "B-2:"),
+    ],
+)
+def test_unproven_and_inconsistent_revision_fails_closed(tmp_path, bulletin):
+    assert try_loan_schedule(AGGREGATE, _corpus(tmp_path, bulletin=bulletin)) is None
+
+
+def test_competing_revision_documents_and_deadlines_defer(tmp_path):
+    _corpus(tmp_path)
+    competing = tmp_path / "second-notice.txt"
+    competing.write_text(BULLETIN.replace("Release exactly 1", "Release exactly 2"))
+    assert try_loan_schedule(AGGREGATE, load_corpus(tmp_path)) is None
+
+    competing.unlink()
+    guide = GUIDE + "\nA kit checked out from Main Counter is due 20 minutes after its slot closes."
+    assert try_loan_schedule(AGGREGATE, _corpus(tmp_path, guide=guide)) is None
+
+
+def test_defer_other_intents_and_a_non_unique_weekday(tmp_path):
+    schedule = SCHEDULE.replace("Tuesday 7 May 2030", "Monday 13 May 2030")
+    corpus = _corpus(tmp_path, schedule=schedule)
+    assert try_loan_schedule(AGGREGATE, corpus) is None
+    assert try_loan_schedule("Can you cancel my Monday Orchard Hall booking?", corpus) is None
+    assert try_loan_schedule(COMPARISON + " Can you update my reservation?", corpus) is None

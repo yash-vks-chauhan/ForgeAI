@@ -7,6 +7,8 @@ from collections.abc import Callable, Iterable
 
 from pydantic import ConfigDict, Field
 
+from forgeai.ambiguity import question_tokens
+from forgeai.branch_clarification import requests_branch_details
 from forgeai.contracts import (
     AgentDefinition,
     AgentDraft,
@@ -73,6 +75,27 @@ _PURCHASE_QUOTE_TASK = re.compile(
     r"\b[^.!?\n]{0,70}\b(?:quotes?|subtotals?)\b|\bquote (?:totals?|subtotals?)\b",
     re.I,
 )
+_TIMING_REQUEST = re.compile(
+    r"^(?:when|how early|how late)\b|\b(?:time|hours?|deadline)\b", re.IGNORECASE
+)
+_TIMING_VALUE = re.compile(
+    r"(?:(?:(?:[01]?[0-9]|2[0-3]):[0-5][0-9]|midnight|noon)(?: local time)?|"
+    r"[0-9]+ (?:minutes?|hours?|days?|weeks?) (?:before|after) [^.,;:?!]+)\.?",
+    re.IGNORECASE,
+)
+_TIMING_LABEL = {
+    "begin",
+    "begins",
+    "close",
+    "closes",
+    "end",
+    "ends",
+    "open",
+    "opens",
+    "start",
+    "starts",
+}
+_TABLE_NAMES = ("service", "session", "item", "product", "name")
 
 
 class CoverageQuoteReview(Contract):
@@ -297,6 +320,45 @@ def _focused_operation_evidence(
     return next(iter(matches.values())) if len(matches) == 1 else None
 
 
+def _named_timing_evidence(
+    topic: str, corpus: Corpus, chunks: dict[str, Chunk], paths: dict[str, str]
+) -> VerifiedExcerpt | None:
+    """Verify a unique named timing rule directly against a typed source row."""
+    if not _TIMING_REQUEST.search(topic):
+        return None
+    words = question_tokens(topic)
+    normalized = f" {' '.join(words)} "
+    matches = []
+    for rows in corpus.csv_rows.values():
+        for row in rows:
+            values = {name.strip().casefold(): value for name, value in row.values.items()}
+            name = next((values[key] for key in _TABLE_NAMES if values.get(key)), "")
+            name_words = question_tokens(name)
+            if not name_words or f" {' '.join(name_words)} " not in normalized:
+                continue
+            rule_words = set(question_tokens(values.get("rule", "")))
+            if not rule_words & _TIMING_LABEL:
+                continue
+            subject = rule_words - _TIMING_LABEL - QUERY_STOP_WORDS
+            requested = set(words) - set(name_words)
+            if (
+                not subject
+                or not subject <= requested
+                or not _TIMING_VALUE.fullmatch(values.get("detail", "").strip())
+            ):
+                continue
+            chunk = chunks[row.chunk_id]
+            matches.append(
+                VerifiedExcerpt(
+                    chunk_id=chunk.id,
+                    quote=chunk.text,
+                    source_path=paths[chunk.document_id],
+                    locator=chunk.locator,
+                )
+            )
+    return matches[0] if len(matches) == 1 else None
+
+
 def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> list[TopicAssessment]:
     is_batch = len(topics) > 1
     if is_batch:
@@ -410,6 +472,10 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
                 supported = True
                 reason = "The source states who can perform the requested action and its condition."
                 verified = [operation]
+            elif timing := _named_timing_evidence(topic, corpus, chunks, paths):
+                supported = True
+                reason = "A source row states the requested timing rule for the named item."
+                verified = [timing]
         assessments.append(
             TopicAssessment(
                 topic=topic,
@@ -549,14 +615,15 @@ def generate_definition(
     supported = [topic.topic for topic in requirements.topics if topic.status == "supported"]
     if not supported:
         raise ValueError("An agent definition requires at least one supported topic.")
-    excluded = [topic.topic for topic in requirements.topics if topic.status == "unsupported"]
+    unsupported = [topic.topic for topic in requirements.topics if topic.status == "unsupported"]
     context = {
         "requester_brief": requirements.brief,
         "scope": requirements.scope,
         "audience": requirements.audience,
         "tone": requirements.tone,
         "supported_topics": supported,
-        "excluded_topics": excluded + requirements.must_refuse_topics,
+        "excluded_topics": requirements.must_refuse_topics,
+        "unsupported_topics": unsupported,
         "assumptions": requirements.assumptions,
         "tools": [tool.model_dump() for tool in requirements.tools],
         "source_count": len(requirements.sources),
@@ -567,10 +634,18 @@ def generate_definition(
         {
             "supported_topics": supported,
             "excluded_topics": context["excluded_topics"],
+            "unsupported_topics": unsupported,
         }
     )
+    guidance = draft.system_prompt
+    if requests_branch_details(requirements.brief) and not requests_branch_details(guidance):
+        guidance = (
+            "When a question leaves two named options unresolved, ask which option applies "
+            "and give the relevant source-backed details for both while the user clarifies.\n\n"
+            + guidance
+        )
     return AgentDefinition(
-        system_prompt=with_intake_scope(draft.system_prompt, scope_rules),
+        system_prompt=with_intake_scope(guidance, scope_rules),
         retrieval=draft.retrieval,
         tool_ids=[tool.tool_id for tool in requirements.tools],
         sources=requirements.sources,

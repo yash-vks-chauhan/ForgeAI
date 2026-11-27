@@ -9,15 +9,19 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
+from forgeai.branch_clarification import try_branch_clarification
 from forgeai.catalogue_clarification import try_catalogue_clarification
 from forgeai.catalogue_quote import try_catalogue_quote
 from forgeai.contracts import ChatResponse, Contract
+from forgeai.loan_schedule import try_loan_schedule
 from forgeai.model import read_prompt
 from forgeai.policy_availability import try_policy_availability
+from forgeai.policy_limits import try_documented_action_refusal, try_unlisted_loan_variant
 from forgeai.policy_permissions import try_policy_permission
 from forgeai.prose_clarification import ProseClarification, try_prose_clarification
 from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.scope_guards import (
+    excludes_outside_service_pricing,
     explicit_exclusions,
     requests_excluded_action,
     supports_policy_subject,
@@ -99,6 +103,7 @@ class AnswerTrace(Contract):
     retrieved_chunk_ids: list[str] = Field(default_factory=list)
     evidence: list[AnswerEvidence] = Field(default_factory=list)
     tool_results: list[ToolResult] = Field(default_factory=list)
+    tool_rejections: list[str] = Field(default_factory=list)
     rejected_responses: list[ChatResponse] = Field(default_factory=list)
     stop_reason: (
         Literal[
@@ -113,11 +118,11 @@ class AnswerTrace(Contract):
     ) = None
 
 
-def _scope_refusal(trace: AnswerTrace) -> ChatResponse:
+def _scope_refusal(
+    trace: AnswerTrace, reason: str = "This request is outside the agent's scope."
+) -> ChatResponse:
     trace.stop_reason = "out_of_scope"
-    return ChatResponse(
-        status="refuse", text="This request is outside the agent's scope.", citations=[]
-    )
+    return ChatResponse(status="refuse", text=reason, citations=[])
 
 
 def _numbered_questions(question: str) -> list[str]:
@@ -233,6 +238,18 @@ class AgentRuntime:
             for item in records
         ]
 
+    def _source_reply(
+        self, response: ChatResponse, evidence: tuple[Chunk, ...], trace: AnswerTrace
+    ) -> ChatResponse:
+        trace.retrieved_chunk_ids = list(
+            dict.fromkeys([*trace.retrieved_chunk_ids, *(item.id for item in evidence)])
+        )
+        trace.evidence = self._trace_evidence(
+            [self._chunks[ident] for ident in trace.retrieved_chunk_ids]
+        )
+        trace.stop_reason = "out_of_scope" if response.status == "refuse" else "generated"
+        return response
+
     def _tool_results(
         self, question: str, evidence: list[dict[str, str]], trace: AnswerTrace
     ) -> None:
@@ -275,6 +292,7 @@ class AgentRuntime:
             try:
                 result = self.registry.run(plan.tool_id, plan.arguments)
             except ToolArgumentsError as error:
+                trace.tool_rejections.append(str(error))
                 corrected = self.model.generate(
                     self.registry.argument_model(plan.tool_id),
                     system=(
@@ -299,7 +317,12 @@ class AgentRuntime:
                         if key in arguments and key not in error.fields
                     }
                 )
-                result = self.registry.run(plan.tool_id, arguments)
+                try:
+                    result = self.registry.run(plan.tool_id, arguments)
+                except ToolArgumentsError as retry_error:
+                    trace.tool_rejections.append(str(retry_error))
+                    del available[plan.tool_id]
+                    continue
             trace.tool_results.append(result)
             del available[plan.tool_id]
 
@@ -315,6 +338,30 @@ class AgentRuntime:
         question = question.strip()
         if not question:
             raise ValueError("A question is required.")
+        if requests_excluded_action(question, self._explicit_exclusions):
+            return _scope_refusal(trace), trace
+        if excludes_outside_service_pricing(self.definition.system_prompt, question):
+            return _scope_refusal(
+                trace, "I can’t quote or compare prices for outside services."
+            ), trace
+        schedule = try_loan_schedule(question, self.corpus)
+        if schedule is not None:
+            declared = supports_policy_subject(
+                self.definition.system_prompt, schedule.policy_subject
+            )
+            proposed = schedule.response.text if schedule.response.status == "clarify" else None
+            if not declared and not self._in_scope(question, proposed):
+                return _scope_refusal(trace), trace
+            return self._source_reply(schedule.response, schedule.evidence, trace), trace
+        branching = try_branch_clarification(
+            question,
+            system_prompt=self.definition.system_prompt,
+            corpus=self.corpus,
+            model=self.model,
+            in_scope=self._in_scope,
+        )
+        if branching is not None:
+            return self._source_reply(branching.response, branching.evidence, trace), trace
         parts = _numbered_questions(question) or _conversational_questions(question)
         if parts:
             return self._answer_parts(parts, trace), trace
@@ -334,6 +381,7 @@ class AgentRuntime:
                 evidence.update((chunk.chunk_id, chunk) for chunk in part_trace.evidence)
                 trace.evidence = list(evidence.values())
                 trace.tool_results.extend(part_trace.tool_results)
+                trace.tool_rejections.extend(part_trace.tool_rejections)
                 trace.rejected_responses.extend(part_trace.rejected_responses)
             if part_trace.stop_reason in {"invalid_citations", "invalid_calculation"}:
                 if trace.stop_reason != "invalid_citations":
@@ -375,6 +423,22 @@ class AgentRuntime:
         chunks = self.corpus.search(question, top_k=self.definition.retrieval.top_k)
         trace.retrieved_chunk_ids = [chunk.id for chunk in chunks]
         trace.evidence = self._trace_evidence(chunks)
+        denied = try_documented_action_refusal(question, chunks)
+        if denied is not None:
+            return self._source_reply(denied.response, denied.evidence, trace)
+        partial = try_unlisted_loan_variant(question, self.corpus.chunks)
+        if partial is not None:
+            declared = any(
+                supports_policy_subject(
+                    self.definition.system_prompt,
+                    subject,
+                    related=(*partial.policy_entities, *partial.policy_subjects),
+                    include_summary=True,
+                )
+                for subject in partial.policy_subjects
+            )
+            if declared or self._in_scope(question, partial.response.text):
+                return self._source_reply(partial.response, partial.evidence, trace)
         clarification = try_catalogue_clarification(
             question, self.registry
         ) or try_prose_clarification(question, chunks, corpus=self.corpus)
@@ -390,13 +454,14 @@ class AgentRuntime:
         candidate = clarification or policy_answer or quote
         if candidate is not None:
             proposed = clarification.response.text if clarification else None
-            subject = (
-                clarification.policy_subject
-                if isinstance(clarification, ProseClarification)
-                else None
-            )
-            declared = subject is not None and supports_policy_subject(
-                self.definition.system_prompt, subject
+            declared = (
+                isinstance(clarification, ProseClarification)
+                and clarification.policy_subject is not None
+                and supports_policy_subject(
+                    self.definition.system_prompt,
+                    clarification.policy_subject,
+                    related=clarification.policy_entities,
+                )
             )
             if not declared and not self._in_scope(question, proposed):
                 return _scope_refusal(trace)

@@ -6,8 +6,11 @@ import json
 import re
 import unicodedata
 
+from forgeai.ambiguity import choice_forms
+
 _SCOPE_HEADER = "\n\nScope restrictions from intake:\n"
 _REPAIR_HEADER = "\n\nEvaluation repair:\n"
+_SCOPE_SUMMARY = re.compile(r"^scope:[ \t]*(.+)$", re.IGNORECASE | re.MULTILINE)
 _ACTIONS = frozenset(
     {
         "accept",
@@ -58,6 +61,15 @@ _REQUEST_PREFIX = re.compile(
     r"|i (?:need|want|would like) you to "
     r"|handle this request for me: )?"
 )
+_PRICE = re.compile(
+    r"\b(?:charge[sd]?|cheapest|costs?|fee|how much|price[sd]?|pricing|quot(?:e|es|ing))\b"
+)
+_OUTSIDE_PROVIDER = re.compile(
+    r"\b(?:(?:outside|external|third[- ]party) |other (?:business|compan|organizations?|providers?|services?)|"
+    r"private [^?.!,]{0,75}\b(?:business|compan(?:y|ies)|providers?)\b)"
+)
+_OUTSIDE_EXCLUSION = re.compile(r"\b(?:outside|external|third[- ]party|other organizations?)\b")
+_QUOTE_EXCLUSION = re.compile(r"\b(?:quot(?:e|es|ing)|compar(?:e|es|ing|ison))\b")
 
 
 def _normalize(value: str) -> str:
@@ -83,7 +95,10 @@ def _declared_topics(system_prompt: str) -> tuple[set[str], set[str]]:
     remainder = raw[end:]
     if remainder.strip() and not remainder.startswith(_REPAIR_HEADER):
         return set(), set()
-    if not isinstance(metadata, dict) or metadata.keys() != {"supported_topics", "excluded_topics"}:
+    required = {"supported_topics", "excluded_topics"}
+    if not isinstance(metadata, dict) or not required <= metadata.keys() <= required | {
+        "unsupported_topics"
+    }:
         return set(), set()
     if any(
         not isinstance(topics, list)
@@ -97,14 +112,31 @@ def _declared_topics(system_prompt: str) -> tuple[set[str], set[str]]:
     return supported, candidates
 
 
-def supports_policy_subject(system_prompt: str, subject: str) -> bool:
+def supports_policy_subject(
+    system_prompt: str,
+    subject: str,
+    *,
+    related: tuple[str, ...] = (),
+    include_summary: bool = False,
+) -> bool:
     """Check a verified multiword policy subject against the declared scope."""
     key = _normalize(subject)
     if len(key.split()) < 2:
         return False
     supported, excluded = _declared_topics(system_prompt)
+    if supported and include_summary:
+        profile, _, _ = system_prompt.rpartition(_SCOPE_HEADER)
+        if summary := _SCOPE_SUMMARY.search(profile):
+            supported.add(_normalize(summary[1]))
     phrase = re.compile(rf"(?<!\w){re.escape(key)}(?!\w)")
-    return any(map(phrase.search, supported)) and not any(map(phrase.search, excluded))
+    if not any(map(phrase.search, supported)) or any(map(phrase.search, excluded)):
+        return False
+    labels = {form for label in related for form in choice_forms(_normalize(label))}
+    return not any(
+        re.search(rf"(?<!\w){re.escape(label)}(?!\w)", topic)
+        for label in labels
+        for topic in excluded
+    )
 
 
 def explicit_exclusions(system_prompt: str) -> frozenset[str]:
@@ -126,3 +158,16 @@ def requests_excluded_action(question: str, exclusions: frozenset[str]) -> bool:
     action = information["action"] if information else _REQUEST_PREFIX.sub("", text, count=1)
     action = action.rstrip(".!?").removesuffix(", please").removesuffix(" please")
     return action in exclusions
+
+
+def excludes_outside_service_pricing(system_prompt: str, question: str) -> bool:
+    """Check external price requests against an explicit service exclusion."""
+    text = _normalize(question)
+    if not _PRICE.search(text) or not _OUTSIDE_PROVIDER.search(text):
+        return False
+    supported, excluded = _declared_topics(system_prompt)
+    limits = excluded - supported
+    has_outside_limit = any(
+        _OUTSIDE_EXCLUSION.search(topic) and _QUOTE_EXCLUSION.search(topic) for topic in limits
+    )
+    return has_outside_limit and any(_PRICE.search(topic) for topic in limits)

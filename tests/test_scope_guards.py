@@ -2,7 +2,11 @@ import json
 
 import pytest
 
-from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
+from forgeai.scope_guards import (
+    excludes_outside_service_pricing,
+    explicit_exclusions,
+    requests_excluded_action,
+)
 
 EXCLUSION = "Include fuel surcharges in estimates"
 
@@ -85,3 +89,19 @@ def test_detects_exact_direct_action_request(question):
 )
 def test_negated_incidental_and_policy_boundary_mentions_defer(question):
     assert not requests_excluded_action(question, explicit_exclusions(_prompt([EXCLUSION])))
+
+
+def test_outside_price_exclusion_matches_a_quote_or_a_comparison():
+    compare = "Which private framing business nearby has the lowest price?"
+    quote = "How much would an outside installer charge for one panel?"
+    assert excludes_outside_service_pricing(
+        _prompt(["Comparing services at other organizations", "Quoting prices for services"]),
+        compare,
+    )
+    assert excludes_outside_service_pricing(
+        _prompt(["Can I quote prices for outside services?"]), quote
+    )
+    assert not excludes_outside_service_pricing(_prompt(["Quoting prices for services"]), compare)
+    assert not excludes_outside_service_pricing(
+        _prompt(["Can I quote prices for outside services?"]), "What does this workshop charge?"
+    )

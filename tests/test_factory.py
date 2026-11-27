@@ -80,7 +80,8 @@ class FixtureModel:
             )
         assert schema_type is AgentDraft
         assert data["supported_topics"] == ["Permit expiry"]
-        assert data["excluded_topics"] == ["Gate opening hours", "Account edits"]
+        assert data["excluded_topics"] == ["Account edits"]
+        assert data["unsupported_topics"] == ["Gate opening hours"]
         return AgentDraft(system_prompt="Explain the permit.", retrieval=RetrievalSettings())
 
 
@@ -101,6 +102,61 @@ def test_grounding_excludes_unsupported_topics(tmp_path: Path) -> None:
     assert "Gate opening hours" in definition.system_prompt
     assert definition.tool_ids == []
     assert definition.sources[0].path == "policy.md"
+    _, raw_scope = definition.system_prompt.split("\n\nScope restrictions from intake:\n")
+    assert json.loads(raw_scope) == {
+        "supported_topics": ["Permit expiry"],
+        "excluded_topics": ["Account edits"],
+        "unsupported_topics": ["Gate opening hours"],
+    }
+
+
+@pytest.mark.parametrize(
+    ("topic", "status"),
+    [
+        ("What is the check-in time for Silver Etching sessions?", "supported"),
+        ("When does Silver Etching end?", "unsupported"),
+        ("Who should Silver Etching visitors check in with when they arrive?", "unsupported"),
+        ("What is the check-in time for Glass Stamping sessions?", "unsupported"),
+    ],
+)
+def test_intake_recovers_unique_named_timing_rows_with_exact_quotes(tmp_path, topic, status):
+    path = tmp_path / "timetable.csv"
+    path.write_text(
+        "service,rule,detail\nSilver Etching,Check-in starts,8 minutes before class\n"
+        "Glass Stamping,Check-in starts,not 8 minutes before class\n",
+        encoding="utf-8",
+    )
+
+    class UnresolvedModel:
+        def generate(self, schema_type, **kwargs):
+            return schema_type.model_validate(
+                {"supported": False, "reason": "No rule located.", "evidence": []}
+            )
+
+    [result] = _assess_topics([topic], load_corpus(tmp_path), UnresolvedModel())
+
+    assert result.status == status
+    if status == "supported":
+        assert result.evidence[0].quote == (
+            "service: Silver Etching\nrule: Check-in starts\ndetail: 8 minutes before class"
+        )
+        assert result.evidence[0].locator == "row 2"
+
+
+def test_generation_retains_explicit_both_options_policy_if_model_drops_it(tmp_path):
+    (tmp_path / "policy.md").write_text("Permits expire on 31 March.", encoding="utf-8")
+    model = FixtureModel()
+    requirements = collect_requirements("Explain permits and hours.", load_corpus(tmp_path), model)
+    requirements.brief = (
+        "If two named passes apply, ask which pass they have and provide the details for both."
+    )
+
+    definition = generate_definition(requirements, model, model_id="fixture")
+
+    assert (
+        "ask which option applies and give the relevant source-backed details for both"
+        in definition.system_prompt
+    )
 
 
 def test_invented_quote_cannot_support_a_topic(tmp_path: Path) -> None:

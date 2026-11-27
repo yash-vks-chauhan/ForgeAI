@@ -1,0 +1,446 @@
+"""Answer loan questions from a dated schedule, an explicit revision, and return rules."""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from dataclasses import dataclass, replace
+from typing import Literal
+
+from forgeai.ambiguity import question_tokens
+from forgeai.contracts import ChatResponse
+from forgeai.documents import Chunk, Corpus, find_exact_excerpt
+from forgeai.eval_grounding import _source_passages
+from forgeai.markdown_schedule import (
+    _CLOSE_HEADERS,
+    _OPEN_HEADERS,
+    _SLOT_HEADERS,
+    _SLOT_ID,
+    _TIME,
+    _VENUE_HEADERS,
+    _schedule_tables,
+)
+from forgeai.policy_aliases import _AVAILABLE
+from forgeai.policy_deadlines import _clauses, _policy_sections
+
+_WEEKDAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
+_DAY = "(?:" + "|".join(_WEEKDAYS) + ")"
+_UNIT = r"[a-z]+(?:-[a-z]+)?"
+_PLACE = r"[\w’'&-]+(?: [\w’'&-]+){0,5}"
+_TABLE_HEADERS = (
+    _SLOT_HEADERS,
+    _VENUE_HEADERS,
+    {"day", "day and date", "date"},
+    _OPEN_HEADERS,
+    _CLOSE_HEADERS,
+    set(),  # Planned quantity is named by the item in this column.
+    {"default checkout desk", "default checkout counter", "default checkout location"},
+)
+_DAY_VALUE = re.compile(rf"(?P<day>{_DAY})(?: \d{{1,2}} [A-Za-z]+ \d{{4}})?", re.I)
+_AUTHORITY = re.compile(
+    r"\b(?:this|the) (?:signed )?(?:release )?(?:bulletin|notice|update) "
+    r"(?:overrides|supersedes|takes precedence over) (?:the )?(?:planning|published|base) "
+    r"schedule(?: for (?:the )?changes below)?\.",
+    re.I,
+)
+_CARRY_FORWARD = re.compile(
+    r"\b(?:other scheduled details carry forward|all other scheduled details "
+    r"(?:remain unchanged|still apply))\.",
+    re.I,
+)
+_REVISION_ENTRY = re.compile(r"^\s*(?P<slot>[\w./-]+):\s*(?P<rules>.+)$", re.M)
+_RELEASE = re.compile(rf"release (?:exactly )?(?P<count>\d+) (?P<unit>{_UNIT})\.", re.I)
+_CHECKOUT = re.compile(rf"use (?P<desk>{_PLACE}) for checkout\.", re.I)
+_UNCHANGED_COUNT = re.compile(rf"(?:the )?planned (?P<unit>{_UNIT}) count still applies\.", re.I)
+_WITHHELD = re.compile(
+    rf"(?:one of the \d+|the other) planned {_UNIT} (?:is|are) held for [^.]+\.", re.I
+)
+_RETURN = re.compile(
+    rf"(?:an?|the) (?P<unit>{_UNIT}) checked out from (?P<desk>{_PLACE}) is due "
+    r"(?P<minutes>\d{1,4}) minutes? after (?:its|the) slot closes\.",
+    re.I,
+)
+_RETURN_LOCATION = re.compile(
+    rf"return (?:each|the) (?P<unit>{_UNIT}) to (?:its|the) actual checkout (?:desk|counter|location)\.",
+    re.I,
+)
+_AGGREGATE = re.compile(
+    rf"how many (?P<unit>{_UNIT}) (?:are|will be) (?:approved for release|released) "
+    rf"across all (?P<day>{_DAY}) slots,? and (?:what(?:'s| is) the )?latest "
+    rf"(?P<item>{_UNIT}) return time (?:that day|(?:on )?(?P=day))\?",
+    re.I,
+)
+_ITEM_AND_RETURN = re.compile(
+    rf"can (?:i|we) (?:collect|get|pick up) (?:an? |the )?(?P<item>{_PLACE}) "
+    rf"at the same (?:desk|counter|location) as (?:my|our|the) (?P<unit>{_UNIT})\? "
+    r"where should (?:i|we) (?:return |bring )(?:my|our|the) (?P=unit)(?: back)?,? and when\?",
+    re.I,
+)
+_DUE_QUERY = re.compile(
+    rf"(?:when is (?:my|our|the) (?P<unit>{_UNIT}) due(?: back)?|"
+    rf"when (?:should|do|must) (?:i|we) return (?:my|our|the) (?P<return_unit>{_UNIT}))\?",
+    re.I,
+)
+_LOAN_CONTEXT = re.compile(
+    r"(?:(?:i|we)(?:'m|'re| am| are) (?:helping with|coming to|using|attending|booked for)|"
+    r"(?:my|our) (?:booking|loan|slot) is for) (?:the )?(?P<context>[^?!.]+)\. ",
+    re.I,
+)
+
+
+@dataclass(frozen=True)
+class LoanScheduleResult:
+    response: ChatResponse
+    evidence: tuple[Chunk, ...]
+    policy_subject: str = "due time"
+
+
+@dataclass(frozen=True)
+class _LoanSlot:
+    label: str
+    venue: str
+    day_ref: str
+    weekday: str
+    opening: int
+    closing: int
+    count: int
+    desk: str
+    row: Chunk
+    revision: tuple[Chunk, ...] = ()
+
+
+@dataclass(frozen=True)
+class _Schedule:
+    slots: tuple[_LoanSlot, ...]
+    unit: str
+    local_basis: Chunk | None
+
+
+def _key(value: str) -> str:
+    return " ".join(question_tokens(value))
+
+
+def _minutes(time: str) -> int:
+    hour, minute = map(int, time.split(":"))
+    return hour * 60 + minute
+
+
+def _format_time(minutes: int, local: bool) -> str:
+    days, minutes = divmod(minutes, 24 * 60)
+    hour, minute = divmod(minutes, 60)
+    clock = f"{hour:02}:{minute:02}" + (" local time" if local else "")
+    return f"{clock} the next day" if days else clock
+
+
+def _anchor(chunks: list[Chunk], quote: str) -> Chunk | None:
+    return next((chunk for chunk in chunks if find_exact_excerpt(chunk.text, quote)), None)
+
+
+def _schedules(chunks: list[Chunk]) -> list[_Schedule]:
+    result = []
+    for passage in _source_passages(chunks):
+        for headers, rows in _schedule_tables(passage):
+            columns = [
+                [i for i, header in enumerate(headers) if header in aliases]
+                if aliases
+                else [
+                    i
+                    for i, header in enumerate(headers)
+                    if re.fullmatch(rf"planned {_UNIT}", header)
+                ]
+                for aliases in _TABLE_HEADERS
+            ]
+            if any(len(matches) != 1 for matches in columns):
+                continue
+            indices = [matches[0] for matches in columns]
+            slots = []
+            for quote, row in rows.items():
+                label, venue, day_ref, opens, closes, count, desk = (row[i] for i in indices)
+                day = _DAY_VALUE.fullmatch(day_ref)
+                chunk = _anchor(chunks, quote)
+                if not (
+                    chunk
+                    and day
+                    and _SLOT_ID.fullmatch(label)
+                    and re.fullmatch(_PLACE, venue)
+                    and re.fullmatch(_PLACE, desk)
+                    and _TIME.fullmatch(opens)
+                    and _TIME.fullmatch(closes)
+                    and re.fullmatch(r"\d{1,6}", count)
+                    and _minutes(opens) < _minutes(closes)
+                ):
+                    break
+                slots.append(
+                    _LoanSlot(
+                        label,
+                        venue,
+                        day_ref,
+                        day["day"].title(),
+                        _minutes(opens),
+                        _minutes(closes),
+                        int(count),
+                        desk,
+                        chunk,
+                    )
+                )
+            else:
+                if len({_key(slot.label) for slot in slots}) == len(slots):
+                    unit = headers[indices[5]].removeprefix("planned ")
+                    local = re.search(
+                        r"\b(?:times are local|local (?:event )?time)\b", passage, re.I
+                    )
+                    result.append(
+                        _Schedule(tuple(slots), unit, _anchor(chunks, local[0]) if local else None)
+                    )
+    return result
+
+
+def _revise(
+    source_passages: list[tuple[list[Chunk], str]], schedule: _Schedule
+) -> _Schedule | None:
+    authorities = []
+    for chunks, passage in source_passages:
+        if declaration := _AUTHORITY.search(" ".join(passage.split())):
+            authorities.append((chunks, passage, declaration[0]))
+    if len(authorities) != 1:
+        return (
+            None  # Require a documented single authority for approved quantities and desk changes.
+        )
+    chunks, passage, declaration = authorities[0]
+    carry_forward = _CARRY_FORWARD.search(" ".join(passage.split()))
+    if carry_forward is None:
+        return None
+    authority = _anchor(chunks, declaration)
+    carry = _anchor(chunks, carry_forward[0])
+    if authority is None or carry is None:
+        return None
+
+    slots = {_key(slot.label): slot for slot in schedule.slots}
+    edits = {}
+    seen = set()
+    for entry in _REVISION_ENTRY.finditer(passage):
+        key = _key(entry["slot"])
+        if key == "signed":
+            continue
+        if key not in slots or key in seen:
+            return None
+        seen.add(key)
+        slot = slots[key]
+        count = desk = None
+        # The text loader can wrap a single sentence over multiple lines.
+        tail = passage[entry.start("rules") :]
+        edition = re.split(r"\n\s*\n|\n\s*[\w./-]+:", tail, maxsplit=1)[0]
+        edition = " ".join(edition.split())
+        edited = _anchor(chunks, f"{entry['slot']}: {edition}")
+        if edited is None:
+            return None
+        clauses = re.split(r"(?<=\.)\s+", edition)
+        count_unchanged = False
+        for sentence in clauses:
+            if release := _RELEASE.fullmatch(sentence):
+                if count is not None or not _matches_unit(
+                    schedule.unit, release["unit"].casefold()
+                ):
+                    return None
+                count = int(release["count"])
+            elif checkout := _CHECKOUT.fullmatch(sentence):
+                if desk is not None:
+                    return None
+                desk = checkout["desk"]
+            elif unchanged := _UNCHANGED_COUNT.fullmatch(sentence):
+                if not _matches_unit(schedule.unit, unchanged["unit"].casefold()):
+                    return None
+                count_unchanged = True
+            elif not _WITHHELD.fullmatch(sentence):
+                return None  # An unhandled slot change can influence the result.
+        if count_unchanged and count is not None and count != slot.count:
+            return None
+        if count is not None or desk is not None:
+            edits[key] = replace(
+                slot,
+                count=slot.count if count is None else count,
+                desk=desk or slot.desk,
+                revision=(authority, carry, edited),
+            )
+    if not edits:
+        return None
+    return replace(
+        schedule,
+        slots=tuple(
+            edits.get(_key(slot.label), replace(slot, revision=(authority, carry)))
+            for slot in schedule.slots
+        ),
+    )
+
+
+def _read_policies(sources: list[tuple[list[Chunk], str]], unit: str):
+    durations: dict[str, dict[int, Chunk]] = defaultdict(dict)
+    items: dict[str, dict[str, tuple[str, Chunk]]] = defaultdict(dict)
+    destination = None
+    for chunks, passage in sources:
+        for section in _policy_sections(passage):
+            for quote in _clauses(section):
+                normalized = " ".join(quote.split())
+                chunk = _anchor(chunks, normalized)
+                if chunk is None:
+                    continue
+                if deadline := _RETURN.fullmatch(normalized):
+                    if _key(deadline["unit"]) == _key(unit):
+                        minutes = int(deadline["minutes"])
+                        if minutes < 24 * 60:
+                            durations[_key(deadline["desk"])][minutes] = chunk
+                if availability := _AVAILABLE.fullmatch(normalized):
+                    place = availability["place"]
+                    items[_key(availability["label"])][_key(place)] = (place, chunk)
+                if return_place := _RETURN_LOCATION.fullmatch(normalized):
+                    if _key(return_place["unit"]) == _key(unit):
+                        destination = chunk
+    return durations, items, destination
+
+
+def _matches_unit(plural: str, singular: str) -> bool:
+    return plural in {singular, singular + "s", singular + "es"} or (
+        singular.endswith("y") and plural == singular[:-1] + "ies"
+    )
+
+
+def _day_slots(slots: tuple[_LoanSlot, ...], day: str) -> list[_LoanSlot]:
+    possibilities = [slot for slot in slots if _key(day) == _key(slot.weekday)]
+    return possibilities if len({_key(slot.day_ref) for slot in possibilities}) == 1 else []
+
+
+def _named_slots(slots: tuple[_LoanSlot, ...], context: str) -> list[_LoanSlot]:
+    query = f" {_key(context)} "
+    explicit = [slot for slot in slots if f" {_key(slot.label)} " in query]
+    venue_keys = {_key(slot.venue) for slot in slots if f" {_key(slot.venue)} " in query}
+    days = [day for day in _WEEKDAYS if f" {day.casefold()} " in query]
+    if len(explicit) > 1 or len(days) > 1 or len(venue_keys) > 1:
+        return []
+    if not explicit and not venue_keys:
+        return []
+    selected = explicit or [slot for slot in slots if _key(slot.venue) in venue_keys]
+    if venue_keys:
+        selected = [slot for slot in selected if _key(slot.venue) in venue_keys]
+    if days:
+        allowed = _day_slots(tuple(selected), days[0])
+        selected = [slot for slot in selected if slot in allowed]
+    if len(selected) > 1:
+        segments = {part for part in ("morning", "afternoon", "evening") if f" {part} " in query}
+        if segments:
+            selected = [slot for slot in selected if _day_part(slot.opening) in segments]
+    return selected
+
+
+def _day_part(minutes: int) -> str:
+    if minutes < 12 * 60:
+        return "morning"
+    return "afternoon" if minutes < 17 * 60 else "evening"
+
+
+def _result(
+    status: Literal["answer", "clarify"], text: str, evidence: list[Chunk]
+) -> LoanScheduleResult:
+    cited = tuple(dict.fromkeys(evidence))
+    return LoanScheduleResult(
+        ChatResponse(status=status, text=text, citations=[c.id for c in cited]), cited
+    )
+
+
+def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | None:
+    """Resolve a concrete slot question only when every necessary policy is evidenced."""
+    query = " ".join(question.replace("’", "'").split())
+    context = _LOAN_CONTEXT.match(query)
+    if context:
+        query = query[context.end() :]
+    aggregate = _AGGREGATE.fullmatch(query)
+    item_query = _ITEM_AND_RETURN.fullmatch(query)
+    due_query = _DUE_QUERY.fullmatch(query)
+    if not aggregate and (not context or not (item_query or due_query)):
+        return None
+
+    chunks_by_doc: dict[str, list[Chunk]] = defaultdict(list)
+    for chunk in corpus.chunks:
+        chunks_by_doc[chunk.document_id].append(chunk)
+    schedules = [
+        schedule
+        for document in corpus.documents
+        if document.kind == "md"
+        for schedule in _schedules(chunks_by_doc[document.id])
+    ]
+    if len(schedules) != 1:
+        return None
+    schedule = schedules[0]
+    unit = aggregate["item"] if aggregate else (item_query or due_query).group("unit")
+    if unit is None and due_query is not None:
+        unit = due_query["return_unit"]
+    if unit is None or not _matches_unit(schedule.unit, unit.casefold()):
+        return None
+    if aggregate and _key(aggregate["unit"]) != _key(schedule.unit):
+        return None
+    sources = [
+        (chunks_by_doc[doc.id], section)
+        for doc in corpus.documents
+        if doc.kind != "csv"
+        for section in _source_passages(chunks_by_doc[doc.id])
+    ]
+    revised = _revise(sources, schedule)
+    if revised is None:
+        return None
+    slots = (
+        _day_slots(revised.slots, aggregate["day"])
+        if aggregate
+        else _named_slots(revised.slots, context["context"])
+    )
+    if not slots:
+        return None
+    durations, items, return_place = _read_policies(sources, unit)
+    evidence = []
+    returns = []
+    for slot in slots:
+        options = durations[_key(slot.desk)]
+        if len(options) != 1:
+            return None
+        ((minutes, chunk),) = options.items()
+        evidence.extend((slot.row, *slot.revision, chunk))
+        returns.append((slot.closing + minutes, slot))
+    local = revised.local_basis is not None
+    if revised.local_basis is not None:
+        evidence.append(revised.local_basis)
+
+    if aggregate:
+        latest = max(time for time, _ in returns)
+        leaders = [slot for time, slot in returns if time == latest]
+        counts = ", ".join(f"{slot.count} in {slot.label}" for slot in slots)
+        desks = " and ".join(f"{slot.desk} for {slot.label}" for slot in leaders)
+        text = (
+            f"{sum(slot.count for slot in slots)} {schedule.unit} are approved for release on "
+            f"{slots[0].weekday} ({counts}). The latest return is at "
+            f"{_format_time(latest, local)} at {desks}."
+        )
+        return _result("answer", text, evidence)
+
+    if len(slots) > 1:
+        phrases = [f"{slot.weekday} {_day_part(slot.opening)} ({slot.label})" for slot in slots]
+        if len({(time, _key(slot.desk) if item_query else "") for time, slot in returns}) > 1:
+            return _result(
+                "clarify",
+                f"Which {slots[0].venue} slot are you using, {' or '.join(phrases)}?",
+                [slot.row for slot in slots],
+            )
+    (time, slot) = returns[0]
+    due = _format_time(time, local)
+    if due_query:
+        return _result("answer", f"Your {unit} is due back by {due}.", evidence)
+    if item_query is None or return_place is None:
+        return None
+    locations = items[_key(item_query["item"])]
+    if len(locations) != 1:
+        return None
+    ((place, item_chunk),) = locations.values()
+    item = item_query["item"].lower()
+    agree = "Yes." if _key(place) == _key(slot.desk) else "No."
+    text = (
+        f"{agree} The {item} is available only at {place}. Your {unit} is checked out at "
+        f"{slot.desk}. Return it to {slot.desk} by {due}."
+    )
+    return _result("answer", text, [*evidence, return_place, item_chunk])

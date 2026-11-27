@@ -26,6 +26,7 @@ _NEGATION = re.compile(r"\b(?:never|not|no)\b|n['’]t\b", re.IGNORECASE)
 class AliasAvailability:
     alias: str
     options: tuple[tuple[str, str], tuple[str, str]]
+    place_kind: str | None
 
     @property
     def question(self) -> str:
@@ -78,4 +79,10 @@ def alias_availability(text: str) -> Iterator[AliasAvailability]:
                     (left["label"], sentences[first]),
                     (right["label"], " ".join(sentences[second : index + 1])),
                 ),
+                _common_place_kind(left["place"], right["place"]),
             )
+
+
+def _common_place_kind(first: str, second: str) -> str | None:
+    left, right = first.casefold().split()[-1], second.casefold().split()[-1]
+    return left if left == right else None

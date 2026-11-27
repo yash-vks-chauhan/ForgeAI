@@ -109,7 +109,8 @@ class AgentDraft(Contract):
 ANSWER_CONTRACT = (
     "Return status answer, clarify, or refuse, with text and citations. "
     "Cite exact evidence IDs on answers. Ask one specific question to clarify. "
-    "For an unsupported or out-of-scope request, explain the gap and use no citations."
+    "Explain an unsupported or out-of-scope request briefly. Cite a source that explicitly "
+    "documents the policy limit. Use no citations when there is no relevant evidence."
 )
 
 
