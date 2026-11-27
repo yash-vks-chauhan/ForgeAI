@@ -15,6 +15,9 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field
 
+from forgeai.ambiguity import choice_forms as _choice_forms
+from forgeai.ambiguity import question_tokens as _question_tokens
+from forgeai.ambiguity import source_ambiguity_label, specified_ambiguity_option
 from forgeai.catalogue_evals import CatalogueLookupCase, catalogue_cases, catalogue_lookup_cases
 from forgeai.contracts import Contract, NonEmpty, Requirements, Source
 from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document, find_exact_excerpt
@@ -42,14 +45,6 @@ MAX_WINDOW_EXCERPTS = 10
 MAX_EXCERPT_CHARS = 1_500
 MAX_WINDOW_CHARS = 6_000
 MAX_GOVERNED_QUOTE_PROBES = 64
-_CHOICE_SUBJECT = re.compile(
-    r"^(?:(?:an?|the|only)\s+)?([^,.!?;:]{1,64}?)\s+"
-    r"(?:can(?:not)?|may|must|is|are|do(?:es)?\s+not\s+require|"
-    r"allows?|costs?|includes?|incurs?|requires?|"
-    r"expires?|lasts?|opens?|takes?|qualifies?|receives?|files?|sends?|submits?|stores?|keeps?|"
-    r"has|have)\b",
-    re.IGNORECASE,
-)
 _CHOICE_GENERIC_TERMS = QUERY_STOP_WORDS | {
     "before",
     "after",
@@ -284,16 +279,8 @@ def _source_choices(excerpt: _Excerpt) -> list[_SourceChoice]:
 
     choices = []
     for clause in re.split(r"(?<=[.!?])\s+", excerpt.text):
-        subject = _CHOICE_SUBJECT.match(clause)
-        if subject is not None:
-            words = _question_tokens(subject[1])
-            if not 1 <= len(words) <= 4 or words[0] in {"if", "when", "once", "unless"}:
-                continue
-            if not set(words) - QUERY_STOP_WORDS:
-                continue
-            choices.append(
-                _SourceChoice(subject[1], _Excerpt(excerpt.document, excerpt.chunk, clause))
-            )
+        if label := source_ambiguity_label(clause):
+            choices.append(_SourceChoice(label, _Excerpt(excerpt.document, excerpt.chunk, clause)))
     return choices
 
 
@@ -571,10 +558,6 @@ def _verify_quote(anchor: QuoteDraft, excerpts: dict[int, _Excerpt]) -> FactEvid
     )
 
 
-def _question_tokens(question: str) -> list[str]:
-    return re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", question).casefold())
-
-
 def _question_key(question: str) -> str:
     return " ".join(_question_tokens(question))
 
@@ -624,24 +607,6 @@ def _duplicate_ambiguity(question: str, previous: list[EvalCase]) -> bool:
     return any(case.category == "ambiguous" and key == topic(case.question) for case in previous)
 
 
-def _choice_forms(label: str) -> set[str]:
-    prefix, _, noun = label.rpartition(" ")
-    forms = {noun}
-    if noun.endswith("ies") and len(noun) > 4:
-        forms.add(noun[:-3] + "y")
-    elif noun.endswith(("sses", "shes", "ches", "xes", "zes")):
-        forms.add(noun[:-2])
-    elif len(noun) > 3 and noun.endswith("s") and not noun.endswith("ss"):
-        forms.add(noun[:-1])
-    elif noun.endswith("y") and len(noun) > 2:
-        forms.add(noun[:-1] + "ies")
-    elif noun.endswith(("ss", "sh", "ch", "x", "z")):
-        forms.add(noun + "es")
-    else:
-        forms.add(noun + "s")
-    return {f"{prefix} {form}".strip() for form in forms}
-
-
 def _omit_one_named_option(question: str, labels: list[str]) -> str:
     normalized = f" {_question_key(question)} "
     named = []
@@ -672,6 +637,8 @@ def _verify_ambiguity_options(draft: AmbiguousDraft) -> None:
             raise ValueError("ambiguous alternative label was not a short phrase from its quote")
         if any(f" {form} " in question for form in _choice_forms(label)):
             raise ValueError("ambiguous question named a distinction it was supposed to omit")
+    if specified_ambiguity_option(draft.question, labels) is not None:
+        raise ValueError("ambiguous question named a distinction it was supposed to omit")
     first, second = (
         set(re.findall(r"\b\d+(?:[.,]\d+)*\b", option.quote)) for option in draft.context
     )

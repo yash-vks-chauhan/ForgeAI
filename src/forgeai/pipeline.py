@@ -210,22 +210,32 @@ def propose_repair(
     return None
 
 
-def _keep_repair(original: Scorecard, candidate: Scorecard) -> bool:
-    original_critical = {
-        item.case_id
-        for item in original.results
-        if item.failure in {"hallucination", "wrong_refusal"}
-    }
-    candidate_critical = {
-        item.case_id
-        for item in candidate.results
-        if item.failure in {"hallucination", "wrong_refusal"}
-    }
-    return (
-        candidate.passed > original.passed
-        and candidate.unscored <= original.unscored
-        and not (candidate_critical - original_critical)
+def _candidate_rejections(original: Scorecard, candidate: Scorecard) -> dict[str, list[str]]:
+    """Explain why a candidate evaluated on the same frozen cases cannot replace the current one."""
+    before = {item.case_id: item for item in original.results}
+    after = {item.case_id: item for item in candidate.results}
+    critical = {"hallucination", "wrong_refusal"}
+    rejections = {}
+    if candidate.passed <= original.passed:
+        rejections["no_score_improvement"] = sorted(
+            case_id
+            for case_id, item in before.items()
+            if item.outcome == "pass" and after[case_id].outcome != "pass"
+        )
+    if candidate.unscored > original.unscored:
+        rejections["more_unscored_cases"] = sorted(
+            case_id
+            for case_id, item in after.items()
+            if item.outcome == "unscored" and before[case_id].outcome != "unscored"
+        )
+    new_critical = sorted(
+        case_id
+        for case_id, item in after.items()
+        if item.failure in critical and before[case_id].failure not in critical
     )
+    if new_critical:
+        rejections["new_critical_failures"] = new_critical
+    return rejections
 
 
 def _score(
@@ -480,7 +490,8 @@ def build_run(
                 notify("Generating an alternate prompt for the tournament")
                 alternate = _alternative(selected, requirements, model)
                 alternate_score = evaluate("tournament", alternate, "tournament")
-                if alternate_score.passed > best.passed:
+                rejections = _candidate_rejections(best, alternate_score)
+                if not rejections:
                     selected, best, revision = alternate, alternate_score, "tournament"
                     write_json(out / "agent.json", selected)
                 write_json(
@@ -491,6 +502,7 @@ def build_run(
                         "candidates": {
                             item["revision"]: item["scorecard"]["passed"] for item in records
                         },
+                        "decision": {"accepted": not rejections, "rejections": rejections},
                     },
                 )
             status, stop_reason = "completed", "iteration_limit"
@@ -520,7 +532,7 @@ def build_run(
                 repairs.append(active_repair)
                 save_records()
                 score = evaluate(label, candidate, "repair")
-                accept = _keep_repair(best, score)
+                accept = not _candidate_rejections(best, score)
                 active_repair.update(score_after=score.passed, accepted=accept)
                 active_repair = None
                 save_records()

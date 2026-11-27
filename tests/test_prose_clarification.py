@@ -21,6 +21,19 @@ def _chunk(text, document="policy"):
     return Chunk(f"{document}:text:1", document, "words 1-120", text)
 
 
+@pytest.mark.parametrize(
+    "policy",
+    [
+        "Branch deliveries require 1 inspection form. Partner deliveries require one inspection form.",
+        "Branch deliveries require one inspection form. Partner deliveries require two dispatch forms.",
+        "## Examples\n\nBranch deliveries require one inspection form. Partner deliveries require two inspection forms.",
+    ],
+)
+def test_required_count_needs_different_rules_for_the_same_object(policy):
+    question = "How many inspection forms do we need for deliveries?"
+    assert try_prose_clarification(question, [_chunk(policy)]) is None
+
+
 @pytest.mark.parametrize("qualifier", ["", ", if I'm an ordinary member"])
 def test_personal_count_asks_for_missing_tier(qualifier):
     chunk = _chunk(LIMITS)

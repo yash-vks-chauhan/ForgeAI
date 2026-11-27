@@ -48,6 +48,39 @@ def test_chat_returns_supported_answer(records):
     assert payload["evidence"][0]["source"] == "policy.txt"
 
 
+def test_receiving_record_count_clarifies_only_when_delivery_type_is_missing(tmp_path):
+    (tmp_path / "policy.txt").write_text(
+        "Shore deliveries require one receiving record. "
+        "Vessel deliveries require two receiving records.",
+        encoding="utf-8",
+    )
+    corpus = load_corpus(tmp_path)
+    citation = corpus.chunks[0].id
+    model = ScriptedModel(
+        {"in_scope": True},
+        {"status": "answer", "text": "One receiving record.", "citations": ["E1"]},
+    )
+    runtime = AgentRuntime(_definition(), corpus, model)
+
+    unspecified = runtime.answer("How many receiving records are required for deliveries?")
+    assert unspecified == ChatResponse(
+        status="clarify",
+        text="Do you mean Shore deliveries or Vessel deliveries?",
+        citations=[citation],
+    )
+    assert [call[0] for call in model.calls] == [ScopeDecision]
+
+    specified = runtime.answer(
+        "For my own operations, how many receiving records are required for deliveries to shore?"
+    )
+    assert specified == ChatResponse(
+        status="answer", text="One receiving record.", citations=[citation]
+    )
+    assert (
+        "Shore deliveries require one receiving record." in model.calls[1][2]["evidence"][0]["text"]
+    )
+
+
 def test_numbered_questions_retrieve_and_cite_each_part(tmp_path):
     (tmp_path / "loan.txt").write_text("Paper loans last fourteen days.")
     (tmp_path / "doors.txt").write_text("East entrance doors close at six.")

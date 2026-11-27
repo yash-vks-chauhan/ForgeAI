@@ -165,6 +165,104 @@ def test_tournament_keeps_grounded_instructions_and_drops_sample_answer(factory_
     assert "opens at three" not in candidate.system_prompt
 
 
+@pytest.mark.parametrize(
+    ("before", "after", "rejections"),
+    [
+        pytest.param(
+            ("wrong_refusal", "prompt_defect", "pass", "unscored"),
+            ("wrong_refusal", "pass", "pass", "unscored"),
+            {},
+            id="safe-score-increase",
+        ),
+        pytest.param(
+            ("pass", "prompt_defect", "prompt_defect", "prompt_defect"),
+            ("hallucination", "pass", "pass", "prompt_defect"),
+            {"new_critical_failures": ["case-0"]},
+            id="higher-score-with-new-hallucination",
+        ),
+        pytest.param(
+            ("pass", "prompt_defect", "prompt_defect", "prompt_defect"),
+            ("wrong_refusal", "pass", "pass", "prompt_defect"),
+            {"new_critical_failures": ["case-0"]},
+            id="higher-score-with-new-wrong-refusal",
+        ),
+        pytest.param(
+            ("pass", "prompt_defect", "prompt_defect", "prompt_defect"),
+            ("unscored", "pass", "pass", "prompt_defect"),
+            {"more_unscored_cases": ["case-0"]},
+            id="higher-score-with-more-unscored",
+        ),
+        pytest.param(
+            ("pass", "prompt_defect", "prompt_defect", "prompt_defect"),
+            ("prompt_defect", "pass", "prompt_defect", "prompt_defect"),
+            {"no_score_improvement": ["case-0"]},
+            id="tied-score-keeps-baseline",
+        ),
+        pytest.param(
+            ("pass", "pass", "prompt_defect", "prompt_defect"),
+            ("hallucination", "wrong_refusal", "unscored", "prompt_defect"),
+            {
+                "no_score_improvement": ["case-0", "case-1"],
+                "more_unscored_cases": ["case-2"],
+                "new_critical_failures": ["case-0", "case-1"],
+            },
+            id="reports-all-rejection-reasons",
+        ),
+    ],
+)
+def test_tournament_promotes_only_safe_improvements(
+    factory_inputs, tmp_path, monkeypatch, before, after, rejections
+):
+    docs, frozen = factory_inputs
+    original_case = frozen.cases[0]
+    frozen.cases = [
+        original_case.model_copy(update={"id": f"case-{index}"}) for index in range(len(before))
+    ]
+    monkeypatch.setattr(
+        pipeline,
+        "_alternative",
+        lambda definition, *_: definition.model_copy(update={"system_prompt": "Alternate."}),
+    )
+    monkeypatch.setattr(pipeline, "propose_repair", lambda *_: None)
+
+    def evaluate(definition, corpus, model, suite, *, on_case):
+        assert suite is frozen
+        variant = after if definition.system_prompt == "Alternate." else before
+        results = []
+        for case, result in zip(suite.cases, variant, strict=True):
+            failure = None if result in {"pass", "unscored"} else result
+            scored = CaseResult(
+                case_id=case.id,
+                question=case.question,
+                category=case.category,
+                expected_status=case.expected_status,
+                outcome="fail" if failure else result,
+                failure=failure,
+                reason="Evidence check.",
+                trace=AnswerTrace(),
+            )
+            results.append(scored)
+            on_case(scored)
+        return summarize_results(results)
+
+    monkeypatch.setattr(pipeline, "evaluate_suite", evaluate)
+    out = tmp_path / "tournament"
+    result = pipeline.build_run(
+        "Explain tickets.", docs, out, object(), options=pipeline.BuildOptions(tournament=True)
+    )
+    winner = "baseline" if rejections else "tournament"
+    expected = {
+        "winner": winner,
+        "tie_break": "baseline",
+        "candidates": {"baseline": before.count("pass"), "tournament": after.count("pass")},
+        "decision": {"accepted": not rejections, "rejections": rejections},
+    }
+    assert result.status == "completed"
+    assert result.report["selected_revision"] == winner
+    assert result.report["tournament"] == expected
+    assert json.loads((out / "tournament.json").read_text()) == expected
+
+
 def test_budget_interruption_keeps_the_last_completed_agent(factory_inputs, tmp_path, monkeypatch):
     docs, _ = factory_inputs
 

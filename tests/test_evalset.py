@@ -279,6 +279,34 @@ def test_ambiguity_case_cannot_provide_the_unique_value_of_one_option() -> None:
         _verify_ambiguity_options(draft)
 
 
+def test_ambiguity_case_rejects_a_reordered_qualifier() -> None:
+    draft = AmbiguousDraft(
+        question="For my own operations, how many receiving records are required for deliveries to shore?",
+        expectation="Ask where the deliveries are going.",
+        context=[
+            {
+                "ref": 1,
+                "label": "shore deliveries",
+                "quote": "Shore deliveries require one receiving record.",
+            },
+            {
+                "ref": 2,
+                "label": "vessel deliveries",
+                "quote": "Vessel deliveries require two receiving records.",
+            },
+        ],
+    )
+
+    with pytest.raises(ValueError, match="supposed to omit"):
+        _verify_ambiguity_options(draft)
+
+    _verify_ambiguity_options(
+        draft.model_copy(
+            update={"question": "How many receiving records do I need for deliveries?"}
+        )
+    )
+
+
 def test_ambiguity_quantity_must_apply_to_both_alternatives() -> None:
     draft = AmbiguousDraft(
         question="How many keys can a pass holder take at a time?",

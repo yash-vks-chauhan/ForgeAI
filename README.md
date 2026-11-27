@@ -85,7 +85,7 @@ To resume after a scoring interruption, run `forgeai build` with the original br
 
 ## Additional modes
 
-- **Prompt tournament.** Add `--tournament` to a build to compare two generated system prompts on the same cases. The first prompt wins ties.
+- **Prompt tournament.** Add `--tournament` to a build to compare two generated system prompts on the same cases. The candidate needs more passes, no additional unscored cases, and no newly introduced hallucinations or wrong refusals. The first prompt wins ties.
 - **Budget.** The default limits are 900 seconds and 300,000 model tokens. Use `--budget-seconds` and `--token-budget` to override them. Reports distinguish provider token counts from conservatively reserved estimates. Cloudflare reports also estimate Workers AI neurons and surface provider limits.
 - **Human checkpoint.** Use `--review-requirements` in an interactive terminal instead of `--unattended`. Approve the requirements, edit them using `$EDITOR`, or cancel. Edits to the scope or supported topics trigger a new coverage check.
 - **Baseline comparison.** Run the factory first. Supply your own handwritten system prompt. The comparison reruns the selected factory prompt and your prompt using the same runtime, model, documents, retrieval, tool set, and cases. It also records the factory's archived score for reference.

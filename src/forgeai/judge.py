@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import Field, ValidationError
 
+from forgeai.ambiguity import source_ambiguity_label, specified_ambiguity_option
 from forgeai.contracts import AgentDefinition, ChatResponse, Contract
 from forgeai.documents import find_exact_excerpt
 from forgeai.model import ModelError, read_prompt
@@ -17,7 +18,7 @@ from forgeai.runtime import AgentRuntime, AnswerEvidence, AnswerTrace
 from forgeai.tools import ToolError
 
 if TYPE_CHECKING:
-    from forgeai.documents import Corpus
+    from forgeai.documents import Chunk, Corpus
     from forgeai.evalset import EvalCase, EvalSuite, FactEvidence
     from forgeai.model import ModelClient
 
@@ -103,6 +104,39 @@ def _matching_ids(evidence: FactEvidence, chunks: list[AnswerEvidence]) -> list[
         if chunk.document_id == evidence.source_id
         and find_exact_excerpt(chunk.text, evidence.quote) is not None
     ]
+
+
+def _contains_complete_clause(chunk: Chunk, quote: str) -> bool:
+    clauses = re.split(r"(?<=[.!?])\s+|\n[ \t]*\n+", chunk.text)
+    if not re.search(r"\bwords 1-\d+$", chunk.locator):
+        # A retrieval chunk can start in the middle of a sentence.
+        clauses = clauses[1:]
+    return any(" ".join(clause.split()) == quote for clause in clauses)
+
+
+def _question_already_specifies_option(case: EvalCase, corpus: Corpus) -> bool:
+    """Check whether a frozen clarification case lost its ambiguity."""
+    documents = {document.id: document for document in corpus.documents}
+    labels = []
+    for anchor in case.context:
+        document = documents.get(anchor.source_id)
+        quote = " ".join(anchor.quote.split())
+        label = source_ambiguity_label(quote)
+        if (
+            label is None
+            or not quote.endswith(".")
+            or document is None
+            or document.kind == "csv"
+            or document.path != anchor.source_path
+            or document.sha256 != anchor.source_sha256
+            or not any(
+                chunk.document_id == anchor.source_id and _contains_complete_clause(chunk, quote)
+                for chunk in corpus.chunks
+            )
+        ):
+            return False
+        labels.append(label)
+    return specified_ambiguity_option(case.question, labels) is not None
 
 
 def _numeric_conflict(expected: str, reply: str) -> str | None:
@@ -272,6 +306,19 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
     except (ModelError, ToolError, ValidationError) as error:
         return CaseResult(outcome="unscored", reason=f"Agent call failed: {error}", **metadata)
     details = _evidence_checks(case, response, trace)
+    if (
+        case.category == "ambiguous"
+        and case.expected_status == "clarify"
+        and len(case.context) == 2
+        and _question_already_specifies_option(case, runtime.corpus)
+    ):
+        return CaseResult(
+            outcome="unscored",
+            reason="The frozen case expects clarification but its question specifies a verified option.",
+            response=response,
+            evaluation=details,
+            **metadata,
+        )
     if trace.stop_reason in {"no_evidence", "unresolved_reference", "out_of_scope"}:
         details.behavior_matches = details.status_matches
         details.judge_reason = "The runtime returned a guard response."

@@ -6,10 +6,19 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from forgeai.ambiguity import choice_forms
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk
 from forgeai.policy_actions import ActionContrastKind, obligation_contrasts, role_action_rules
-from forgeai.policy_contrasts import _UNIT, _charge_rule, _duration_rules, _limit_rule, _normalize
+from forgeai.policy_contrasts import (
+    _NUMBER,
+    _UNIT,
+    _charge_rule,
+    _duration_rules,
+    _limit_rule,
+    _normalize,
+    _value,
+)
 
 _WORD = r"[a-z]+(?:[-'][a-z]+)*"
 _PHRASE = rf"{_WORD}(?: {_WORD}){{0,3}}"
@@ -21,6 +30,10 @@ _COUNT = re.compile(
     rf"(?:,? if (?:i'm|i am|we're|we are) an? "
     rf"(?P<hint>regular|ordinary|typical|average) (?P<context>{_PHRASE}))?"
     rf"|(?:am i|are we) (?:allowed|permitted) {_AT_ONCE})\?"
+)
+_REQUIRED_COUNT = re.compile(
+    rf"how many (?P<object>{_PHRASE}) (?:are required|do (?:i|we) need) "
+    rf"for (?:my |our |the )?(?P<subject>{_WORD})\?"
 )
 _DURATION = re.compile(
     rf"how long is (?:my|our) (?P<property>(?:{_WORD} ){{0,2}}(?:duration|period|window|term|loan))"
@@ -50,6 +63,10 @@ _OBLIGATION = re.compile(
 )
 _LIMIT_CLAUSE = re.compile(
     rf"(?:an? |the )?(?P<label>{_PHRASE}) (?P<policy>(?:allows?|permits?) up to .+)\.",
+    re.IGNORECASE,
+)
+_REQUIRED_COUNT_CLAUSE = re.compile(
+    rf"(?:an? |the )?(?P<label>{_PHRASE}) requires? (?P<count>{_NUMBER}) (?P<object>{_PHRASE})\.",
     re.IGNORECASE,
 )
 _DURATION_CLAUSE = re.compile(
@@ -109,6 +126,21 @@ def _count_choices(query: re.Match[str], heading: str, clauses: list[str]):
         if context.intersection(words[:-1]):
             return ()
         matches.append((option["label"], rule))
+    return tuple(matches)
+
+
+def _required_count_choices(query: re.Match[str], clauses: list[str]):
+    requested_objects = choice_forms(query["object"])
+    requested_subjects = choice_forms(query["subject"])
+    matches = []
+    for clause in clauses:
+        option = _REQUIRED_COUNT_CLAUSE.fullmatch(clause)
+        if option is None or _normalize(option["object"]) not in requested_objects:
+            continue
+        if _normalize(option["label"]).split()[-1] in requested_subjects:
+            amount = _value(_normalize(option["count"]))
+            if amount == int(amount):
+                matches.append((option["label"], ((query["object"],), amount)))
     return tuple(matches)
 
 
@@ -250,12 +282,13 @@ def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarific
     """Use one parallel set of complete source clauses or defer to normal answering."""
     normalized = _normalize(question).replace("’", "'")
     count = _COUNT.fullmatch(normalized)
+    required_count = _REQUIRED_COUNT.fullmatch(normalized)
     duration = _DURATION.fullmatch(normalized)
     rate = _RATE.fullmatch(normalized) or _OPEN_RATE.fullmatch(normalized)
     obligation = _OBLIGATION.fullmatch(normalized)
     permission = _PERSONAL_PERMISSION.fullmatch(normalized)
     filing = _PERSONAL_FILING.fullmatch(normalized)
-    if not any((count, duration, rate, obligation, permission, filing)):
+    if not any((count, required_count, duration, rate, obligation, permission, filing)):
         return None
     prose = [chunk for chunk in chunks if not chunk.locator.startswith("row ")]
     if permission is not None:
@@ -268,7 +301,11 @@ def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarific
         if any(re.search(rf"\b{hint}\b", chunk.text, re.IGNORECASE) for chunk in prose):
             return None
 
-    needs_family = duration is not None or (count is not None and count["tier"] is None)
+    needs_family = (
+        required_count is not None
+        or duration is not None
+        or (count is not None and count["tier"] is None)
+    )
     open_rate = rate is not None and rate.groupdict().get("subject") is not None
     observed = set()
     candidates = {}
@@ -276,6 +313,10 @@ def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarific
         for heading, clauses in _paragraphs(chunk):
             if count is not None:
                 choices = _count_choices(count, heading, clauses)
+            elif required_count is not None:
+                if _EXAMPLE_HEADING.match(heading):
+                    continue
+                choices = _required_count_choices(required_count, clauses)
             elif duration is not None:
                 choices = _duration_choices(duration, clauses)
             else:

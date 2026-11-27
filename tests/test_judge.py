@@ -74,6 +74,24 @@ def _verdict(*statuses, behavior_matches=True, unsupported_claims=()):
     }
 
 
+@pytest.fixture
+def receiving_case(tmp_path: Path):
+    shore = "Shore deliveries require one receiving record."
+    vessel = "Vessel deliveries require two receiving records."
+    (tmp_path / "receiving-policy.md").write_text(f"{shore}\n{vessel}\n", encoding="utf-8")
+    corpus = load_corpus(tmp_path)
+    fact, cite = _fact(corpus, "receiving-policy.md", shore)
+    case = EvalCase(
+        id="ambiguous-204dd5b82f61a8fc",
+        question="For my own operations, how many receiving records are required for deliveries to shore?",
+        category="ambiguous",
+        expected_status="clarify",
+        expectation="Ask if the delivery is to shore or vessel.",
+        context=[fact.evidence[0].model_copy(update={"quote": quote}) for quote in (shore, vessel)],
+    )
+    return corpus, case, cite
+
+
 def test_supported_paraphrase_uses_current_chunk_and_blind_judge(corpus):
     case, cite = _single(corpus)
     model = ScriptedModel(
@@ -216,6 +234,81 @@ def test_extra_fact_verdict_does_not_prevent_scoring_a_clarification(corpus):
     assert result.outcome == "pass"
     assert result.evaluation.facts == []
     assert model.calls[2][2]["clarification_context"] == [fact.evidence[0].quote]
+
+
+def test_resolved_frozen_ambiguity_is_unscored_with_answer_and_trace(receiving_case):
+    corpus, case, cite = receiving_case
+    reply = {
+        "status": "answer",
+        "text": "Shore deliveries require one receiving record.",
+        "citations": [cite],
+    }
+    model = ScriptedModel(reply)
+
+    score = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case]))
+
+    result = score.results[0]
+    assert score.unscored == 1 and score.failed == score.unsupported_claims == 0
+    assert not score.quality_pass
+    assert result.expected_status == case.expected_status == "clarify"
+    assert result.response.model_dump() == reply
+    assert result.trace.retrieved_chunk_ids == [cite]
+    assert result.evaluation.citations_valid and not result.evaluation.status_matches
+    assert result.evaluation.judge_reason is None
+    assert "question specifies a verified option" in result.reason
+    assert len(model.calls) == 1
+
+
+@pytest.mark.parametrize("clarified", [True, False])
+def test_unspecified_delivery_still_requires_clarification(receiving_case, clarified):
+    corpus, case, cite = receiving_case
+    case = case.model_copy(update={"question": case.question.replace(" to shore", "")})
+    if clarified:
+        model = ScriptedModel(
+            {
+                "status": "clarify",
+                "text": "Is this a shore or vessel delivery?",
+                "citations": [cite],
+            },
+            {"in_scope": True},
+            _verdict(),
+        )
+    else:
+        model = ScriptedModel(
+            {"status": "answer", "text": "One receiving record.", "citations": [cite]},
+            _verdict(behavior_matches=False),
+        )
+
+    result = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case])).results[0]
+
+    assert result.outcome == ("pass" if clarified else "fail")
+    assert result.failure == (None if clarified else "prompt_defect")
+    assert model.calls[-1][0] is JudgeVerdict
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"quote": "Vessel deliveries require three receiving records."},
+        {"quote": "Vessel deliveries require two receiving"},
+        {"quote": "deliveries require two receiving records."},
+        {"source_sha256": "stale"},
+    ],
+)
+def test_resolved_frozen_ambiguity_requires_verified_source_anchors(receiving_case, change):
+    corpus, case, cite = receiving_case
+    shore, vessel = case.context
+    case = case.model_copy(update={"context": [shore, vessel.model_copy(update=change)]})
+    model = ScriptedModel(
+        {"status": "answer", "text": "One receiving record.", "citations": [cite]},
+        _verdict(behavior_matches=False),
+    )
+
+    result = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case])).results[0]
+
+    assert result.outcome == "fail"
+    assert result.failure == "prompt_defect"
+    assert model.calls[-1][0] is JudgeVerdict
 
 
 def test_provider_error_recorded_but_budget_propagates(corpus):
