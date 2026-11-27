@@ -62,6 +62,16 @@ ForgeAI/
 
 Maintain a clear provenance trail for synthetic inputs. Use AI assistance within the assessment rules, review and revise contributions before submitting, and be ready to explain design choices, actual scores and failure cases. Keep the assignment PDF and private reviewer inputs out of shared artifacts.
 
+## Final UI and demo checklist
+
+- [ ] Finish the final UI and verify the full browser flow. Check file upload, requirements, progress, scorecards, ZIP download, and chat, including empty, loading, and error states. Verify the layout on desktop and mobile.
+- [ ] Run the locked backend checks and production frontend build. Pick the final commit and record the actual model and setup used in the demos. Finish the personally written baseline comparison on the frozen suite and verify the free hosted app from a cold start before adding its link.
+- [ ] Rebuild both example agents from the final commit with fresh output directories. Keep both briefs, source snapshots, requirements, definitions, generated evals, scorecards, repair logs, and reports for submission.
+- [ ] Rehearse the library walkthrough. Show the opening-hours gap in intake, a cited answer, a clarification, and a refusal. Show the actual evaluation score, one trace, and the reason the run stopped.
+- [ ] Rehearse the rental walkthrough. Upload the CSV and terms, build the agent, ask for an itemized quote, show the rate-card, terms, and calculator citations, and download the run ZIP. Verify the displayed amounts against the source rates and terms.
+- [ ] Record one **3–8 minute** walkthrough after the final UI and both runs are ready. Explain the factory briefly, show both workflows, and end with the actual outcomes, one known limitation, and the evidence a reviewer can inspect. Show completed bonuses where they fit.
+- [ ] Review the exported video from start to finish. Check readable UI text, clear audio, and that the captured screen contains no credentials or private account details. Verify both GitHub links from the reviewer's account and add the new video link to the submission packet.
+
 ## 26 November verification
 
 - Both demo briefs generated local agent definitions with no stdin. The library agent selected zero tools, identified the opening-hours gap, cited both source documents for the Youth card answer, and handled refusal and clarification.

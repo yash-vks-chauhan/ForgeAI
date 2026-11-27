@@ -45,7 +45,7 @@ Put two to four separate questions on consecutively numbered lines to retrieve e
 
 ### Inspect the evidence
 
-The [submission evidence](artifacts/README.md) links the audited library and rental runs, prompt tournament, regression replay, and recorded demo.
+The [run evidence](artifacts/README.md) links the audited library and rental runs, prompt tournament, and regression replay. The [final demo checklist](FORGEAI_PLAN.md#final-ui-and-demo-checklist) covers the replacement recording.
 
 - `requirements.json` holds the interview, coverage decisions, assumptions, and selected tools.
 - `evals.json` holds the frozen questions, expected behavior, facts, and source excerpts.
