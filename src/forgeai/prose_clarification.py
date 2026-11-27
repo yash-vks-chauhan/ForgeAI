@@ -8,8 +8,10 @@ from dataclasses import dataclass
 
 from forgeai.ambiguity import choice_forms
 from forgeai.contracts import ChatResponse
-from forgeai.documents import Chunk
+from forgeai.documents import Chunk, Corpus
+from forgeai.markdown_schedule import markdown_schedule_cases
 from forgeai.policy_actions import ActionContrastKind, obligation_contrasts, role_action_rules
+from forgeai.policy_aliases import alias_availability
 from forgeai.policy_contrasts import (
     _NUMBER,
     _UNIT,
@@ -19,6 +21,7 @@ from forgeai.policy_contrasts import (
     _normalize,
     _value,
 )
+from forgeai.policy_deadlines import deadline_contrasts
 
 _WORD = r"[a-z]+(?:[-'][a-z]+)*"
 _PHRASE = rf"{_WORD}(?: {_WORD}){{0,3}}"
@@ -278,9 +281,51 @@ def _personal_role_action(
     )
 
 
-def try_prose_clarification(question: str, chunks: list[Chunk]) -> ProseClarification | None:
+def try_prose_clarification(
+    question: str, chunks: list[Chunk], *, corpus: Corpus | None = None
+) -> ProseClarification | None:
     """Use one parallel set of complete source clauses or defer to normal answering."""
     normalized = _normalize(question).replace("’", "'")
+    if corpus is not None and normalized.startswith(
+        ("what time does my slot ", "what are the opening and closing times for my slot ")
+    ):
+        schedule = next(
+            (case for case in markdown_schedule_cases(corpus) if case.matches(question)), None
+        )
+        if schedule is not None:
+            evidence = tuple(dict.fromkeys(option.chunk for option in schedule.options))
+            return ProseClarification(
+                ChatResponse(
+                    status="clarify",
+                    text=schedule.clarification,
+                    citations=[chunk.id for chunk in evidence],
+                ),
+                evidence,
+            )
+    if normalized.startswith(("how long after ", "how long before ")):
+        deadlines = {}
+        for chunk in chunks:
+            for contrast in deadline_contrasts(chunk.text):
+                if _normalize(contrast.question) == normalized:
+                    deadlines[(chunk.document_id, contrast)] = chunk
+        if len(deadlines) == 1:
+            (_, contrast), chunk = next(iter(deadlines.items()))
+            return ProseClarification(
+                ChatResponse(status="clarify", text=contrast.clarification, citations=[chunk.id]),
+                (chunk,),
+            )
+    if normalized.startswith(("where ", "which desk ", "which location ")):
+        aliases = {}
+        for chunk in chunks:
+            for contrast in alias_availability(chunk.text):
+                if contrast.matches(normalized):
+                    aliases[(chunk.document_id, contrast)] = chunk
+        if len(aliases) == 1:
+            (_, contrast), chunk = next(iter(aliases.items()))
+            return ProseClarification(
+                ChatResponse(status="clarify", text=contrast.clarification, citations=[chunk.id]),
+                (chunk,),
+            )
     count = _COUNT.fullmatch(normalized)
     required_count = _REQUIRED_COUNT.fullmatch(normalized)
     duration = _DURATION.fullmatch(normalized)

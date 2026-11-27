@@ -7,7 +7,7 @@ import json
 import re
 import unicodedata
 from collections import Counter, defaultdict, deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from itertools import chain, combinations, islice, zip_longest
 from math import ceil
@@ -23,7 +23,10 @@ from forgeai.contracts import Contract, NonEmpty, Requirements, Source
 from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document, find_exact_excerpt
 from forgeai.eval_grounding import SourceGrounding
 from forgeai.eval_questions import verify_extractive_question
+from forgeai.markdown_schedule import markdown_schedule_cases
 from forgeai.model import ModelClient, ModelError, read_prompt
+from forgeai.policy_aliases import alias_availability
+from forgeai.policy_deadlines import deadline_contrasts
 from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.refusals import declared_requests, refusal_topics, resembles_supported_request
 from forgeai.tools import ToolRegistry
@@ -802,6 +805,37 @@ def _prose_ambiguities(
     return derived
 
 
+def _structured_ambiguities(
+    corpus: Corpus,
+) -> Iterator[tuple[Document, str, str, list[tuple[Chunk, str, str]]]]:
+    documents = {document.id: document for document in corpus.documents if document.kind != "csv"}
+    for chunk in corpus.chunks:
+        document = documents.get(chunk.document_id)
+        if document is None:
+            continue
+        for contrast in alias_availability(chunk.text):
+            yield (
+                document,
+                contrast.question,
+                contrast.clarification,
+                [(chunk, label, quote) for label, quote in contrast.options],
+            )
+        for contrast in deadline_contrasts(chunk.text):
+            yield (
+                document,
+                contrast.question,
+                contrast.clarification,
+                [(chunk, option.label, option.quote) for option in contrast.options],
+            )
+    for schedule in markdown_schedule_cases(corpus):
+        yield (
+            schedule.document,
+            schedule.question,
+            schedule.clarification,
+            [(option.chunk, option.label, option.quote) for option in schedule.options],
+        )
+
+
 def _source_single_draft(
     proposal: SourceSingleQuestion, excerpts: dict[int, _Excerpt]
 ) -> CaseDraft:
@@ -986,6 +1020,35 @@ def generate_suite(
                 notify(category, accepted, target)
             if accepted == target:
                 continue
+        if category == "ambiguous":
+            for document, question, clarification, options in _structured_ambiguities(corpus):
+                if _duplicate(question, suite.cases) or _duplicate_ambiguity(question, suite.cases):
+                    continue
+                excerpts = {
+                    index: _Excerpt(document, chunk, chunk.text)
+                    for index, (chunk, _, _) in enumerate(options, start=1)
+                }
+                draft = AmbiguousDraft(
+                    question=question,
+                    expectation=f"Ask which source-backed alternative applies. For example, ask: {clarification}",
+                    context=[
+                        {"ref": index, "label": label, "quote": quote}
+                        for index, (_, label, quote) in enumerate(options, start=1)
+                    ],
+                )
+                try:
+                    case = _case_from_draft(draft, category, excerpts)
+                except ValueError as error:
+                    feedback.record(question, str(error))
+                    continue
+                suite.cases.append(case)
+                suite.prose_derived_ambiguities += 1
+                accepted += 1
+                notify(category, accepted, target)
+                if accepted == target:
+                    break
+            if accepted == target:
+                continue
         pair_offset = 0
         batch_size = BATCH_SIZES[category]
         normal_batches = ceil(target / batch_size) + MAX_EXTRA_BATCHES
@@ -1097,7 +1160,7 @@ def generate_suite(
                         {"reason": entry["reason"]} for entry in feedback.recent
                     ]
             paired_options = []
-            if source_pairs:
+            if source_pairs and not recovery:
                 paired_options, excerpts = _source_ambiguity_input(
                     source_pairs, pair_offset, content["count"]
                 )

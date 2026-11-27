@@ -442,6 +442,31 @@ def test_ambiguity_prefers_literal_source_choices(tmp_path: Path, monkeypatch) -
     assert all(case.expectation.startswith("Ask whether the user means") for case in suite.cases)
 
 
+def test_ambiguity_retains_both_rules_and_the_declared_alias(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / "supplies.md").write_text(
+        "The soft sleeve is available only at North Station. "
+        "The rigid box is available only at South Station. Staff call either item a transport pack.",
+        encoding="utf-8",
+    )
+    (tmp_path / "rooms.md").write_text("The exhibition closes at 5 p.m.", encoding="utf-8")
+    monkeypatch.setattr(evalset, "CASE_COUNTS", {"ambiguous": 1})
+
+    class NoModel:
+        def generate(self, *args, **kwargs):
+            pytest.fail("A documented alias availability fork should require no generation call")
+
+    [case] = generate_suite(_requirements(), load_corpus(tmp_path), NoModel()).cases
+
+    assert case.question == "Where can I get the transport pack?"
+    assert case.expected_status == "clarify"
+    assert "soft sleeve or the rigid box" in case.expectation
+    assert case.context[0].quote == "The soft sleeve is available only at North Station."
+    assert (
+        case.context[1].quote == "The rigid box is available only at South Station. "
+        "Staff call either item a transport pack."
+    )
+
+
 def test_rich_prose_supplies_one_exact_clause_per_single_question(tmp_path: Path, monkeypatch):
     (tmp_path / "hours.md").write_text("Booth 1 opens at 7:00.", encoding="utf-8")
     (tmp_path / "terms.md").write_text("A staff pass costs ten crowns.", encoding="utf-8")

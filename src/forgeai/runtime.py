@@ -373,7 +373,7 @@ class AgentRuntime:
         trace.evidence = self._trace_evidence(chunks)
         clarification = try_catalogue_clarification(
             question, self.registry
-        ) or try_prose_clarification(question, chunks)
+        ) or try_prose_clarification(question, chunks, corpus=self.corpus)
         policy_answer = (
             None
             if clarification

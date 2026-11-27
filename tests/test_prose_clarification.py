@@ -34,6 +34,23 @@ def test_required_count_needs_different_rules_for_the_same_object(policy):
     assert try_prose_clarification(question, [_chunk(policy)]) is None
 
 
+@pytest.mark.parametrize("alias_clause", ["Staff call either item", "Staff never call either item"])
+def test_shared_item_name_only_clarifies_when_documents_explicitly_use_it(alias_clause):
+    chunk = _chunk(
+        "The soft sleeve is available only at North Station. "
+        f"The rigid box is available only at South Station. {alias_clause} a transport pack."
+    )
+    assert try_prose_clarification("Where can I get the soft sleeve?", [chunk]) is None
+    result = try_prose_clarification("Which location has the transport pack?", [chunk])
+    if "never" in alias_clause:
+        assert result is None
+    else:
+        assert result is not None
+        assert result.response.status == "clarify"
+        assert result.response.text == "Do you mean the soft sleeve or the rigid box?"
+        assert result.response.citations == [chunk.id]
+
+
 @pytest.mark.parametrize("qualifier", ["", ", if I'm an ordinary member"])
 def test_personal_count_asks_for_missing_tier(qualifier):
     chunk = _chunk(LIMITS)

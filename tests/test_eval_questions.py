@@ -335,6 +335,18 @@ def test_number_of_questions_require_a_count_of_the_same_object(question, quote,
 
 
 @pytest.mark.parametrize(
+    ("quote", "valid"),
+    [
+        ("The planned case count still applies.", False),
+        ("The planned case count is three.", True),
+        ("There are 3 planned cases.", True),
+    ],
+)
+def test_named_case_count_requires_an_actual_value(quote, valid):
+    assert verify_extractive_question(make_case("What is the planned case count?", quote)) is valid
+
+
+@pytest.mark.parametrize(
     ("question", "quote", "valid"),
     [
         (

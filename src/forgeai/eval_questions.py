@@ -67,6 +67,9 @@ _NUMBER_OF_QUESTION = re.compile(
     r"^what (?:(?:is|are|was|were) (?:the )?)?"
     r"(?:(?:maximum|minimum|total|allowed|permitted) )?(?:number|count) of\b"
 )
+_NAMED_COUNT_QUESTION = re.compile(
+    r"^what (?:is|was) (?:the )?(?P<object>[a-z-]+(?: [a-z-]+){0,3}?) count\b(?! of\b)"
+)
 _OBJECT_LIMIT_QUESTION = re.compile(
     r"^what (?:is|are|was|were) (?:the )?"
     r"(?:borrowing|booking|purchase|reservation) limits? (?:for|on|of)\b"
@@ -80,7 +83,7 @@ _COUNT_OBJECT_END = re.compile(
     r"allowed|permitted|available|for|per|before|after|at)\b|\s+(?:a|an|the|each|every)\b"
 )
 _COUNT_LINK = re.compile(
-    r"(?:(?:allowed|permitted|available) )?(?:(?:is|are)(?: (?:limited|capped) to)?|"
+    r"(?:count )?(?:(?:allowed|permitted|available) )?(?:(?:is|are)(?: (?:limited|capped) to)?|"
     r"cannot exceed|(?:must|may) not exceed)(?: (?:up to|at most|at least|no more than))?"
 )
 _TIME_UNITS = {
@@ -468,6 +471,10 @@ def _properties_supported(
     if count_request is not None:
         target = _COUNT_OBJECT_END.split(focus[count_request.end() :].strip(), maxsplit=1)[0]
         objects = tuple(_words(target))
+        if not objects or not any(_same_object_count(clause, objects) for clause in clauses):
+            return False
+    if named_count := _NAMED_COUNT_QUESTION.match(focus):
+        objects = tuple(_words(named_count["object"]))
         if not objects or not any(_same_object_count(clause, objects) for clause in clauses):
             return False
 
