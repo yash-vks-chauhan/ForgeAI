@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from forgeai import cli
+from forgeai import cli, evalset
 from forgeai.contracts import AgentDefinition, ChatResponse, Requirements, ToolNeed, TopicAssessment
 from forgeai.documents import SOURCE_POLICY_FILENAME, load_corpus
 from forgeai.evalset import _governed_quote_cases
@@ -202,6 +202,34 @@ def test_generated_quote_case_identifies_scoped_catalogue_and_priced_unit(tmp_pa
 
     assert first.question == "Quote 3 box of SP-042 from Saltmere Industrial for vessel MV Lark"
     assert first.facts[0].text == "Unit price: USD 120 per box"
+
+
+def test_general_evaluation_passages_exclude_governed_rows_and_metadata(monkeypatch):
+    class SawPassages(Exception):
+        pass
+
+    class Model:
+        def generate(self, schema, *, system, user):
+            payload = json.loads(user)
+            assert payload["category"] == "ambiguous"
+            assert payload["excerpts"]
+            assert all(entry["source"].endswith(".md") for entry in payload["excerpts"])
+            raise SawPassages
+
+    monkeypatch.setattr(evalset, "CASE_COUNTS", {"ambiguous": 1})
+    monkeypatch.setattr(evalset, "_source_pairs", lambda _passages: [])
+    corpus = load_corpus(EXAMPLE / "docs")
+    requirements = _quote_requirements(corpus)
+    requirements.topics.append(
+        TopicAssessment(
+            topic="Approval routing and receiving records",
+            status="supported",
+            reason="Documented in the policies.",
+            evidence=[],
+        )
+    )
+    with pytest.raises(SawPassages):
+        evalset.generate_suite(requirements, corpus, Model())
 
 
 def test_factory_attaches_both_tools_only_for_governed_quote_task():

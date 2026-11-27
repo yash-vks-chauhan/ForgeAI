@@ -910,12 +910,13 @@ def generate_suite(
     explicit_refusals, evidence_gaps = refusal_topics(requirements, corpus)
     refused = [*explicit_refusals, *evidence_gaps]
     groups = _document_chunks(corpus, supported)
+    usable_documents = [document for document in corpus.documents if groups.get(document.id)]
     passages = {
-        document.id: _passages(document, groups[document.id]) for document in corpus.documents
+        document.id: _passages(document, groups[document.id]) for document in usable_documents
     }
     prose = {
         document.id: passages[document.id]
-        for document in corpus.documents
+        for document in usable_documents
         if document.kind != "csv"
     }
     atomic_prose = _atomic_prose_passages(prose)
@@ -1040,7 +1041,7 @@ def generate_suite(
                 clause_pool = _untried_atomic_passages(atomic_prose, attempted_clauses)
             source_single = bool(clause_pool)
             if category == "refusal":
-                excerpts = _evidence_window(corpus.documents, groups, batch_index)
+                excerpts = _evidence_window(usable_documents, groups, batch_index)
             else:
                 pool = clause_pool or passages
                 if recovery:
