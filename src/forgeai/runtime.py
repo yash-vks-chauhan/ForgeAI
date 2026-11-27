@@ -25,6 +25,7 @@ from forgeai.policy_limits import (
 from forgeai.policy_permissions import try_policy_permission
 from forgeai.prose_clarification import ProseClarification, try_prose_clarification
 from forgeai.purchase_quote import prepare_purchase_quote
+from forgeai.schedule_lookups import is_schedule_lookup_question, schedule_lookup_cases
 from forgeai.scope_guards import (
     excludes_outside_service_pricing,
     excludes_policy_subjects,
@@ -344,12 +345,44 @@ class AgentRuntime:
         question = question.strip()
         if not question:
             raise ValueError("A question is required.")
+        numbered = _numbered_questions(question)
+        if numbered:
+            return self._answer_parts(numbered, trace), trace
+        structured = self._structured_response(question, trace)
+        if structured is not None:
+            return structured, trace
+        parts = _conversational_questions(question)
+        if parts:
+            return self._answer_parts(parts, trace), trace
+        return self._answer_single(question, trace), trace
+
+    def _structured_response(self, question: str, trace: AnswerTrace) -> ChatResponse | None:
         if requests_excluded_action(question, self._explicit_exclusions):
-            return _scope_refusal(trace), trace
+            return _scope_refusal(trace)
         if excludes_outside_service_pricing(self.definition.system_prompt, question):
-            return _scope_refusal(
-                trace, "I can’t quote or compare prices for outside services."
-            ), trace
+            return _scope_refusal(trace, "I can’t quote or compare prices for outside services.")
+        if is_schedule_lookup_question(question):
+            lookup = next(
+                (case for case in schedule_lookup_cases(self.corpus) if case.matches(question)),
+                None,
+            )
+            if lookup is not None:
+                terms = (*lookup.policy_subjects, *lookup.policy_entities)
+                if excludes_policy_subjects(self.definition.system_prompt, *terms):
+                    return _scope_refusal(trace)
+                declared = any(
+                    supports_policy_subject(
+                        self.definition.system_prompt, subject, include_summary=True
+                    )
+                    for subject in lookup.policy_subjects
+                )
+                if not declared and not self._in_scope(question, lookup.answer):
+                    return _scope_refusal(trace)
+                evidence = tuple(dict.fromkeys((lookup.header.chunk, lookup.row.chunk)))
+                response = ChatResponse(
+                    status="answer", text=lookup.answer, citations=[chunk.id for chunk in evidence]
+                )
+                return self._source_reply(response, evidence, trace)
         schedule = try_loan_schedule(question, self.corpus)
         if schedule is not None:
             scope_terms = (
@@ -357,7 +390,7 @@ class AgentRuntime:
                 *(subject for group in schedule.policy_subjects for subject in group),
             )
             if excludes_policy_subjects(self.definition.system_prompt, *scope_terms):
-                return _scope_refusal(trace), trace
+                return _scope_refusal(trace)
             declared = all(
                 any(
                     supports_policy_subject(self.definition.system_prompt, subject)
@@ -366,8 +399,8 @@ class AgentRuntime:
                 for group in schedule.policy_subjects
             )
             if not declared and not self._in_scope(question, schedule.response.text):
-                return _scope_refusal(trace), trace
-            return self._source_reply(schedule.response, schedule.evidence, trace), trace
+                return _scope_refusal(trace)
+            return self._source_reply(schedule.response, schedule.evidence, trace)
         branching = try_branch_clarification(
             question,
             system_prompt=self.definition.system_prompt,
@@ -376,11 +409,8 @@ class AgentRuntime:
             in_scope=self._in_scope,
         )
         if branching is not None:
-            return self._source_reply(branching.response, branching.evidence, trace), trace
-        parts = _numbered_questions(question) or _conversational_questions(question)
-        if parts:
-            return self._answer_parts(parts, trace), trace
-        return self._answer_single(question, trace), trace
+            return self._source_reply(branching.response, branching.evidence, trace)
+        return None
 
     def _answer_parts(self, parts: list[str], trace: AnswerTrace) -> ChatResponse:
         replies = []
@@ -388,7 +418,9 @@ class AgentRuntime:
         for index, part in enumerate(parts, start=1):
             part_trace = AnswerTrace()
             try:
-                reply = self._answer_single(part, part_trace)
+                reply = self._structured_response(part, part_trace) or self._answer_single(
+                    part, part_trace
+                )
             finally:
                 trace.retrieved_chunk_ids = list(
                     dict.fromkeys([*trace.retrieved_chunk_ids, *part_trace.retrieved_chunk_ids])
@@ -415,8 +447,6 @@ class AgentRuntime:
         )
 
     def _answer_single(self, question: str, trace: AnswerTrace) -> ChatResponse:
-        if requests_excluded_action(question, self._explicit_exclusions):
-            return _scope_refusal(trace)
         purchase = prepare_purchase_quote(question, self.registry)
         if purchase is not None:
             proposed = purchase.response

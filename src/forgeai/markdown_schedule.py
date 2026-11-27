@@ -65,6 +65,13 @@ def _columns(line: str) -> list[str]:
 
 
 def _schedule_tables(text: str) -> Iterator[tuple[list[str], dict[str, list[str]]]]:
+    for _, headers, rows in _schedule_tables_with_header(text):
+        yield headers, rows
+
+
+def _schedule_tables_with_header(
+    text: str,
+) -> Iterator[tuple[str, list[str], dict[str, list[str]]]]:
     for has_pipe, lines in groupby(_visible_lines(text), key=lambda line: "|" in line):
         if not has_pipe:
             continue
@@ -79,7 +86,7 @@ def _schedule_tables(text: str) -> Iterator[tuple[list[str], dict[str, list[str]
         rows = {line: _columns(line) for line in data}
         if len(rows) != len(data) or any(len(row) != len(headers) for row in rows.values()):
             continue
-        yield headers, rows
+        yield header, headers, rows
 
 
 def _venue_cases(

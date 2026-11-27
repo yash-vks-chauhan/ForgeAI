@@ -7,6 +7,7 @@ import pytest
 from forgeai.contracts import ChatResponse
 from forgeai.documents import load_corpus
 from forgeai.runtime import AgentRuntime, ScopeDecision, ToolPlan, _conversational_questions
+from forgeai.schedule_lookups import schedule_lookup_cases
 from forgeai.tools import ToolError
 
 
@@ -177,6 +178,42 @@ def test_repeated_unknown_csv_id_falls_back_to_existing_prose_evidence(tmp_path)
     assert {item.source_path for item in trace.evidence if item.chunk_id in response.citations} == {
         "policy.md"
     }
+
+
+def test_original_schedule_lookup_cites_table_and_preserves_declared_field_scope(tmp_path):
+    (tmp_path / "planning.md").write_text(
+        "# Original plan\n\n| Slot | Venue | Opens | Closes |\n"
+        "| --- | --- | --- | --- |\n| VEN-AM | Orchard Hall | 08:00 | 09:00 |\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "guide.md").write_text("Safety shoes are required for admission.", encoding="utf-8")
+    corpus = load_corpus(tmp_path)
+    lookup = next(
+        case for case in schedule_lookup_cases(corpus) if case.policy_subject == "opening time"
+    )
+    model = ScriptedModel()
+    definition = _definition()
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {"supported_topics": ["Opening time for each session"], "excluded_topics": []}
+    )
+    response, trace = AgentRuntime(definition, corpus, model).answer_with_trace(lookup.question)
+    assert response.status == "answer" and "08:00" in response.text
+    assert set(response.citations) == {lookup.header.chunk.id, lookup.row.chunk.id}
+    assert trace.stop_reason == "generated" and not model.calls
+
+    model.responses.append(
+        {"status": "answer", "text": "Safety shoes are required.", "citations": ["E1"]}
+    )
+    combined, combined_trace = AgentRuntime(definition, corpus, model).answer_with_trace(
+        f"Answer both parts:\n1. {lookup.question}\n2. What shoes are required for admission?"
+    )
+    assert (
+        combined.status == "answer" and "08:00" in combined.text and "Safety shoes" in combined.text
+    )
+    assert {
+        item.source_path for item in combined_trace.evidence if item.chunk_id in combined.citations
+    } == {"planning.md", "guide.md"}
+    assert len(model.calls) == 1
 
 
 def test_numbered_questions_retrieve_and_cite_each_part(tmp_path):

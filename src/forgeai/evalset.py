@@ -29,6 +29,7 @@ from forgeai.policy_aliases import anchored_aliases
 from forgeai.policy_deadlines import deadline_contrasts
 from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.refusals import declared_requests, refusal_topics, resembles_supported_request
+from forgeai.schedule_lookups import ScheduleLookupCase, schedule_lookup_cases
 from forgeai.tools import ToolRegistry
 
 Category = Literal["single", "refusal", "ambiguous", "cross"]
@@ -130,6 +131,7 @@ class EvalSuite(Contract):
     generation_batches: int = 0
     scope_derived_refusals: int = 0
     catalogue_derived_singles: int = 0
+    schedule_derived_singles: int = 0
     catalogue_derived_ambiguities: int = 0
     prose_derived_ambiguities: int = 0
     source_derived_crosses: int = 0
@@ -714,6 +716,21 @@ def _catalogue_single(lookup: CatalogueLookupCase, grounding: SourceGrounding) -
     return grounding.canonicalize(_case_from_draft(draft, "single", excerpts))
 
 
+def _scheduled_single(lookup: ScheduleLookupCase) -> EvalCase:
+    anchors = (lookup.header, lookup.row)
+    evidence = [{"ref": ref, "quote": anchor.quote} for ref, anchor in enumerate(anchors, start=1)]
+    excerpts = {
+        ref: _Excerpt(lookup.document, anchor.chunk, anchor.chunk.text)
+        for ref, anchor in enumerate(anchors, start=1)
+    }
+    draft = CaseDraft(
+        question=lookup.question,
+        expectation="State the requested field as listed for this slot in the original planning schedule.",
+        facts=[{"text": lookup.answer, "evidence": evidence}],
+    )
+    return _case_from_draft(draft, "single", excerpts)
+
+
 def _governed_quote_cases(corpus: Corpus, requirements: Requirements) -> list[EvalCase]:
     policy = corpus.source_policy
     if policy is None:
@@ -950,6 +967,22 @@ def generate_suite(
                 suite.cases.append(_catalogue_single(lookup, grounding))
                 accepted += 1
             suite.catalogue_derived_singles = accepted
+            fields = [f" {_question_key(topic)} " for topic in supported]
+            schedule_limit = min(4, max(0, target // 2 - accepted))
+            valid_schedules = (
+                lookup
+                for lookup in schedule_lookup_cases(corpus)
+                if any(
+                    f" {_question_key(subject)} " in topic
+                    for subject in lookup.policy_subjects
+                    for topic in fields
+                )
+                and not _duplicate(lookup.question, suite.cases)
+            )
+            for lookup in islice(valid_schedules, schedule_limit):
+                suite.cases.append(_scheduled_single(lookup))
+                accepted += 1
+                suite.schedule_derived_singles += 1
             if accepted:
                 notify(category, accepted, target)
             if accepted == target:

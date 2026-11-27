@@ -159,6 +159,30 @@ def test_generation_retains_explicit_both_options_policy_if_model_drops_it(tmp_p
     )
 
 
+def test_scope_linkers_do_not_require_a_separate_action_quote(tmp_path):
+    p = tmp_path / "notice.txt"
+    clause = "Slot A: Use the North Desk for checkout."
+    p.write_text(clause, encoding="utf-8")
+
+    class ExactQuoteModel:
+        def generate(self, schema_type, *, system, user):
+            assert schema_type is FocusedCoverageDecision
+            assert clause in json.loads(user)["excerpts"][0]["text"]
+            return FocusedCoverageDecision(
+                supported=True,
+                reason="The notice gives the desk.",
+                evidence=[{"chunk_id": "E1", "quote": clause}],
+            )
+
+    [topic] = _assess_topics(
+        ["Which desk is used for checkout during Slot A according to the notice?"],
+        load_corpus(tmp_path),
+        ExactQuoteModel(),
+    )
+    assert topic.status == "supported"
+    assert topic.evidence[0].quote == clause
+
+
 def test_invented_quote_cannot_support_a_topic(tmp_path: Path) -> None:
     (tmp_path / "policy.md").write_text("Permits expire on 31 March.", encoding="utf-8")
     requirements = collect_requirements(

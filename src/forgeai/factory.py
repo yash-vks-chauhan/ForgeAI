@@ -59,6 +59,7 @@ TOOL_INTENT = {
 PROCEDURE_WORDS = {"procedure", "procedures", "process", "instruction", "instructions", "steps"}
 ARTICLES = {"a", "an", "the"}
 REPORT_VERBS = {"alert", "inform", "notify", "report", "tell"}
+_ING_CONNECTORS = {"according", "during", "including", "regarding"}
 _REPORT_STEP = re.compile(
     r"(?:^|[,;]\s+|\b(?:shall|must|should|required to)\s+)"
     r"(?:alert|inform|notify|tell)\s+(?:the|an?|your)\s+\w+",
@@ -157,6 +158,7 @@ def _missing_actions(topic: str, quotes: list[VerifiedExcerpt]) -> list[str]:
         for index, word in enumerate(words)
         if len(word) > 5
         and word.endswith("ing")
+        and word not in _ING_CONNECTORS
         and (index == 0 or words[index - 1] not in ARTICLES)
     ]
     if len(words) > 1 and words[-1] in PROCEDURE_WORDS:
