@@ -157,10 +157,8 @@ def test_cli_displays_governed_row_locator(tmp_path, monkeypatch, capsys):
     assert "purchasing-policy.md, words" in output
 
 
-def test_frozen_cross_cases_derive_expected_price_from_approved_input(tmp_path):
-    definition = _run(tmp_path)
-    corpus = load_runtime(definition, model=ScopeModel()).corpus
-    requirements = Requirements(
+def _quote_requirements(corpus):
+    return Requirements(
         scope="Ship-spares purchasing",
         audience="Shore staff",
         tone="Concise",
@@ -176,13 +174,34 @@ def test_frozen_cross_cases_derive_expected_price_from_approved_input(tmp_path):
             ToolNeed(tool_id="calculator", reason="Verified quote subtotal."),
         ],
     )
-    cases = _governed_quote_cases(corpus, requirements)
+
+
+def test_frozen_cross_cases_derive_expected_price_from_approved_input(tmp_path):
+    definition = _run(tmp_path)
+    corpus = load_runtime(definition, model=ScopeModel()).corpus
+    cases = _governed_quote_cases(corpus, _quote_requirements(corpus))
     assert len(cases) == 2
     first = cases[0]
     assert (first.category, first.question) == ("cross", QUOTE)
     assert first.facts[1].text == "Quote subtotal: USD 360"
     anchors = {source.source_path for source in first.facts[1].evidence}
     assert anchors == {"saltmere-r1.csv", "purchasing-policy.md"}
+
+
+def test_generated_quote_case_identifies_scoped_catalogue_and_priced_unit(tmp_path):
+    docs = shutil.copytree(EXAMPLE / "docs", tmp_path / "inputs")
+    manifest = docs / SOURCE_POLICY_FILENAME
+    policy = json.loads(manifest.read_bytes())
+    policy["catalogues"][0]["vessels"] = ["MV Lark"]
+    manifest.write_text(json.dumps(policy), encoding="utf-8")
+    catalogue = docs / "saltmere-r1.csv"
+    catalogue.write_text(catalogue.read_text().replace(",each,", ",box,"), encoding="utf-8")
+    corpus = load_corpus(docs)
+
+    first, _ = _governed_quote_cases(corpus, _quote_requirements(corpus))
+
+    assert first.question == "Quote 3 box of SP-042 from Saltmere Industrial for vessel MV Lark"
+    assert first.facts[0].text == "Unit price: USD 120 per box"
 
 
 def test_factory_attaches_both_tools_only_for_governed_quote_task():

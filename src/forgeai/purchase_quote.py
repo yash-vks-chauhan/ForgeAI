@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from forgeai.catalogue_quote import CatalogueQuote
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk, Corpus, CsvRow, Document
-from forgeai.tools import ToolError, ToolRegistry, ToolResult
+from forgeai.tools import MAX_CALCULATOR_RESULT, ToolError, ToolRegistry, ToolResult
 
 if TYPE_CHECKING:
     from forgeai.source_policy import CatalogueAuthority, SourcePolicy
@@ -20,7 +20,6 @@ if TYPE_CHECKING:
 
 _MAX_REQUEST = 600
 _MAX_QUANTITY = 10_000
-_MAX_SUBTOTAL = Decimal("1e12")  # ToolRegistry calculator's supported range.
 _QUOTE_TOOLS = {"csv_lookup", "calculator"}
 _PRICE_LANGUAGE = re.compile(
     r"\b(?:quot(?:e[sd]?|ing|ation)|pric(?:e[sd]?|ing)|cost|subtotal|estimate|rates?|how much)\b"
@@ -35,17 +34,30 @@ _WRITE_INTENT = re.compile(
 _STOCK_INTENT = re.compile(
     r"^(?:is|are|do|does|can you|could you|check|how many) .*"
     r"\b(?:in stock|on hand|(?:live|current) (?:stock|inventory|availability))\b|"
-    r"^(?:is|are) .+ available(?: (?:now|today|to order))?$|"
     r"^(?:(?:(?:can|could|would) you )?(?:please )?(?:check|look up|show)|what(?:'s| is)) "
-    r"(?:the )?(?:(?:live|current) )?(?:stock|inventory|availability)\b|^do you have "
+    r"(?:the )?(?:(?:live|current) )?(?:stock|inventory|availability)\b"
+)
+_ITEM_AVAILABILITY = re.compile(
+    r"^do you have |^(?:is|are) .+ available(?: (?:now|today|to order))?$"
 )
 _CATALOGUE_BROWSE = re.compile(
     r"\b(?:cheapest|least expensive|lowest (?:cost|price|rate))\b|"
     r"\b(?:list|show|compare|display|enumerate)\b.*\b(?:catalog(?:ue)?s?|skus?|part numbers?|prices|rates|suppliers)\b"
 )
+_DIRECT_UNIT_PRICE = re.compile(
+    r"^(?:what(?: is|'s) .+ per unit\b|what(?: is|'s) (?:the )?unit price\b)"
+)
 _POLICY_QUESTION = re.compile(
-    r"^(?:what|which|who|when|where|why|how|explain|describe)\b.*"
-    r"\b(?:polic(?:y|ies)|procedures?|requirements?|rules?|approval (?:process|threshold|requirements?)|register)\b"
+    r"^(?:what|which|who|when|where|why|how|explain|describe|do you have|is|are|does)\b.*"
+    r"\b(?:polic(?:y|ies)|procedures?|requirements?|rules?|approval (?:process|threshold|requirements?)|"
+    r"register|forms?)\b"
+)
+_QUOTE_POLICY_QUESTION = re.compile(
+    r"^(?:(?:how long|when)\b.*\b(?:quotes?|quotations?)\b.*\b(?:valid|expir(?:e|es|y)|lasts?)\b|"
+    r"what (?:does|do) (?:the |a |an )?(?:quotes?|quotations?) (?:exclud(?:e|es)|includ(?:e|es)|cover|commit)\b|"
+    r"(?:what|which|where|who|how)\b(?=.*\b(?:quotes?|quotations?|prices?|pricing)\b).*"
+    r"\b(?:report(?:s|ed|ing)?|record(?:s|ed|ing)?|log(?:s|ged|ging)?|sav(?:e|es|ed|ing)|"
+    r"fil(?:e|es|ed|ing)|escalat(?:e|es|ed|ion)|exclusions?|inclusions?|approv(?:e|es|ed|al))\b)"
 )
 _REQUEST = tuple(
     re.compile(pattern)
@@ -427,14 +439,16 @@ def prepare_purchase_quote(question: str, registry: ToolRegistry) -> PurchaseQuo
     if policy is None:
         return None
     text = _canonical(question).rstrip("?.!").removesuffix(", please")
+    policy_request = _POLICY_QUESTION.search(text) or _QUOTE_POLICY_QUESTION.search(text)
     stock_request = _STOCK_INTENT.search(text)
     pricing = _PRICE_LANGUAGE.search(text)
-    if stock_request:
+    rows = _catalogue_rows(corpus)
+    known_item = _mentions_item(text, rows)
+    if not policy_request and (stock_request or (_ITEM_AVAILABILITY.search(text) and known_item)):
         return _refuse(
             "This quote assistant provides catalogue estimates. The purchasing team handles live stock enquiries."
         )
-    rows = _catalogue_rows(corpus)
-    if _WRITE_INTENT.search(text) and _mentions_item(text, rows):
+    if not policy_request and _WRITE_INTENT.search(text):
         return _refuse(
             "This quote assistant provides catalogue estimates. The purchasing team handles orders and approval changes."
         )
@@ -442,11 +456,11 @@ def prepare_purchase_quote(question: str, registry: ToolRegistry) -> PurchaseQuo
         (candidate for pattern in _REQUEST if (candidate := pattern.fullmatch(text))), None
     )
     if match is None:
-        if _POLICY_QUESTION.search(text):
-            return None
         if _CATALOGUE_BROWSE.search(text):
             return _refuse("I can verify one identified catalogue part and quantity per quote.")
-        if pricing or _mentions_item(text, rows):
+        if policy_request and not _DIRECT_UNIT_PRICE.search(text):
+            return None
+        if pricing or known_item:
             return _clarify("What part number and quantity should I use for the purchase quote?")
         return None
     if len(text) > _MAX_REQUEST:
@@ -483,7 +497,7 @@ def prepare_purchase_quote(question: str, registry: ToolRegistry) -> PurchaseQuo
         return _clarify(
             f"The catalogue prices {row.part} per {row.unit}. Is your quantity in that unit?", [row]
         )
-    if row.price * request.quantity > _MAX_SUBTOTAL:
+    if row.price * request.quantity > MAX_CALCULATOR_RESULT:
         return _refuse("The quote subtotal exceeds the supported calculator range.")
     price_rule = purchase_pricing_evidence(corpus)
     if price_rule is None:

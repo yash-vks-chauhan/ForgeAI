@@ -190,6 +190,8 @@ def test_vessel_scope_and_effective_dates_control_catalogue_availability(tmp_pat
         "Do you have SP-042?",
         "Please place a purchase order for SP-042",
         "Can you buy SP-042?",
+        "Can you place a purchase order?",
+        "Can you check current inventory?",
         "Mark revision r2 approved for SP-042",
         "Quote 3 units of SP-042 and place an order",
     ],
@@ -215,6 +217,8 @@ def test_managed_stock_order_and_approval_requests_do_not_execute(tmp_path, monk
         ("List the catalogue", "refuse"),
         ("Show all part numbers and prices", "refuse"),
         ("What is SP-042 per unit?", "clarify"),
+        ("What is SP-042 per unit under the purchasing policy?", "clarify"),
+        ("Which catalogue entry is cheapest under the purchasing policy?", "refuse"),
         ("SP-042?", "clarify"),
     ],
 )
@@ -233,6 +237,26 @@ def test_other_managed_catalogue_requests_are_not_sent_to_general_chat(
 def test_explicit_policy_question_with_a_known_part_continues_to_retrieval(tmp_path):
     registry = _registry(tmp_path, [(_source(), "SP-042,Kit of bolts,each,USD,120")])
     assert prepare_purchase_quote("What is the approval threshold for SP-042?", registry) is None
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Do you have the approval policy?",
+        "Do you have the approval policy for SP-042?",
+        "Is the receiving procedure available?",
+        "Does the policy describe live stock requests for SP-042?",
+        "How long is a standard written quote valid?",
+        "When does a written quote expire?",
+        "How should I report an unresolved price difference?",
+        "What does a quote exclude?",
+        "Where do I record a supplier quote?",
+        "Who approves a quote?",
+    ],
+)
+def test_documented_policy_questions_continue_to_general_policy_retrieval(tmp_path, question):
+    registry = _registry(tmp_path, [(_source(), "SP-042,Kit of bolts,each,USD,120")])
+    assert prepare_purchase_quote(question, registry) is None
 
 
 def test_packaged_units_are_not_confused_with_individual_items(tmp_path):

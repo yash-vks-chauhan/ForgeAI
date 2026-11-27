@@ -32,6 +32,7 @@ DECIMAL_LITERAL = re.compile(r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
 MAX_CALCULATIONS = 4
 MAX_EXPRESSION_LENGTH = 128
 MAX_LABEL_LENGTH = 32
+MAX_CALCULATOR_RESULT = Decimal("1e12")
 CALCULATION_LABEL = re.compile(r"[A-Za-z][A-Za-z0-9 _-]{0,31}")
 BINARY_OPERATORS = {
     ast.Add: operator.add,
@@ -142,7 +143,7 @@ def _evaluate_expression(expression: str, *, include_components: bool = True) ->
             context.Emax = 16
             context.Emin = -16
             number = _decimal_value(parsed.body, expression)
-            if not number.is_finite() or abs(number) > Decimal("1e12"):
+            if not number.is_finite() or abs(number) > MAX_CALCULATOR_RESULT:
                 raise ToolError("Calculator result is outside the supported range.")
             data: dict[str, object] = {"expression": expression, "value": _decimal_text(number)}
             if (
