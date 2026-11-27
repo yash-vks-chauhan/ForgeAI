@@ -1,0 +1,15 @@
+Inspecting documents and collecting requirements
+Generating the initial agent
+Generating and verifying the frozen evaluation suite
+Validated 1 cases (single 1/10)
+Validated 2 cases (single 2/10)
+Validated 3 cases (single 3/10)
+Validated 4 cases (single 4/10)
+Validated 5 cases (single 5/10)
+Validated 6 cases (single 6/10)
+Validated 7 cases (single 7/10)
+Validated 8 cases (single 8/10)
+Run finished (eval_generation_incomplete)
+Report: runs/probe-recovery-fe2e8c9/wren-build/report.md
+Agent: runs/probe-recovery-fe2e8c9/wren-build/agent.json
+Generated only 8 of 10 required single cases after 23 batches.

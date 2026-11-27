@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-64fa396a180dbf7f",
+      "question": "How long is a case checked out from Central Desk due after its slot closes?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from Central Desk is due 25 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "A case checked out from Central Desk is due 25 minutes after its slot closes.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-19a5dc3d0e5b7876",
+      "question": "What is the due time for a case checked out from Gallery Desk?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-e0f9a65c5c9836a8",
+      "question": "Where is the weather sleeve available?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The weather sleeve is available only at Gallery Desk.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "The weather sleeve is available only at Gallery Desk.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-725d3952aeca8af5",
+      "question": "Where is the spare cord available?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The spare cord is available only at Central Desk.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "The spare cord is available only at Central Desk.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-54bf9c655e48c097",
+      "question": "What do volunteers sometimes call both items?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Volunteers sometimes call both items a coverage add-on.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "Volunteers sometimes call both items a coverage add-on.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-c712343152c81adf",
+      "question": "Does the craft room lend splash bibs?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The craft room lends splash bibs.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "The craft room lends splash bibs.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-fb1948acb46a22c7",
+      "question": "Does the visitor desk authorize creating individual reservations?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "The visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-20a2f1c817280f6e",
+      "question": "What should be done to the bib before returning it to the rack?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Wipe the bib before returning it to the rack.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "Wipe the bib before returning it to the rack.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-0939ff32ffb50971",
+      "path": "counter-guide.txt",
+      "sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+      "kind": "txt"
+    },
+    {
+      "id": "d-f639433e6654e3d1",
+      "path": "lending-plan.md",
+      "sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+      "kind": "md"
+    },
+    {
+      "id": "d-c97731a2f1143ce4",
+      "path": "supervisor-amendment.txt",
+      "sha256": "f2ca42c70a941cc0e4e2e0438548bd96ebf19f8bafd6fdf87c5023b51dca0cef",
+      "kind": "txt"
+    }
+  ],
+  "generation_batches": 23,
+  "scope_derived_refusals": 0,
+  "catalogue_derived_singles": 0,
+  "catalogue_derived_ambiguities": 0,
+  "prose_derived_ambiguities": 0,
+  "source_derived_crosses": 0,
+  "governed_quote_crosses": 0,
+  "verification_batches": 8,
+  "recovery_batches": 10,
+  "rejected_candidates": {
+    "question requires details absent from its quoted clause": 4,
+    "draft response contained no cases": 8,
+    "duplicate question": 2,
+    "quote was not present in its supplied excerpt": 1
+  }
+}

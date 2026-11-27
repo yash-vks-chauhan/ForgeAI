@@ -1,0 +1,31 @@
+[
+  {
+    "category": "wrong_refusal",
+    "field": "system_prompt",
+    "added_guidance": "Check the requested action and scope before choosing a status. Refuse excluded actions and unsupported facts. If an in-scope question has sufficient evidence, give the answer with citations. Ask a focused question when a missing detail changes the answer.",
+    "case_ids": [
+      "single-54bf9c655e48c097",
+      "ambiguous-4354990f107fa3ad"
+    ],
+    "reason": "Address the dominant diagnosed error while keeping the existing agent.",
+    "from_revision": "baseline",
+    "candidate_revision": "repair-1",
+    "score_before": 17,
+    "score_after": 18,
+    "accepted": true
+  },
+  {
+    "category": "hallucination",
+    "field": "system_prompt",
+    "added_guidance": "Before stating a fact, verify that the cited evidence establishes the exact claim. Omit unsupported details, and explain when the sources do not establish an answer. Keep pricing, conditions, dates, and exceptions separate.",
+    "case_ids": [
+      "single-fb1948acb46a22c7"
+    ],
+    "reason": "Address the dominant diagnosed error while keeping the existing agent.",
+    "from_revision": "repair-1",
+    "candidate_revision": "repair-2",
+    "score_before": 18,
+    "score_after": 18,
+    "accepted": false
+  }
+]

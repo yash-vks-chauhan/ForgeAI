@@ -1,0 +1,69 @@
+{
+  "case_id": "single-e5cd4bd46153e19d",
+  "question": "What is a slot's opening time defined as?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response directly states the definition and cites the relevant evidence.",
+  "response": {
+    "status": "answer",
+    "text": "A slot's opening time is defined as the earliest checkout time.",
+    "citations": [
+      "d-177c15e17cf7199d:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-177c15e17cf7199d:text:1",
+      "d-2149576758d0821c:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-177c15e17cf7199d:text:1",
+        "document_id": "d-177c15e17cf7199d",
+        "source_path": "volunteer-desk-guide.txt",
+        "locator": "words 1-173",
+        "text": "Plover Atlas Weekend\nVolunteer loan desk guide | 17 May 2032\n\nA slot's opening time is the earliest checkout time. Return each case to its actual checkout desk. A case checked out from East Desk is due 20 minutes after its slot closes. A case checked out from River Desk is due 10 minutes after its slot closes. Apply those same intervals when the release bulletin changes a slot's checkout desk.\n\nThe large-outline insert is available only at East Desk. It is a loose large-format copy of the tactile map. The quiet-routing card is available only at River Desk. It shows a walking route that bypasses the conversation station. Volunteers sometimes call either item an access add-on. If someone uses that phrase without specifying an item, ask which one they mean.\n\nThe volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations. A released case count gives the maximum number approved for the slot; it does not show current availability or prove that a person has booked a case."
+      },
+      {
+        "chunk_id": "d-2149576758d0821c:text:1",
+        "document_id": "d-2149576758d0821c",
+        "source_path": "weekend-loan-slots.md",
+        "locator": "words 1-170",
+        "text": "# Plover Atlas Weekend loan slots\n\nPlanning schedule issued 12 May 2032. All slot times are local event time and use the 24-hour clock. The planned case numbers are before any release adjustments.\n\n| Slot | Venue | Day and date | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| WR-AM | Willow Room | Friday 21 May 2032 | 09:20 | 11:50 | 3 | East Desk |\n| WR-PM | Willow Room | Friday 21 May 2032 | 13:10 | 15:40 | 2 | River Desk |\n| MT-AM | Mill Terrace | Friday 21 May 2032 | 09:40 | 12:10 | 4 | River Desk |\n| LO-AM | Lantern Oval | Saturday 22 May 2032 | 10:15 | 12:30 | 2 | East Desk |\n\nOnly these four collection slots are listed for the weekend. A venue name by itself may refer to more than one slot."
+      }
+    ],
+    "tool_results": [],
+    "tool_rejections": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-177c15e17cf7199d"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-177c15e17cf7199d:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-177c15e17cf7199d:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response directly states the definition and cites the relevant evidence."
+  }
+}

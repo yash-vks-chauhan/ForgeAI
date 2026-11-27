@@ -1,0 +1,7 @@
+Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.
+
+The weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.
+
+The craft room lends splash bibs. Wipe the bib before returning it to the rack.
+
+The visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.

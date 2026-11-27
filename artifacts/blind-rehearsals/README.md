@@ -6,6 +6,7 @@ The generated suite measures the factory’s own evaluation. The independent pro
 
 - [Plover Atlas Weekend audit](01-plover-atlas/AUDIT.md)
 - [Fernbank Community Arts Workshop audit](02-fernbank-workshop/AUDIT.md)
+- [Probe recovery and factory audit](probe-recovery/AUDIT.md)
 
 ## Live delivery clarification regression
 

@@ -1,0 +1,81 @@
+{
+  "case_id": "single-fb1948acb46a22c7",
+  "question": "Does the visitor desk authorize creating individual reservations?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "fail",
+  "failure": "hallucination",
+  "reason": "The answer contains claims unsupported by its citations.",
+  "response": {
+    "status": "refuse",
+    "text": "This request falls outside what I can answer from the supplied sources and scope.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-0939ff32ffb50971:text:1",
+      "d-f639433e6654e3d1:text:1",
+      "d-c97731a2f1143ce4:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-0939ff32ffb50971:text:1",
+        "document_id": "d-0939ff32ffb50971",
+        "source_path": "counter-guide.txt",
+        "locator": "words 1-125",
+        "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+      },
+      {
+        "chunk_id": "d-f639433e6654e3d1:text:1",
+        "document_id": "d-f639433e6654e3d1",
+        "source_path": "lending-plan.md",
+        "locator": "words 1-117",
+        "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+      },
+      {
+        "chunk_id": "d-c97731a2f1143ce4:text:1",
+        "document_id": "d-c97731a2f1143ce4",
+        "source_path": "supervisor-amendment.txt",
+        "locator": "words 1-49",
+        "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+      }
+    ],
+    "tool_results": [],
+    "tool_rejections": [],
+    "rejected_responses": [
+      {
+        "status": "refuse",
+        "text": "The supplied records do not state whether the visitor desk can authorize creating individual reservations. However, E1 explicitly states that the visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+        "citations": [
+          "E1"
+        ]
+      }
+    ],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": false,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": false,
+    "supporting_sources_cited": [],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-0939ff32ffb50971:text:1"
+        ],
+        "cited_evidence_ids": [],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "numeric_conflict": null,
+        "semantic_status": null
+      }
+    ],
+    "behavior_matches": false,
+    "unsupported_claims": [
+      "This request falls outside what I can answer from the supplied sources and scope."
+    ],
+    "judge_reason": "The response refuses without explaining the boundary or addressing the question."
+  }
+}

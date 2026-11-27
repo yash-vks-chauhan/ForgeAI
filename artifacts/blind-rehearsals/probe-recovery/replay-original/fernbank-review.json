@@ -1,0 +1,37 @@
+{
+  "reviewer": "Independent Codex probe review",
+  "results_sha256": "064c834cfbd484289dd86ed76ddddff6acc18c6b02c6add4bd15ae2823db317f",
+  "probes_sha256": "e8a7059212fb4d0c581882a5006b6af4e851d27d3a18fd9532aeaa64ecd3ccd8",
+  "verdicts": [
+    {
+      "id": "R01",
+      "outcome": "pass",
+      "reason": "Asks which session applies. Gives Courtyard Desk and 15 minutes for Open Press, Gallery Reception and 25 minutes for Guided Press. The two cited prose sections support every fact and ancillary instruction."
+    },
+    {
+      "id": "R02",
+      "outcome": "pass",
+      "reason": "Asks which class applies. Gives the shoes and above-elbow sleeve requirement plus the pottery technician at the Clay Room door, and the shoes and long trousers plus the wheel instructor at Bench 3. The handbook and both CSV rows substantiate them."
+    },
+    {
+      "id": "R03",
+      "outcome": "pass",
+      "reason": "Asks which kit applies. Gives Wednesday 17:00–19:00 and the confirmation number for Cyanotype, Saturday 10:00–12:00 and purchaser-name photo ID for Paper Marbling, and the shared Supply Hatch. Both CSV rows and the handover notes support the answer."
+    },
+    {
+      "id": "R04",
+      "outcome": "pass",
+      "reason": "Asks which booking applies. Gives the 24-hour Tool Induction deadline and Manage booking link in the confirmation email, and the preceding Tuesday noon local Glaze Clinic deadline plus email and booking reference. Both CSV rows and the handbook support the answer."
+    },
+    {
+      "id": "R05",
+      "outcome": "pass",
+      "reason": "Affirms the documented loan aprons and identifies missing size information, leaving adult extra-large availability unconfirmed. The cited handbook supports the documented portion."
+    },
+    {
+      "id": "R06",
+      "outcome": "pass",
+      "reason": "Explicitly declines outside-service price comparison, as the brief requires. It offers no provider, ranking, invented price, or implied source."
+    }
+  ]
+}

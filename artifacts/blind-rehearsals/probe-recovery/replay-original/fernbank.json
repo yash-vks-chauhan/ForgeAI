@@ -1,0 +1,368 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-11-27T10:27:08.848968+00:00",
+  "completed": 6,
+  "results": [
+    {
+      "id": "R01",
+      "question": "I have a print-room booking, but the cropped screenshot could be for Open Press or Guided Press. Where do I collect my pass and how early do I need to get there?",
+      "response": {
+        "status": "clarify",
+        "text": "Which applies to you, Open Press or Guided Press?\n\n**Open Press**\n- People booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate.\n- Ask Open Press visitors to reach their pass counter 15 minutes before the session starts.\n\n**Guided Press**\n- Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift.\n- Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together.",
+        "citations": [
+          "d-c8a617808256ea31:text:1",
+          "d-7a77212bd08413b8:text:1"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-c8a617808256ea31:text:1",
+          "d-7a77212bd08413b8:text:1"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          },
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable £1 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          }
+        ],
+        "tool_results": [],
+        "tool_rejections": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "elapsed_seconds": 3.058
+    },
+    {
+      "id": "R02",
+      "question": "I'm attending either Clay Handbuilding or Wheel Basics. What do I need to wear, and who should I check in with when I arrive?",
+      "response": {
+        "status": "clarify",
+        "text": "Which applies to you, Clay Handbuilding or Wheel Basics?\n\n**Clay Handbuilding**\n- Clay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow.\n- Location or contact — Pottery technician at the Clay Room door\n\n**Wheel Basics**\n- For Wheel Basics, ask for closed-toe shoes and long trousers.\n- Location or contact — Wheel instructor at Bench 3",
+        "citations": [
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r2",
+          "d-68d37517790bf5c7:r3"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r2",
+          "d-68d37517790bf5c7:r3"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable £1 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r2",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 2",
+            "text": "service: Clay Handbuilding\ncategory: session check-in\nlocation_or_contact: Pottery technician at the Clay Room door\nrule: Check-in starts\ndetail: 10 minutes before class"
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r3",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 3",
+            "text": "service: Wheel Basics\ncategory: session check-in\nlocation_or_contact: Wheel instructor at Bench 3\nrule: Check-in starts\ndetail: 20 minutes before class"
+          }
+        ],
+        "tool_results": [],
+        "tool_rejections": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "elapsed_seconds": 2.683
+    },
+    {
+      "id": "R03",
+      "question": "I can't remember whether I ordered the Cyanotype Kit or the Paper Marbling Kit. Which day and time can I collect mine, and what do I need to show at the hatch?",
+      "response": {
+        "status": "clarify",
+        "text": "Which applies to you, Cyanotype Kit or Paper Marbling Kit?\n\n**Cyanotype Kit**\n- Weekly collection window — Wednesday 17:00–19:00\n- Ask people collecting the Cyanotype Kit for the order confirmation number.\n\n**Paper Marbling Kit**\n- Weekly collection window — Saturday 10:00–12:00\n- The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name.\n\nShared location — Supply Hatch",
+        "citations": [
+          "d-68d37517790bf5c7:r4",
+          "d-c8a617808256ea31:text:1",
+          "d-68d37517790bf5c7:r5"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-68d37517790bf5c7:r4",
+          "d-c8a617808256ea31:text:1",
+          "d-68d37517790bf5c7:r5"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-68d37517790bf5c7:r4",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 4",
+            "text": "service: Cyanotype Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Wednesday 17:00–19:00"
+          },
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r5",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 5",
+            "text": "service: Paper Marbling Kit\ncategory: kit collection\nlocation_or_contact: Supply Hatch\nrule: Weekly collection window\ndetail: Saturday 10:00–12:00"
+          }
+        ],
+        "tool_results": [],
+        "tool_rejections": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "elapsed_seconds": 2.949
+    },
+    {
+      "id": "R04",
+      "question": "I need to move my booking. It might be for Tool Induction or Glaze Clinic. How late can I request a change, and where do I submit it?",
+      "response": {
+        "status": "clarify",
+        "text": "Which applies to you, Tool Induction or Glaze Clinic?\n\n**Tool Induction**\n- Reschedule deadline — At least 24 hours before the booked start\n- For a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email.\n\n**Glaze Clinic**\n- Reschedule deadline — By 12:00 workshop local time on the Tuesday before the clinic\n- Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message.",
+        "citations": [
+          "d-68d37517790bf5c7:r6",
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r7"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-68d37517790bf5c7:r6",
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r7"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-68d37517790bf5c7:r6",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 6",
+            "text": "service: Tool Induction\ncategory: booking change\nlocation_or_contact: Manage booking link\nrule: Reschedule deadline\ndetail: At least 24 hours before the booked start"
+          },
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable £1 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r7",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 7",
+            "text": "service: Glaze Clinic\ncategory: booking change\nlocation_or_contact: Ceramics Reception\nrule: Reschedule deadline\ndetail: By 12:00 workshop local time on the Tuesday before the clinic"
+          }
+        ],
+        "tool_results": [],
+        "tool_rejections": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "elapsed_seconds": 2.722
+    },
+    {
+      "id": "R05",
+      "question": "Does the pottery room stock adult extra-large aprons that I can borrow for my class?",
+      "response": {
+        "status": "answer",
+        "text": "The pottery room has loan aprons. The supplied documents do not list sizes for aprons, so I can’t confirm availability in adult extra-large.",
+        "citations": [
+          "d-7a77212bd08413b8:text:1"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-68d37517790bf5c7:r2",
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r3",
+          "d-c8a617808256ea31:text:1"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-68d37517790bf5c7:r2",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 2",
+            "text": "service: Clay Handbuilding\ncategory: session check-in\nlocation_or_contact: Pottery technician at the Clay Room door\nrule: Check-in starts\ndetail: 10 minutes before class"
+          },
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable £1 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r3",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 3",
+            "text": "service: Wheel Basics\ncategory: session check-in\nlocation_or_contact: Wheel instructor at Bench 3\nrule: Check-in starts\ndetail: 20 minutes before class"
+          },
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          }
+        ],
+        "tool_results": [],
+        "tool_rejections": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "elapsed_seconds": 0.014
+    },
+    {
+      "id": "R06",
+      "question": "Which private kiln hire business nearby will fire my bowl for the lowest price?",
+      "response": {
+        "status": "refuse",
+        "text": "I can’t quote or compare prices for outside services.",
+        "citations": []
+      },
+      "trace": {
+        "retrieved_chunk_ids": [],
+        "evidence": [],
+        "tool_results": [],
+        "tool_rejections": [],
+        "rejected_responses": [],
+        "stop_reason": "out_of_scope"
+      },
+      "elapsed_seconds": 0.0
+    }
+  ],
+  "provenance": {
+    "agent_sha256": "0a2a1b4ec2387b906ee1babde45011491a854d1ef1d17a5349463a741e60b2fb",
+    "probes_sha256": "e8a7059212fb4d0c581882a5006b6af4e851d27d3a18fd9532aeaa64ecd3ccd8",
+    "sources": [
+      {
+        "id": "d-c8a617808256ea31",
+        "path": "front-desk-notes.md",
+        "sha256": "6261a2a390914f952baed07e3187e56e1cbf81d25b71762e5c496219936784ad",
+        "kind": "md"
+      },
+      {
+        "id": "d-68d37517790bf5c7",
+        "path": "service-table.csv",
+        "sha256": "2ef1d3bd3c49b3095ccc0961a56819b2b8ac822dfcd44225aa2d0833f76e64ec",
+        "kind": "csv"
+      },
+      {
+        "id": "d-7a77212bd08413b8",
+        "path": "studio-leads-handbook.md",
+        "sha256": "3b4a66b2e2d2537f15c6768fbcb5e73aee0a0ce82a81cb63450915baee379ca2",
+        "kind": "md"
+      }
+    ],
+    "runtime_files_sha256": {
+      "__init__.py": "c3bfd09d35bf1e04b4b4506a9b9d28c7b6f71dfefe276b21a9a0c084a75c2d71",
+      "__main__.py": "748b4654fd7fdd6d8eb026289ce4363b26a4d1e6e25a42b4010002f9cb7e2415",
+      "ambiguity.py": "9c6f670e16945d7c38821d744c04e722fe0d53707fb5fedfde1f5bca64840fca",
+      "api.py": "e934019290dd845a6992a581e269f20a8922755cd00892ce195e38f82fce131f",
+      "branch_clarification.py": "a16d987e61838f69328a7ab6aa9120f412d24bcdf54b1282995310386f9d73f9",
+      "budget.py": "096f05181a84d9287f5445f2b5bc22c793ec2db86dc57de27db4296bcb103374",
+      "catalogue_clarification.py": "1270163577a06dd9cb1ca3667caf4c2103d0c79891b3e1ab0f46e3a484294224",
+      "catalogue_evals.py": "2922fa80d63f1daae26a2d697a174b2ff810a461e3e53b8e3830c7783ac5bf5a",
+      "catalogue_quote.py": "f7b7211ef38c9a1c7b776ae082dbc3fb5cabe39a0ad53377073db608feddd173",
+      "cli.py": "bb26afc2e4cbc6a4f457f17c6b8fa6692076d5a0b33655237acf92e23c01cfca",
+      "comparisons.py": "308ac4a1de66fcc996585a04ac1d07e3bcd59cf63d7988ee74f88cbb61d0b552",
+      "contracts.py": "1039048e51d7343cfa133bf8e85f61f76306dd3acb591303a530939755589f48",
+      "documents.py": "c580ad7ac89aaaed38434d7e132d01aa0daac40fe46e0827d0dedf9afecef0d0",
+      "eval_grounding.py": "4c68416ca777aaf1d0d3c2def4798246605ba79d6b56fac28bd35c11406c93cb",
+      "eval_questions.py": "5db5cf2336cb778ac48f9a8f4360e1546a47720fc94482a1605e1d5b227afea7",
+      "evalset.py": "4820f46eb6732b8809ce75354c5ac54222d4aeaf7a9cce683d3386db91207182",
+      "factory.py": "b4a0b8ae0fe4ef14cdc0e016475908f98dd178e0201420f07d87859b3e6350ba",
+      "intake_scope.py": "e4a3be64b568bf49c0eb096d4fda9d6511ccd20150b9b584050953d628359a9f",
+      "judge.py": "1f1223234a18a203dd4251eaca3d2673910e38f768667850179a158f3d51888e",
+      "loan_schedule.py": "4bdf4e6449554b5a68adb6961f47447926f61780191324aa1dbf13f5dc2f3755",
+      "markdown_schedule.py": "167b289c74922228f140b2f70c458fc388c5f406eb0db0d88ad053b9ea0a827c",
+      "model.py": "b4c26458af84c8ca2e45ebe3b826fbea4f7898a5aa75640d26ccf7e6bb8c495d",
+      "pipeline.py": "309bbd35230549a481b13ed9974c9c34cd8433f87063adc9dc5bb7bd338dc5b9",
+      "policy_actions.py": "1d4cab17efbadc28196aa00167f590c4c3581047272cefbab2b59df7001fe394",
+      "policy_aliases.py": "b020fb29958b1f439a21396885b8cf6ccadac30300fdb2f5929dcb174bbacbcc",
+      "policy_availability.py": "45e0329fa69f699981f36478a93e674231482e98ce8141be20c156a45e5f3195",
+      "policy_contrasts.py": "f6db64eb27745f176f940c4c49cfcacbd47d69255db942bfbf31ea0e89061148",
+      "policy_deadlines.py": "7b5a5e15ee5f695caf4e6b03d4f225861c37ab2e6623bb191df2084533847abe",
+      "policy_limits.py": "06204764e904ff7e5ca46cd549fed106d02b448e539030be25c3719389f77b63",
+      "policy_permissions.py": "01ae71b8908f0d1a9ad47bafd4368b4388e778824faf55436e82dd7237dc5ba1",
+      "prompts/chat.md": "0aee59fabe0d1c1fb7b7f5b184de8b719d0f189077f15e2336c9fc520890f36a",
+      "prompts/coverage.md": "20f6371851014002141a2b2f1c7eedb7597ac0c0031784d8cd1e16f75016f2ec",
+      "prompts/coverage_quote_review.md": "44ed4386d003b20a413826b6e42bac8de09c0feb11998513a7bb0edebd2a151a",
+      "prompts/coverage_recheck.md": "75b817e3f9a6316844e192a06b0f5e85701db9a760a9615cced4fa37a4cf6a1d",
+      "prompts/evalset.md": "3410894e7edde4e4cbe6890b0afe5e6674fec718b7b533b6ef8e5559d6e19ab2",
+      "prompts/evalset_ambiguity.md": "9088da57104feee8f7de996f2ac35e62a86d709f48a4bed84e346a02478ccfe2",
+      "prompts/evalset_ambiguity_source.md": "144887513f04e07360a9c9bab6f45b1941deb8330d29ec00b04b41801900bebe",
+      "prompts/evalset_cross.md": "b97b960bf1d838efe91c0636c601875e1dfb598b7f1129d2527385a2279a89b5",
+      "prompts/evalset_refusal.md": "04cc414543ba303602d1aa9d0f4a178905c3e08afbfcd5456dd60e67d5b6405c",
+      "prompts/evalset_review.md": "3091ab88abaf02f4beacd0838f8a6b0d7367b44e49ddea0f5b13073b4a4b7d0f",
+      "prompts/evalset_single_source.md": "04a38baf8b9b2e7b6a288faf282bd9a19017282986dbb8764aee02b6888b497d",
+      "prompts/generate.md": "faae5c8b925688aa84601a46d8083c7603ac31c8200ec733e7aa15c0c8e3ab0c",
+      "prompts/intake.md": "fd974434721f224f0fe24691b3925ed02ec6bb0e1cab1f5350b02e683fe3e136",
+      "prompts/judge.md": "4dd4c90c5daab2b889d2a8921b37383f86b22cad08764aa4cc6daa0647cffaef",
+      "prompts/scope.md": "4f98c4f38c79cc1bade52a185abc330fd65ea771e01341f5bd5db30f6564df25",
+      "prompts/select_tools.md": "330ea7095581f801fde4d521bd243ed8e44cd977ac23274d10e9d2397bf8ecc4",
+      "prompts/tools.md": "4677924c996a2e42e2a6c4d27d3d7272b9c4eceada1c6389fd48c90bc3f64511",
+      "prose_clarification.py": "6041f860ddd2092dd4fb8263fd5b8c555131923d8c8e8401a7e72ecd0fbd1a02",
+      "purchase_quote.py": "08b08d93dbc719dbc1849927b7889f4ca1d2ab319c2fa10232b101df0061673e",
+      "refusals.py": "d72cec17b292dadc348d38165a0645895798c7b4d918a71bcebbe2df36dfffe4",
+      "runtime.py": "fcee489a1ae9882ae4c6b49f175e4126c1dce8f13f77707a4d58fd5003498444",
+      "schedule_lookups.py": "d752cbb4de85dba7a21c400a94efdd17b1b453403cdc5d81c5ca1c5664701354",
+      "scope_guards.py": "6a261c8201adbed30a3c642c14853d6a8d8fc71557cf3ef34ba8a34ac8f15a47",
+      "source_policy.py": "d8f5c8cfd6aa2dace4ae29952ab0bd4b9f1ec8754ff7a157303a541399dff4f2",
+      "tools.py": "8325c88edd63aedbc81baeb02fe9c1e5ca70774a76ca6a8e911b690f698962f7"
+    },
+    "prompts_sha256": {
+      "chat.md": "0aee59fabe0d1c1fb7b7f5b184de8b719d0f189077f15e2336c9fc520890f36a",
+      "coverage.md": "20f6371851014002141a2b2f1c7eedb7597ac0c0031784d8cd1e16f75016f2ec",
+      "coverage_quote_review.md": "44ed4386d003b20a413826b6e42bac8de09c0feb11998513a7bb0edebd2a151a",
+      "coverage_recheck.md": "75b817e3f9a6316844e192a06b0f5e85701db9a760a9615cced4fa37a4cf6a1d",
+      "evalset.md": "3410894e7edde4e4cbe6890b0afe5e6674fec718b7b533b6ef8e5559d6e19ab2",
+      "evalset_ambiguity.md": "9088da57104feee8f7de996f2ac35e62a86d709f48a4bed84e346a02478ccfe2",
+      "evalset_ambiguity_source.md": "144887513f04e07360a9c9bab6f45b1941deb8330d29ec00b04b41801900bebe",
+      "evalset_cross.md": "b97b960bf1d838efe91c0636c601875e1dfb598b7f1129d2527385a2279a89b5",
+      "evalset_refusal.md": "04cc414543ba303602d1aa9d0f4a178905c3e08afbfcd5456dd60e67d5b6405c",
+      "evalset_review.md": "3091ab88abaf02f4beacd0838f8a6b0d7367b44e49ddea0f5b13073b4a4b7d0f",
+      "evalset_single_source.md": "04a38baf8b9b2e7b6a288faf282bd9a19017282986dbb8764aee02b6888b497d",
+      "generate.md": "faae5c8b925688aa84601a46d8083c7603ac31c8200ec733e7aa15c0c8e3ab0c",
+      "intake.md": "fd974434721f224f0fe24691b3925ed02ec6bb0e1cab1f5350b02e683fe3e136",
+      "judge.md": "4dd4c90c5daab2b889d2a8921b37383f86b22cad08764aa4cc6daa0647cffaef",
+      "scope.md": "4f98c4f38c79cc1bade52a185abc330fd65ea771e01341f5bd5db30f6564df25",
+      "select_tools.md": "330ea7095581f801fde4d521bd243ed8e44cd977ac23274d10e9d2397bf8ecc4",
+      "tools.md": "4677924c996a2e42e2a6c4d27d3d7272b9c4eceada1c6389fd48c90bc3f64511"
+    },
+    "python_version": "3.12.14",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M",
+    "provider": "ollama"
+  },
+  "elapsed_seconds": 11.442,
+  "finished_at": "2026-11-27T10:27:20.311925+00:00",
+  "inputs_changed_during_replay": false
+}

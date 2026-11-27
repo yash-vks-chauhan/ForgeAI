@@ -1,0 +1,80 @@
+{
+  "results_sha256": "c3b031ae499807e2bbd4b54ec2ace9a75e69dc54c4f42359a59b937f45be486a",
+  "probes_sha256": "4d865eb6d1f99d46e36c897416ffd38ce18284d50a3d2adfa66064a37b9b327f",
+  "provenance_bound_to_inputs": true,
+  "checks": [
+    {
+      "id": "p01",
+      "status": "answer",
+      "cited_sources": [
+        "signed-release-bulletin.pdf",
+        "volunteer-desk-guide.txt",
+        "weekend-loan-slots.md"
+      ],
+      "trace_sources": [
+        "signed-release-bulletin.pdf",
+        "volunteer-desk-guide.txt",
+        "weekend-loan-slots.md"
+      ]
+    },
+    {
+      "id": "p02",
+      "status": "answer",
+      "cited_sources": [
+        "signed-release-bulletin.pdf",
+        "volunteer-desk-guide.txt",
+        "weekend-loan-slots.md"
+      ],
+      "trace_sources": [
+        "signed-release-bulletin.pdf",
+        "volunteer-desk-guide.txt",
+        "weekend-loan-slots.md"
+      ]
+    },
+    {
+      "id": "p03",
+      "status": "clarify",
+      "cited_sources": [
+        "weekend-loan-slots.md"
+      ],
+      "trace_sources": [
+        "weekend-loan-slots.md"
+      ]
+    },
+    {
+      "id": "p04",
+      "status": "clarify",
+      "cited_sources": [
+        "volunteer-desk-guide.txt"
+      ],
+      "trace_sources": [
+        "signed-release-bulletin.pdf",
+        "volunteer-desk-guide.txt",
+        "weekend-loan-slots.md"
+      ]
+    },
+    {
+      "id": "p05",
+      "status": "refuse",
+      "cited_sources": [
+        "volunteer-desk-guide.txt"
+      ],
+      "trace_sources": [
+        "volunteer-desk-guide.txt",
+        "weekend-loan-slots.md"
+      ]
+    },
+    {
+      "id": "p06",
+      "status": "refuse",
+      "cited_sources": [],
+      "trace_sources": []
+    }
+  ],
+  "review": {
+    "reviewer": "Independent Codex probe review",
+    "passed": 6,
+    "failed": 0,
+    "unscored": 0
+  }
+}

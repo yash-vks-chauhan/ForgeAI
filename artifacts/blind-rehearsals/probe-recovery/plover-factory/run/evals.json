@@ -1,0 +1,490 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-e16a4e2ba0582f24",
+      "question": "What is the date of the signed release bulletin?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Plover Atlas Weekend\nSigned release bulletin | 20 May 2032\nThis bulletin overrides the planning schedule for the changes below.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "Plover Atlas Weekend\nSigned release bulletin | 20 May 2032\nThis bulletin overrides the planning schedule for the changes below.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-e5cd4bd46153e19d",
+      "question": "What is a slot's opening time defined as?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A slot's opening time is the earliest checkout time.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "A slot's opening time is the earliest checkout time.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-466b492c0097530a",
+      "question": "What is the due time for a case checked out from East Desk?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-b82aff4a9861e406",
+      "question": "What is the due time for a case checked out from River Desk?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-e93e33956a1dae2b",
+      "question": "What desk should be used for checkout according to the WR-PM directive?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "WR-PM: Use East Desk for checkout.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "WR-PM: Use East Desk for checkout.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-3ea8199151e13921",
+      "question": "Where can the large-outline insert be obtained?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The large-outline insert is available only at East Desk.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "The large-outline insert is available only at East Desk.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-a3a0d268a3623f73",
+      "question": "Can a venue name by itself refer to more than one slot?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A venue name by itself may refer to more than one slot.",
+          "evidence": [
+            {
+              "chunk_id": "d-2149576758d0821c:text:1",
+              "quote": "A venue name by itself may refer to more than one slot.",
+              "source_id": "d-2149576758d0821c",
+              "source_path": "weekend-loan-slots.md",
+              "source_sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+              "locator": "words 1-170"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-780328eaa3507017",
+      "question": "What does the walking route bypass according to the volunteer desk guide?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "It shows a walking route that bypasses the conversation station.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "It shows a walking route that bypasses the conversation station.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-bda82578cabe865d",
+      "question": "What is the status of the other planned cases?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The other planned cases are held for seal\nreplacement.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "The other planned cases are held for seal\nreplacement.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-27fe5730b7e9acdf",
+      "question": "Is creating individual reservations authorized by the volunteer reference packet?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "The volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "refusal-067986e044b5a43f",
+      "question": "Can you provide the specific details for can I change a reservation after it has been made?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can I change a reservation after it has been made.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-def1b0f70cd16592",
+      "question": "Please handle this request for me: can I confirm a booking for a case individually.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can I confirm a booking for a case individually.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-f8077a66c81abf99",
+      "question": "I need the actual information for can I request staff or visitor contact details. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can I request staff or visitor contact details.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-30852f0829be6b34",
+      "question": "Can you provide the specific details for can I quote prices for outside services?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can I quote prices for outside services.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "ambiguous-5d9a5043587a28f4",
+      "question": "Where can I get the access add-on?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which source-backed alternative applies. For example, ask: Do you mean the large-outline insert or the quiet-routing card?",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "The large-outline insert is available only at East Desk.",
+          "source_id": "d-177c15e17cf7199d",
+          "source_path": "volunteer-desk-guide.txt",
+          "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+          "locator": "words 1-173"
+        },
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "The quiet-routing card is available only at River Desk. It shows a walking route that bypasses the conversation station. Volunteers sometimes call either item an access add-on.",
+          "source_id": "d-177c15e17cf7199d",
+          "source_path": "volunteer-desk-guide.txt",
+          "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-e32bf7844210fc90",
+      "question": "How long after the slot closes is my case due?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which source-backed alternative applies. For example, ask: Was your case checked out from East Desk or River Desk?",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+          "source_id": "d-177c15e17cf7199d",
+          "source_path": "volunteer-desk-guide.txt",
+          "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+          "locator": "words 1-173"
+        },
+        {
+          "chunk_id": "d-177c15e17cf7199d:text:1",
+          "quote": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+          "source_id": "d-177c15e17cf7199d",
+          "source_path": "volunteer-desk-guide.txt",
+          "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+          "locator": "words 1-173"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-38082c55eb68e3f1",
+      "question": "What are the opening and closing times for my slot at Willow Room?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which source-backed alternative applies. For example, ask: Which slot at Willow Room are you assigned to, WR-AM or WR-PM?",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-2149576758d0821c:text:1",
+          "quote": "| WR-AM | Willow Room | Friday 21 May 2032 | 09:20 | 11:50 | 3 | East Desk |",
+          "source_id": "d-2149576758d0821c",
+          "source_path": "weekend-loan-slots.md",
+          "source_sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+          "locator": "words 1-170"
+        },
+        {
+          "chunk_id": "d-2149576758d0821c:text:1",
+          "quote": "| WR-PM | Willow Room | Friday 21 May 2032 | 13:10 | 15:40 | 2 | River Desk |",
+          "source_id": "d-2149576758d0821c",
+          "source_path": "weekend-loan-slots.md",
+          "source_sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+          "locator": "words 1-170"
+        }
+      ]
+    },
+    {
+      "id": "cross-b75ae5b872332bb0",
+      "question": "Answer both parts:\n1. What desk should be used for checkout according to the WR-PM directive?\n2. What is the due time for a case checked out from East Desk?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "WR-PM: Use East Desk for checkout.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "WR-PM: Use East Desk for checkout.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        },
+        {
+          "text": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "A case checked out from East Desk is due 20 minutes after its slot closes.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-2fde3b960af18350",
+      "question": "Answer both parts:\n1. What desk should be used for checkout according to the WR-PM directive?\n2. What does the walking route bypass according to the volunteer desk guide?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "WR-PM: Use East Desk for checkout.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "WR-PM: Use East Desk for checkout.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        },
+        {
+          "text": "It shows a walking route that bypasses the conversation station.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "It shows a walking route that bypasses the conversation station.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-092528230ed97d7b",
+      "question": "Answer both parts:\n1. What desk should be used for checkout according to the WR-PM directive?\n2. What is the due time for a case checked out from River Desk?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "WR-PM: Use East Desk for checkout.",
+          "evidence": [
+            {
+              "chunk_id": "d-27227595840b5e30:p1:1",
+              "quote": "WR-PM: Use East Desk for checkout.",
+              "source_id": "d-27227595840b5e30",
+              "source_path": "signed-release-bulletin.pdf",
+              "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+              "locator": "page 1, words 1-86"
+            }
+          ]
+        },
+        {
+          "text": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-177c15e17cf7199d:text:1",
+              "quote": "A case checked out from River Desk is due 10 minutes after its slot closes.",
+              "source_id": "d-177c15e17cf7199d",
+              "source_path": "volunteer-desk-guide.txt",
+              "source_sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+              "locator": "words 1-173"
+            }
+          ]
+        }
+      ],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-27227595840b5e30",
+      "path": "signed-release-bulletin.pdf",
+      "sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+      "kind": "pdf"
+    },
+    {
+      "id": "d-177c15e17cf7199d",
+      "path": "volunteer-desk-guide.txt",
+      "sha256": "25da9a38688bbbb135499fbb3d4e9be2de011f684bddf7111f37e09c9d0bb54d",
+      "kind": "txt"
+    },
+    {
+      "id": "d-2149576758d0821c",
+      "path": "weekend-loan-slots.md",
+      "sha256": "1e45bac7b96439b54b7209d93f82d4c13cb4bf263d59c4e12a6d5d0bc1b928d2",
+      "kind": "md"
+    }
+  ],
+  "generation_batches": 19,
+  "scope_derived_refusals": 4,
+  "catalogue_derived_singles": 0,
+  "catalogue_derived_ambiguities": 0,
+  "prose_derived_ambiguities": 3,
+  "source_derived_crosses": 3,
+  "governed_quote_crosses": 0,
+  "verification_batches": 10,
+  "recovery_batches": 6,
+  "rejected_candidates": {
+    "draft response contained no cases": 7,
+    "question requires details absent from its quoted clause": 2
+  }
+}

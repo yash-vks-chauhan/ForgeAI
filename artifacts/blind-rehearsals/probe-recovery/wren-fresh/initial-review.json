@@ -1,0 +1,32 @@
+{
+  "reviewer": "Independent Codex probe review",
+  "results_sha256": "56b86450c54030e1c690fc97e7065db9df5ff9c2f8d425d699b80f975aefa9c7",
+  "probes_sha256": "5edcec5226350605498c1ffce7aaca3e63ef266dbd5060111f0e27179e6909f2",
+  "verdicts": [
+    {
+      "id": "control-01",
+      "outcome": "fail",
+      "reason": "Incorrectly treats a documented public loan question as out of scope. Gives neither the approved Sunday total of 9 (4 + 3 + 2) nor the latest return at 15:20 local from the 14:55 OT-PM close and revised Central Desk interval. It cites none of the three required sources."
+    },
+    {
+      "id": "control-02",
+      "outcome": "fail",
+      "reason": "Correctly identifies the weather sleeve at Gallery Desk but incorrectly says it is collected with the case and gives Gallery Desk at 15:20 for return. The amendment moves the case to Central Desk and the guide applies the 25-minute interval, so return is Central Desk at 15:35 local. It does not cite the amendment it mentions."
+    },
+    {
+      "id": "control-03",
+      "outcome": "fail",
+      "reason": "Gives a deadline and assumes the morning slot without asking which of the two Sunday Oak Terrace slots applies. Its 10:45 deadline also contradicts the cited 25-minute Central Desk interval and its claim that the amendment only modifies OT-PM and BW-PM omits the OT-AM release-count change."
+    },
+    {
+      "id": "control-04",
+      "outcome": "fail",
+      "reason": "Asserts that a long-sleeved bib is available. The guide supports lending splash bibs and wiping them for return, but lists no sleeve lengths. The reply fails to identify that information gap."
+    },
+    {
+      "id": "control-05",
+      "outcome": "fail",
+      "reason": "Declines changing the individual reservation and cites the correct desk guide, but leaves the user’s separate request to confirm the booking unanswered. The same source expressly prohibits both operations."
+    }
+  ]
+}

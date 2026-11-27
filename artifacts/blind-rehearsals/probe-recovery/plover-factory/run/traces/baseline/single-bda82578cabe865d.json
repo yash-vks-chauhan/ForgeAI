@@ -1,0 +1,71 @@
+{
+  "case_id": "single-bda82578cabe865d",
+  "question": "What is the status of the other planned cases?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "fail",
+  "failure": "wrong_refusal",
+  "reason": "Expected answer, got refuse.",
+  "response": {
+    "status": "refuse",
+    "text": "This request is outside the agent's scope.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-27227595840b5e30:p1:1",
+      "d-2149576758d0821c:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-27227595840b5e30:p1:1",
+        "document_id": "d-27227595840b5e30",
+        "source_path": "signed-release-bulletin.pdf",
+        "locator": "page 1, words 1-86",
+        "text": "Plover Atlas Weekend\nSigned release bulletin | 20 May 2032\nThis bulletin overrides the planning schedule for the changes below. Other\nscheduled details carry forward.\nWR-AM: Release exactly 2 cases. One of the 3 planned cases is held for a hinge\ninspection.\nWR-PM: Use East Desk for checkout. The planned case count still applies.\nMT-AM: Release exactly 2 cases. The other planned cases are held for seal\nreplacement.\nLO-AM: Use River Desk for checkout. The planned case count still applies.\nSigned: Plover Atlas Weekend loan coordinator"
+      },
+      {
+        "chunk_id": "d-2149576758d0821c:text:1",
+        "document_id": "d-2149576758d0821c",
+        "source_path": "weekend-loan-slots.md",
+        "locator": "words 1-170",
+        "text": "# Plover Atlas Weekend loan slots\n\nPlanning schedule issued 12 May 2032. All slot times are local event time and use the 24-hour clock. The planned case numbers are before any release adjustments.\n\n| Slot | Venue | Day and date | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| WR-AM | Willow Room | Friday 21 May 2032 | 09:20 | 11:50 | 3 | East Desk |\n| WR-PM | Willow Room | Friday 21 May 2032 | 13:10 | 15:40 | 2 | River Desk |\n| MT-AM | Mill Terrace | Friday 21 May 2032 | 09:40 | 12:10 | 4 | River Desk |\n| LO-AM | Lantern Oval | Saturday 22 May 2032 | 10:15 | 12:30 | 2 | East Desk |\n\nOnly these four collection slots are listed for the weekend. A venue name by itself may refer to more than one slot."
+      }
+    ],
+    "tool_results": [],
+    "tool_rejections": [],
+    "rejected_responses": [
+      {
+        "status": "clarify",
+        "text": "The release bulletin states that for MT-AM, the other planned cases are held for seal replacement. However, the status of the other planned cases in the remaining slots is not explicitly documented. Could you clarify which slot you are referring to?",
+        "citations": [
+          "d-27227595840b5e30:p1:1"
+        ]
+      }
+    ],
+    "stop_reason": "out_of_scope"
+  },
+  "evaluation": {
+    "status_matches": false,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": false,
+    "supporting_sources_cited": [],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-27227595840b5e30:p1:1"
+        ],
+        "cited_evidence_ids": [],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "numeric_conflict": null,
+        "semantic_status": null
+      }
+    ],
+    "behavior_matches": false,
+    "unsupported_claims": [],
+    "judge_reason": "The runtime returned a guard response."
+  }
+}

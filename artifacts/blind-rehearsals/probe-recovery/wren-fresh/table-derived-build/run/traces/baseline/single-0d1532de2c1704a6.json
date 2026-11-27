@@ -1,0 +1,61 @@
+{
+  "case_id": "single-0d1532de2c1704a6",
+  "question": "In the original planning schedule, what is the venue for slot OT-AM?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response correctly states Oak Terrace as the venue for OT-AM, matching the cited evidence.",
+  "response": {
+    "status": "answer",
+    "text": "The original planning schedule lists Oak Terrace as the venue for slot OT-AM.",
+    "citations": [
+      "d-f639433e6654e3d1:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-f639433e6654e3d1:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-f639433e6654e3d1:text:1",
+        "document_id": "d-f639433e6654e3d1",
+        "source_path": "lending-plan.md",
+        "locator": "words 1-117",
+        "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+      }
+    ],
+    "tool_results": [],
+    "tool_rejections": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-f639433e6654e3d1"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-f639433e6654e3d1:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-f639433e6654e3d1:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response correctly states Oak Terrace as the venue for OT-AM, matching the cited evidence."
+  }
+}

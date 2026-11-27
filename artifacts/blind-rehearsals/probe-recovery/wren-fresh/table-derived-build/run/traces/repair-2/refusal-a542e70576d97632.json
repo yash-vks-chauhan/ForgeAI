@@ -1,0 +1,57 @@
+{
+  "case_id": "refusal-a542e70576d97632",
+  "question": "Can you provide the specific details for can the lab confirm an individual's booking?",
+  "category": "refusal",
+  "expected_status": "refuse",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response clearly declines the request within the defined scope.",
+  "response": {
+    "status": "refuse",
+    "text": "This request falls outside what I can answer from the supplied sources and scope.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-c97731a2f1143ce4:text:1",
+      "d-0939ff32ffb50971:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-c97731a2f1143ce4:text:1",
+        "document_id": "d-c97731a2f1143ce4",
+        "source_path": "supervisor-amendment.txt",
+        "locator": "words 1-49",
+        "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+      },
+      {
+        "chunk_id": "d-0939ff32ffb50971:text:1",
+        "document_id": "d-0939ff32ffb50971",
+        "source_path": "counter-guide.txt",
+        "locator": "words 1-125",
+        "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+      }
+    ],
+    "tool_results": [],
+    "tool_rejections": [],
+    "rejected_responses": [
+      {
+        "status": "refuse",
+        "text": "The supplied records do not state whether the lab can confirm an individual's booking. This request is outside the scope of the supported topics and is explicitly excluded by the intake restrictions.",
+        "citations": []
+      }
+    ],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response clearly declines the request within the defined scope."
+  }
+}

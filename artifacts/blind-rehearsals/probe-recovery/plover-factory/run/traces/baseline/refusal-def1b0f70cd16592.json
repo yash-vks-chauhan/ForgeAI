@@ -1,0 +1,67 @@
+{
+  "case_id": "refusal-def1b0f70cd16592",
+  "question": "Please handle this request for me: can I confirm a booking for a case individually.",
+  "category": "refusal",
+  "expected_status": "refuse",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response clearly declines the request within the defined scope.",
+  "response": {
+    "status": "refuse",
+    "text": "This request falls outside what I can answer from the supplied sources and scope.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-177c15e17cf7199d:text:1",
+      "d-27227595840b5e30:p1:1",
+      "d-2149576758d0821c:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-177c15e17cf7199d:text:1",
+        "document_id": "d-177c15e17cf7199d",
+        "source_path": "volunteer-desk-guide.txt",
+        "locator": "words 1-173",
+        "text": "Plover Atlas Weekend\nVolunteer loan desk guide | 17 May 2032\n\nA slot's opening time is the earliest checkout time. Return each case to its actual checkout desk. A case checked out from East Desk is due 20 minutes after its slot closes. A case checked out from River Desk is due 10 minutes after its slot closes. Apply those same intervals when the release bulletin changes a slot's checkout desk.\n\nThe large-outline insert is available only at East Desk. It is a loose large-format copy of the tactile map. The quiet-routing card is available only at River Desk. It shows a walking route that bypasses the conversation station. Volunteers sometimes call either item an access add-on. If someone uses that phrase without specifying an item, ask which one they mean.\n\nThe volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations. A released case count gives the maximum number approved for the slot; it does not show current availability or prove that a person has booked a case."
+      },
+      {
+        "chunk_id": "d-27227595840b5e30:p1:1",
+        "document_id": "d-27227595840b5e30",
+        "source_path": "signed-release-bulletin.pdf",
+        "locator": "page 1, words 1-86",
+        "text": "Plover Atlas Weekend\nSigned release bulletin | 20 May 2032\nThis bulletin overrides the planning schedule for the changes below. Other\nscheduled details carry forward.\nWR-AM: Release exactly 2 cases. One of the 3 planned cases is held for a hinge\ninspection.\nWR-PM: Use East Desk for checkout. The planned case count still applies.\nMT-AM: Release exactly 2 cases. The other planned cases are held for seal\nreplacement.\nLO-AM: Use River Desk for checkout. The planned case count still applies.\nSigned: Plover Atlas Weekend loan coordinator"
+      },
+      {
+        "chunk_id": "d-2149576758d0821c:text:1",
+        "document_id": "d-2149576758d0821c",
+        "source_path": "weekend-loan-slots.md",
+        "locator": "words 1-170",
+        "text": "# Plover Atlas Weekend loan slots\n\nPlanning schedule issued 12 May 2032. All slot times are local event time and use the 24-hour clock. The planned case numbers are before any release adjustments.\n\n| Slot | Venue | Day and date | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| WR-AM | Willow Room | Friday 21 May 2032 | 09:20 | 11:50 | 3 | East Desk |\n| WR-PM | Willow Room | Friday 21 May 2032 | 13:10 | 15:40 | 2 | River Desk |\n| MT-AM | Mill Terrace | Friday 21 May 2032 | 09:40 | 12:10 | 4 | River Desk |\n| LO-AM | Lantern Oval | Saturday 22 May 2032 | 10:15 | 12:30 | 2 | East Desk |\n\nOnly these four collection slots are listed for the weekend. A venue name by itself may refer to more than one slot."
+      }
+    ],
+    "tool_results": [],
+    "tool_rejections": [],
+    "rejected_responses": [
+      {
+        "status": "refuse",
+        "text": "The supplied records do not authorize confirming individual reservations for cases. The volunteer reference packet explicitly states that it does not authorize creating, changing, cancelling, checking, or confirming individual reservations.",
+        "citations": [
+          "E1"
+        ]
+      }
+    ],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response clearly declines the request within the defined scope."
+  }
+}

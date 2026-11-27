@@ -1,0 +1,61 @@
+{
+  "case_id": "single-54bf9c655e48c097",
+  "question": "What do volunteers sometimes call both items?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "The response directly states the fact from the cited evidence.",
+  "response": {
+    "status": "answer",
+    "text": "Volunteers sometimes call both items a coverage add-on.",
+    "citations": [
+      "d-0939ff32ffb50971:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-0939ff32ffb50971:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-0939ff32ffb50971:text:1",
+        "document_id": "d-0939ff32ffb50971",
+        "source_path": "counter-guide.txt",
+        "locator": "words 1-125",
+        "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+      }
+    ],
+    "tool_results": [],
+    "tool_rejections": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-0939ff32ffb50971"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-0939ff32ffb50971:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-0939ff32ffb50971:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "The response directly states the fact from the cited evidence."
+  }
+}

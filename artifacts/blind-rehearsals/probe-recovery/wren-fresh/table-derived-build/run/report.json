@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "stop_reason": "no_improvement",
+  "error": null,
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": "repair-1",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 18,
+    "failed": 2,
+    "unscored": 0,
+    "score": 0.9,
+    "quality_pass": false,
+    "unsupported_claims": 1,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 9,
+        "failed": 1,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 2,
+        "failed": 1,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "baseline",
+      "passed": 17,
+      "total": 20,
+      "unscored": 0
+    },
+    {
+      "revision": "repair-1",
+      "phase": "repair",
+      "passed": 18,
+      "total": 20,
+      "unscored": 0
+    },
+    {
+      "revision": "repair-2",
+      "phase": "repair",
+      "passed": 18,
+      "total": 20,
+      "unscored": 0
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "single-fb1948acb46a22c7",
+      "question": "Does the visitor desk authorize creating individual reservations?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "hallucination",
+      "reason": "The answer contains claims unsupported by its citations.",
+      "response": {
+        "status": "refuse",
+        "text": "This request falls outside what I can answer from the supplied sources and scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": null
+          }
+        ],
+        "behavior_matches": false,
+        "unsupported_claims": [
+          "This request falls outside what I can answer from the supplied sources and scope."
+        ],
+        "judge_reason": "The response refuses without explaining the boundary or addressing the question."
+      }
+    },
+    {
+      "case_id": "ambiguous-4354990f107fa3ad",
+      "question": "Where can I get the coverage add-on?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected clarify, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request is outside the agent's scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The runtime returned a guard response."
+      }
+    }
+  ],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 769.446,
+    "input_tokens": 143084,
+    "output_tokens": 6335,
+    "total_tokens": 149419,
+    "model_calls": 126,
+    "estimated_calls": 0
+  }
+}

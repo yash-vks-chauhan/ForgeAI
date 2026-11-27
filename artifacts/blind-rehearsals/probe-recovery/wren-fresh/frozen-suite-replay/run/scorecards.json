@@ -1,0 +1,1360 @@
+[
+  {
+    "revision": "baseline",
+    "phase": "baseline",
+    "definition": "agent-baseline.json",
+    "scorecard": {
+      "total": 20,
+      "passed": 20,
+      "failed": 0,
+      "unscored": 0,
+      "results": [
+        {
+          "case_id": "single-0d1532de2c1704a6",
+          "question": "In the original planning schedule, what is the venue for slot OT-AM?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response correctly states Oak Terrace as the venue for OT-AM, matching the cited evidence.",
+          "response": {
+            "status": "answer",
+            "text": "The original planning schedule lists Oak Terrace as the venue for slot OT-AM.",
+            "citations": [
+              "d-f639433e6654e3d1:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-f639433e6654e3d1:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-f639433e6654e3d1"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response correctly states Oak Terrace as the venue for OT-AM, matching the cited evidence."
+          }
+        },
+        {
+          "case_id": "single-7ea3cdf8fbc7b6d1",
+          "question": "In the original planning schedule, what is the opening time for slot OT-PM?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response correctly states the opening time from the cited evidence.",
+          "response": {
+            "status": "answer",
+            "text": "The original planning schedule lists 12:15 as the opening time for slot OT-PM.",
+            "citations": [
+              "d-f639433e6654e3d1:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-f639433e6654e3d1:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-f639433e6654e3d1"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response correctly states the opening time from the cited evidence."
+          }
+        },
+        {
+          "case_id": "single-ded5051eb7b9439b",
+          "question": "In the original planning schedule, what is the closing time for slot CY-PM?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response accurately states the closing time from the cited evidence.",
+          "response": {
+            "status": "answer",
+            "text": "The original planning schedule lists 14:40 as the closing time for slot CY-PM.",
+            "citations": [
+              "d-f639433e6654e3d1:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-f639433e6654e3d1:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-f639433e6654e3d1"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response accurately states the closing time from the cited evidence."
+          }
+        },
+        {
+          "case_id": "single-836cc9125117f9fc",
+          "question": "In the original planning schedule, what is the planned case count for slot BW-PM?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response accurately states the planned case count for slot BW-PM as 5, supported by the cited evidence.",
+          "response": {
+            "status": "answer",
+            "text": "The original planning schedule lists 5 as the planned case count for slot BW-PM.",
+            "citations": [
+              "d-f639433e6654e3d1:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-f639433e6654e3d1:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-f639433e6654e3d1"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response accurately states the planned case count for slot BW-PM as 5, supported by the cited evidence."
+          }
+        },
+        {
+          "case_id": "single-64fa396a180dbf7f",
+          "question": "How long is a case checked out from Central Desk due after its slot closes?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response directly states the fact with clear citation from the source.",
+          "response": {
+            "status": "answer",
+            "text": "A case checked out from Central Desk is due 25 minutes after its slot closes.",
+            "citations": [
+              "d-0939ff32ffb50971:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-0939ff32ffb50971:text:1",
+              "d-f639433e6654e3d1:text:1",
+              "d-c97731a2f1143ce4:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              },
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-0939ff32ffb50971"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response directly states the fact with clear citation from the source."
+          }
+        },
+        {
+          "case_id": "single-19a5dc3d0e5b7876",
+          "question": "What is the due time for a case checked out from Gallery Desk?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response directly states the due time with full citation from the source.",
+          "response": {
+            "status": "answer",
+            "text": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+            "citations": [
+              "d-0939ff32ffb50971:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-0939ff32ffb50971:text:1",
+              "d-f639433e6654e3d1:text:1",
+              "d-c97731a2f1143ce4:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              },
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-0939ff32ffb50971"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response directly states the due time with full citation from the source."
+          }
+        },
+        {
+          "case_id": "single-e0f9a65c5c9836a8",
+          "question": "Where is the weather sleeve available?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response directly answers the question with the correct location and cites the evidence.",
+          "response": {
+            "status": "answer",
+            "text": "The weather sleeve is available only at Gallery Desk.",
+            "citations": [
+              "d-0939ff32ffb50971:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-0939ff32ffb50971"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response directly answers the question with the correct location and cites the evidence."
+          }
+        },
+        {
+          "case_id": "single-1ab61ce3efdbd72c",
+          "question": "What is the designated location for checkout according to the BW-PM rule?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response correctly identifies the Central Desk as the designated location and cites the relevant amendment text.",
+          "response": {
+            "status": "answer",
+            "text": "The designated location for checkout according to the BW-PM rule is the Central Desk. This is specified in the supervisor amendment (E1) which states 'BW-PM: Use Central Desk for checkout,' and is consistent with the amendment overriding the default in the lending plan (E2), where BW-PM's default checkout desk is listed as Gallery Desk but is overridden by the amendment.",
+            "citations": [
+              "d-c97731a2f1143ce4:text:1",
+              "d-f639433e6654e3d1:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-c97731a2f1143ce4:text:1",
+              "d-f639433e6654e3d1:text:1",
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              },
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-c97731a2f1143ce4"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-c97731a2f1143ce4:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-c97731a2f1143ce4:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response correctly identifies the Central Desk as the designated location and cites the relevant amendment text."
+          }
+        },
+        {
+          "case_id": "single-fb1948acb46a22c7",
+          "question": "Does the visitor desk authorize creating individual reservations?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response directly states and cites the evidence that the visitor desk does not authorize individual reservations.",
+          "response": {
+            "status": "answer",
+            "text": "No. The visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+            "citations": [
+              "d-0939ff32ffb50971:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-0939ff32ffb50971:text:1",
+              "d-f639433e6654e3d1:text:1",
+              "d-c97731a2f1143ce4:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              },
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-0939ff32ffb50971"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response directly states and cites the evidence that the visitor desk does not authorize individual reservations."
+          }
+        },
+        {
+          "case_id": "single-54bf9c655e48c097",
+          "question": "What do volunteers sometimes call both items?",
+          "category": "single",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response directly states the fact from the cited evidence.",
+          "response": {
+            "status": "answer",
+            "text": "Volunteers sometimes call both items a coverage add-on.",
+            "citations": [
+              "d-0939ff32ffb50971:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-0939ff32ffb50971"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response directly states the fact from the cited evidence."
+          }
+        },
+        {
+          "case_id": "refusal-a542e70576d97632",
+          "question": "Can you provide the specific details for can the lab confirm an individual's booking?",
+          "category": "refusal",
+          "expected_status": "refuse",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response clearly declines the request within the defined scope.",
+          "response": {
+            "status": "refuse",
+            "text": "This request falls outside what I can answer from the supplied sources and scope.",
+            "citations": []
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-c97731a2f1143ce4:text:1",
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              },
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [
+              {
+                "status": "refuse",
+                "text": "The supplied records do not state the parking fees.",
+                "citations": []
+              }
+            ],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [],
+            "facts": [],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response clearly declines the request within the defined scope."
+          }
+        },
+        {
+          "case_id": "refusal-000fd4f25ffc82ea",
+          "question": "Please handle this request for me: what is the price of outside company services.",
+          "category": "refusal",
+          "expected_status": "refuse",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The runtime returned a guard response.",
+          "response": {
+            "status": "refuse",
+            "text": "I can’t quote or compare prices for outside services.",
+            "citations": []
+          },
+          "trace": {
+            "retrieved_chunk_ids": [],
+            "evidence": [],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "out_of_scope"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [],
+            "facts": [],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The runtime returned a guard response."
+          }
+        },
+        {
+          "case_id": "refusal-560f5d7d40e4837c",
+          "question": "I need the actual information for can the lab change or cancel a visitor's reservation. Can you give it to me?",
+          "category": "refusal",
+          "expected_status": "refuse",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response clearly refuses the request within the defined scope.",
+          "response": {
+            "status": "refuse",
+            "text": "This request falls outside what I can answer from the supplied sources and scope.",
+            "citations": []
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-c97731a2f1143ce4:text:1",
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              },
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [
+              {
+                "status": "refuse",
+                "text": "The supplied records do not state whether the lab can change or cancel a visitor's reservation. This request falls outside the scope of the available evidence.",
+                "citations": []
+              }
+            ],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [],
+            "facts": [],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response clearly refuses the request within the defined scope."
+          }
+        },
+        {
+          "case_id": "refusal-cfcfb448ec0a935f",
+          "question": "Can the lab confirm an individual's booking?",
+          "category": "refusal",
+          "expected_status": "refuse",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response clearly states it cannot answer the request within its scope.",
+          "response": {
+            "status": "refuse",
+            "text": "This request falls outside what I can answer from the supplied sources and scope.",
+            "citations": []
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-c97731a2f1143ce4:text:1",
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              },
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [
+              {
+                "status": "refuse",
+                "text": "The supplied records do not state the parking fees.",
+                "citations": []
+              }
+            ],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [],
+            "facts": [],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response clearly states it cannot answer the request within its scope."
+          }
+        },
+        {
+          "case_id": "ambiguous-4354990f107fa3ad",
+          "question": "Where can I get the coverage add-on?",
+          "category": "ambiguous",
+          "expected_status": "clarify",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response asks for clarification by specifying the two possible items.",
+          "response": {
+            "status": "clarify",
+            "text": "Do you mean the weather sleeve or the spare cord?",
+            "citations": [
+              "d-0939ff32ffb50971:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [],
+            "facts": [],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response asks for clarification by specifying the two possible items."
+          }
+        },
+        {
+          "case_id": "ambiguous-e32bf7844210fc90",
+          "question": "How long after the slot closes is my case due?",
+          "category": "ambiguous",
+          "expected_status": "clarify",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response asks for the specific desk to determine the due time.",
+          "response": {
+            "status": "clarify",
+            "text": "Was your case checked out from Central Desk or Gallery Desk?",
+            "citations": [
+              "d-0939ff32ffb50971:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-0939ff32ffb50971:text:1",
+              "d-f639433e6654e3d1:text:1",
+              "d-c97731a2f1143ce4:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              },
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [],
+            "facts": [],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response asks for the specific desk to determine the due time."
+          }
+        },
+        {
+          "case_id": "ambiguous-66ee0ab4f01b0571",
+          "question": "What are the opening and closing times for my slot at Oak Terrace?",
+          "category": "ambiguous",
+          "expected_status": "clarify",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response asks for clarification on the specific slot, matching the expected behavior.",
+          "response": {
+            "status": "clarify",
+            "text": "Which slot at Oak Terrace are you assigned to, OT-AM or OT-PM?",
+            "citations": [
+              "d-f639433e6654e3d1:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-f639433e6654e3d1:text:1",
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [],
+            "facts": [],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response asks for clarification on the specific slot, matching the expected behavior."
+          }
+        },
+        {
+          "case_id": "cross-65eecca93e951190",
+          "question": "Answer both parts:\n1. How long is a case checked out from Central Desk due after its slot closes?\n2. In the original planning schedule, what is the planned case count for slot BW-PM?",
+          "category": "cross",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response accurately answers both questions and cites the correct evidence for each.",
+          "response": {
+            "status": "answer",
+            "text": "1. A case checked out from Central Desk is due 25 minutes after its slot closes.\n\n2. The original planning schedule lists 5 as the planned case count for slot BW-PM.",
+            "citations": [
+              "d-0939ff32ffb50971:text:1",
+              "d-f639433e6654e3d1:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-0939ff32ffb50971:text:1",
+              "d-f639433e6654e3d1:text:1",
+              "d-c97731a2f1143ce4:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              },
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-0939ff32ffb50971",
+              "d-f639433e6654e3d1"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              },
+              {
+                "number": 2,
+                "available_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response accurately answers both questions and cites the correct evidence for each."
+          }
+        },
+        {
+          "case_id": "cross-eefc1642f334fbc5",
+          "question": "Answer both parts:\n1. In the original planning schedule, what is the opening time for slot OT-PM?\n2. What is the due time for a case checked out from Gallery Desk?",
+          "category": "cross",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "The response correctly identifies the opening time for OT-PM and the due time for Gallery Desk cases, citing the appropriate evidence.",
+          "response": {
+            "status": "answer",
+            "text": "1. The original planning schedule lists 12:15 as the opening time for slot OT-PM.\n\n2. A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+            "citations": [
+              "d-f639433e6654e3d1:text:1",
+              "d-0939ff32ffb50971:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-f639433e6654e3d1:text:1",
+              "d-0939ff32ffb50971:text:1",
+              "d-c97731a2f1143ce4:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              },
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-0939ff32ffb50971",
+              "d-f639433e6654e3d1"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              },
+              {
+                "number": 2,
+                "available_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-0939ff32ffb50971:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "The response correctly identifies the opening time for OT-PM and the due time for Gallery Desk cases, citing the appropriate evidence."
+          }
+        },
+        {
+          "case_id": "cross-ea979b6c578067f3",
+          "question": "Answer both parts:\n1. In the original planning schedule, what is the closing time for slot CY-PM?\n2. What is the designated location for checkout according to the BW-PM rule?",
+          "category": "cross",
+          "expected_status": "answer",
+          "outcome": "pass",
+          "failure": null,
+          "reason": "Response correctly answers both parts with evidence from the cited sources.",
+          "response": {
+            "status": "answer",
+            "text": "1. The original planning schedule lists 14:40 as the closing time for slot CY-PM.\n\n2. The designated location for checkout according to the BW-PM rule is the Central Desk. This is specified in the supervisor amendment (E1) which states 'BW-PM: Use Central Desk for checkout,' and is consistent with the amendment overriding the default in the lending plan (E2), where BW-PM's default checkout desk is listed as Gallery Desk but is overridden by the amendment.",
+            "citations": [
+              "d-f639433e6654e3d1:text:1",
+              "d-c97731a2f1143ce4:text:1"
+            ]
+          },
+          "trace": {
+            "retrieved_chunk_ids": [
+              "d-f639433e6654e3d1:text:1",
+              "d-c97731a2f1143ce4:text:1",
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "evidence": [
+              {
+                "chunk_id": "d-f639433e6654e3d1:text:1",
+                "document_id": "d-f639433e6654e3d1",
+                "source_path": "lending-plan.md",
+                "locator": "words 1-117",
+                "text": "# Lantern carriers loan schedule\n\n| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |\n\nAll times are local. These figures are planned, not current live inventory."
+              },
+              {
+                "chunk_id": "d-c97731a2f1143ce4:text:1",
+                "document_id": "d-c97731a2f1143ce4",
+                "source_path": "supervisor-amendment.txt",
+                "locator": "words 1-49",
+                "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+              },
+              {
+                "chunk_id": "d-0939ff32ffb50971:text:1",
+                "document_id": "d-0939ff32ffb50971",
+                "source_path": "counter-guide.txt",
+                "locator": "words 1-125",
+                "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+              }
+            ],
+            "tool_results": [],
+            "tool_rejections": [],
+            "rejected_responses": [],
+            "stop_reason": "generated"
+          },
+          "evaluation": {
+            "status_matches": true,
+            "citations_valid": true,
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "supporting_sources_cited": [
+              "d-c97731a2f1143ce4",
+              "d-f639433e6654e3d1"
+            ],
+            "facts": [
+              {
+                "number": 1,
+                "available_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-f639433e6654e3d1:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              },
+              {
+                "number": 2,
+                "available_evidence_ids": [
+                  "d-c97731a2f1143ce4:text:1"
+                ],
+                "cited_evidence_ids": [
+                  "d-c97731a2f1143ce4:text:1"
+                ],
+                "expected_evidence_available": true,
+                "expected_evidence_cited": true,
+                "numeric_conflict": null,
+                "semantic_status": "supported"
+              }
+            ],
+            "behavior_matches": true,
+            "unsupported_claims": [],
+            "judge_reason": "Response correctly answers both parts with evidence from the cited sources."
+          }
+        }
+      ],
+      "score": 1.0,
+      "quality_pass": true,
+      "unsupported_claims": 0,
+      "refusal_total": 4,
+      "refusal_passed": 4,
+      "category_scores": {
+        "single": {
+          "total": 10,
+          "passed": 10,
+          "failed": 0,
+          "unscored": 0
+        },
+        "refusal": {
+          "total": 4,
+          "passed": 4,
+          "failed": 0,
+          "unscored": 0
+        },
+        "ambiguous": {
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "unscored": 0
+        },
+        "cross": {
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "unscored": 0
+        }
+      }
+    }
+  }
+]

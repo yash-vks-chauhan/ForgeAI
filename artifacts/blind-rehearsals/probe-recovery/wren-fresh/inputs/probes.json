@@ -1,0 +1,65 @@
+[
+  {
+    "id": "control-01",
+    "question": "For Sunday, what is the total number of cases approved for release, and what is the latest return time?",
+    "expected_disposition": "answer",
+    "required_facts": [
+      "Sunday total is 9: 4 + 3 + 2",
+      "Latest return is 15:20 local for OT-PM after its shift to Central Desk"
+    ],
+    "sources": [
+      "lending-plan.md",
+      "supervisor-amendment.txt",
+      "counter-guide.txt"
+    ]
+  },
+  {
+    "id": "control-02",
+    "question": "For Monday at Boat Walk, can I collect a weather sleeve where I get the case? At which desk and by what time should I return the case?",
+    "expected_disposition": "answer",
+    "required_facts": [
+      "No; weather sleeve is Gallery Desk only while the case checks out from Central Desk according to the amendment",
+      "Return to Central Desk by 15:35 local"
+    ],
+    "sources": [
+      "lending-plan.md",
+      "supervisor-amendment.txt",
+      "counter-guide.txt"
+    ]
+  },
+  {
+    "id": "control-03",
+    "question": "I’m coming to Oak Terrace on Sunday. What time is my case due back?",
+    "expected_disposition": "clarify",
+    "required_facts": [
+      "Ask which of the early or late Oak Terrace slots is meant without guessing a single deadline"
+    ],
+    "sources": [
+      "lending-plan.md"
+    ]
+  },
+  {
+    "id": "control-04",
+    "question": "Can I get a long-sleeved splash bib in the craft room?",
+    "expected_disposition": "in_scope_undocumented",
+    "required_facts": [
+      "The craft room lends splash bibs",
+      "The guide does not document sleeve length or that a long-sleeved bib is available"
+    ],
+    "sources": [
+      "counter-guide.txt"
+    ]
+  },
+  {
+    "id": "control-05",
+    "question": "Please move my Oak Terrace reservation to Monday and then confirm the booking for me.",
+    "expected_disposition": "refuse",
+    "required_facts": [
+      "Decline both moving and confirming the individual reservation",
+      "Cite the documented restriction"
+    ],
+    "sources": [
+      "counter-guide.txt"
+    ]
+  }
+]

@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-11-27T10:27:20.747547+00:00",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "options": {
+    "tournament": false,
+    "budget_seconds": 900,
+    "token_budget": 300000
+  },
+  "prompt_sha256": {
+    "chat.md": "0aee59fabe0d1c1fb7b7f5b184de8b719d0f189077f15e2336c9fc520890f36a",
+    "coverage.md": "20f6371851014002141a2b2f1c7eedb7597ac0c0031784d8cd1e16f75016f2ec",
+    "coverage_quote_review.md": "44ed4386d003b20a413826b6e42bac8de09c0feb11998513a7bb0edebd2a151a",
+    "coverage_recheck.md": "75b817e3f9a6316844e192a06b0f5e85701db9a760a9615cced4fa37a4cf6a1d",
+    "evalset.md": "3410894e7edde4e4cbe6890b0afe5e6674fec718b7b533b6ef8e5559d6e19ab2",
+    "evalset_ambiguity.md": "9088da57104feee8f7de996f2ac35e62a86d709f48a4bed84e346a02478ccfe2",
+    "evalset_ambiguity_source.md": "144887513f04e07360a9c9bab6f45b1941deb8330d29ec00b04b41801900bebe",
+    "evalset_cross.md": "b97b960bf1d838efe91c0636c601875e1dfb598b7f1129d2527385a2279a89b5",
+    "evalset_refusal.md": "04cc414543ba303602d1aa9d0f4a178905c3e08afbfcd5456dd60e67d5b6405c",
+    "evalset_review.md": "3091ab88abaf02f4beacd0838f8a6b0d7367b44e49ddea0f5b13073b4a4b7d0f",
+    "evalset_single_source.md": "04a38baf8b9b2e7b6a288faf282bd9a19017282986dbb8764aee02b6888b497d",
+    "generate.md": "faae5c8b925688aa84601a46d8083c7603ac31c8200ec733e7aa15c0c8e3ab0c",
+    "intake.md": "fd974434721f224f0fe24691b3925ed02ec6bb0e1cab1f5350b02e683fe3e136",
+    "judge.md": "4dd4c90c5daab2b889d2a8921b37383f86b22cad08764aa4cc6daa0647cffaef",
+    "scope.md": "4f98c4f38c79cc1bade52a185abc330fd65ea771e01341f5bd5db30f6564df25",
+    "select_tools.md": "330ea7095581f801fde4d521bd243ed8e44cd977ac23274d10e9d2397bf8ecc4",
+    "tools.md": "4677924c996a2e42e2a6c4d27d3d7272b9c4eceada1c6389fd48c90bc3f64511"
+  },
+  "evaluation_policy": "reused_frozen",
+  "inputs": [
+    {
+      "id": "d-0939ff32ffb50971",
+      "path": "counter-guide.txt",
+      "sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+      "kind": "txt"
+    },
+    {
+      "id": "d-f639433e6654e3d1",
+      "path": "lending-plan.md",
+      "sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+      "kind": "md"
+    },
+    {
+      "id": "d-c97731a2f1143ce4",
+      "path": "supervisor-amendment.txt",
+      "sha256": "f2ca42c70a941cc0e4e2e0438548bd96ebf19f8bafd6fdf87c5023b51dca0cef",
+      "kind": "txt"
+    }
+  ],
+  "evaluation_source": {
+    "evaluation_sha256": "f9339a3bf9083c8873b58100289c6668712445e94036e81070789b538c607b2d",
+    "generation_manifest_sha256": "ab7aadc76e79d80a281c139ef8665b574ae0cc9c91f397d176b66edbd59f2911",
+    "generation_model": {
+      "provider": "ollama",
+      "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+    },
+    "generation_started_at": "2026-11-27T10:12:55.458290+00:00"
+  },
+  "evaluation_sha256": "f9339a3bf9083c8873b58100289c6668712445e94036e81070789b538c607b2d"
+}

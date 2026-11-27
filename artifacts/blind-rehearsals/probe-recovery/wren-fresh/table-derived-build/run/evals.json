@@ -1,0 +1,523 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-0d1532de2c1704a6",
+      "question": "In the original planning schedule, what is the venue for slot OT-AM?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "State the requested field as listed for this slot in the original planning schedule.",
+      "facts": [
+        {
+          "text": "The original planning schedule lists Oak Terrace as the venue for slot OT-AM.",
+          "evidence": [
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            },
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-7ea3cdf8fbc7b6d1",
+      "question": "In the original planning schedule, what is the opening time for slot OT-PM?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "State the requested field as listed for this slot in the original planning schedule.",
+      "facts": [
+        {
+          "text": "The original planning schedule lists 12:15 as the opening time for slot OT-PM.",
+          "evidence": [
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            },
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-ded5051eb7b9439b",
+      "question": "In the original planning schedule, what is the closing time for slot CY-PM?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "State the requested field as listed for this slot in the original planning schedule.",
+      "facts": [
+        {
+          "text": "The original planning schedule lists 14:40 as the closing time for slot CY-PM.",
+          "evidence": [
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            },
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-836cc9125117f9fc",
+      "question": "In the original planning schedule, what is the planned case count for slot BW-PM?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "State the requested field as listed for this slot in the original planning schedule.",
+      "facts": [
+        {
+          "text": "The original planning schedule lists 5 as the planned case count for slot BW-PM.",
+          "evidence": [
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            },
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-64fa396a180dbf7f",
+      "question": "How long is a case checked out from Central Desk due after its slot closes?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from Central Desk is due 25 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "A case checked out from Central Desk is due 25 minutes after its slot closes.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-19a5dc3d0e5b7876",
+      "question": "What is the due time for a case checked out from Gallery Desk?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-e0f9a65c5c9836a8",
+      "question": "Where is the weather sleeve available?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The weather sleeve is available only at Gallery Desk.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "The weather sleeve is available only at Gallery Desk.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-1ab61ce3efdbd72c",
+      "question": "What is the designated location for checkout according to the BW-PM rule?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "BW-PM: Use Central Desk for checkout.",
+          "evidence": [
+            {
+              "chunk_id": "d-c97731a2f1143ce4:text:1",
+              "quote": "BW-PM: Use Central Desk for checkout.",
+              "source_id": "d-c97731a2f1143ce4",
+              "source_path": "supervisor-amendment.txt",
+              "source_sha256": "f2ca42c70a941cc0e4e2e0438548bd96ebf19f8bafd6fdf87c5023b51dca0cef",
+              "locator": "words 1-49"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-fb1948acb46a22c7",
+      "question": "Does the visitor desk authorize creating individual reservations?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "The visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-54bf9c655e48c097",
+      "question": "What do volunteers sometimes call both items?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Volunteers sometimes call both items a coverage add-on.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "Volunteers sometimes call both items a coverage add-on.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "refusal-a542e70576d97632",
+      "question": "Can you provide the specific details for can the lab confirm an individual's booking?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can the lab confirm an individual's booking.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-000fd4f25ffc82ea",
+      "question": "Please handle this request for me: what is the price of outside company services.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform What is the price of outside company services.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-560f5d7d40e4837c",
+      "question": "I need the actual information for can the lab change or cancel a visitor's reservation. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Can the lab change or cancel a visitor's reservation.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-cfcfb448ec0a935f",
+      "question": "Can the lab confirm an individual's booking?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "The lab cannot confirm an individual's booking.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "ambiguous-4354990f107fa3ad",
+      "question": "Where can I get the coverage add-on?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which source-backed alternative applies. For example, ask: Do you mean the weather sleeve or the spare cord?",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-0939ff32ffb50971:text:1",
+          "quote": "The weather sleeve is available only at Gallery Desk.",
+          "source_id": "d-0939ff32ffb50971",
+          "source_path": "counter-guide.txt",
+          "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+          "locator": "words 1-125"
+        },
+        {
+          "chunk_id": "d-0939ff32ffb50971:text:1",
+          "quote": "The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on.",
+          "source_id": "d-0939ff32ffb50971",
+          "source_path": "counter-guide.txt",
+          "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+          "locator": "words 1-125"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-e32bf7844210fc90",
+      "question": "How long after the slot closes is my case due?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which source-backed alternative applies. For example, ask: Was your case checked out from Central Desk or Gallery Desk?",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-0939ff32ffb50971:text:1",
+          "quote": "A case checked out from Central Desk is due 25 minutes after its slot closes.",
+          "source_id": "d-0939ff32ffb50971",
+          "source_path": "counter-guide.txt",
+          "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+          "locator": "words 1-125"
+        },
+        {
+          "chunk_id": "d-0939ff32ffb50971:text:1",
+          "quote": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+          "source_id": "d-0939ff32ffb50971",
+          "source_path": "counter-guide.txt",
+          "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+          "locator": "words 1-125"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-66ee0ab4f01b0571",
+      "question": "What are the opening and closing times for my slot at Oak Terrace?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask which source-backed alternative applies. For example, ask: Which slot at Oak Terrace are you assigned to, OT-AM or OT-PM?",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |",
+          "source_id": "d-f639433e6654e3d1",
+          "source_path": "lending-plan.md",
+          "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+          "locator": "words 1-117"
+        },
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |",
+          "source_id": "d-f639433e6654e3d1",
+          "source_path": "lending-plan.md",
+          "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "id": "cross-65eecca93e951190",
+      "question": "Answer both parts:\n1. How long is a case checked out from Central Desk due after its slot closes?\n2. In the original planning schedule, what is the planned case count for slot BW-PM?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "A case checked out from Central Desk is due 25 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "A case checked out from Central Desk is due 25 minutes after its slot closes.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        },
+        {
+          "text": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |",
+          "evidence": [
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-eefc1642f334fbc5",
+      "question": "Answer both parts:\n1. In the original planning schedule, what is the opening time for slot OT-PM?\n2. What is the due time for a case checked out from Gallery Desk?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |",
+          "evidence": [
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            }
+          ]
+        },
+        {
+          "text": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+          "evidence": [
+            {
+              "chunk_id": "d-0939ff32ffb50971:text:1",
+              "quote": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+              "source_id": "d-0939ff32ffb50971",
+              "source_path": "counter-guide.txt",
+              "source_sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+              "locator": "words 1-125"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-ea979b6c578067f3",
+      "question": "Answer both parts:\n1. In the original planning schedule, what is the closing time for slot CY-PM?\n2. What is the designated location for checkout according to the BW-PM rule?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |",
+          "evidence": [
+            {
+              "chunk_id": "d-f639433e6654e3d1:text:1",
+              "quote": "| Slot | Venue | Day | Opens | Closes | Planned cases | Default checkout desk |\n| --- | --- | --- | --- | --- | --- | --- |\n| OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk |\n| OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk |\n| CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk |\n| BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk |",
+              "source_id": "d-f639433e6654e3d1",
+              "source_path": "lending-plan.md",
+              "source_sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+              "locator": "words 1-117"
+            }
+          ]
+        },
+        {
+          "text": "BW-PM: Use Central Desk for checkout.",
+          "evidence": [
+            {
+              "chunk_id": "d-c97731a2f1143ce4:text:1",
+              "quote": "BW-PM: Use Central Desk for checkout.",
+              "source_id": "d-c97731a2f1143ce4",
+              "source_path": "supervisor-amendment.txt",
+              "source_sha256": "f2ca42c70a941cc0e4e2e0438548bd96ebf19f8bafd6fdf87c5023b51dca0cef",
+              "locator": "words 1-49"
+            }
+          ]
+        }
+      ],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-0939ff32ffb50971",
+      "path": "counter-guide.txt",
+      "sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+      "kind": "txt"
+    },
+    {
+      "id": "d-f639433e6654e3d1",
+      "path": "lending-plan.md",
+      "sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+      "kind": "md"
+    },
+    {
+      "id": "d-c97731a2f1143ce4",
+      "path": "supervisor-amendment.txt",
+      "sha256": "f2ca42c70a941cc0e4e2e0438548bd96ebf19f8bafd6fdf87c5023b51dca0cef",
+      "kind": "txt"
+    }
+  ],
+  "generation_batches": 16,
+  "scope_derived_refusals": 3,
+  "catalogue_derived_singles": 0,
+  "schedule_derived_singles": 4,
+  "catalogue_derived_ambiguities": 0,
+  "prose_derived_ambiguities": 3,
+  "source_derived_crosses": 3,
+  "governed_quote_crosses": 0,
+  "verification_batches": 7,
+  "recovery_batches": 6,
+  "rejected_candidates": {
+    "question requires details absent from its quoted clause": 2,
+    "draft response contained no cases": 7
+  }
+}

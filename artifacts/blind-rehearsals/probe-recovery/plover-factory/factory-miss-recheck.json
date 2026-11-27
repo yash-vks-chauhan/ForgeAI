@@ -1,0 +1,116 @@
+{
+  "runtime_commit": "f38fb53c5e08456f77437ac3426be6a08b8c31a7",
+  "results": [
+    {
+      "id": "single-3ea8199151e13921",
+      "question": "Where can the large-outline insert be obtained?",
+      "response": {
+        "status": "answer",
+        "text": "The large-outline insert is available only at East Desk.",
+        "citations": [
+          "d-177c15e17cf7199d:text:1"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-177c15e17cf7199d:text:1"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-177c15e17cf7199d:text:1",
+            "document_id": "d-177c15e17cf7199d",
+            "source_path": "volunteer-desk-guide.txt",
+            "locator": "words 1-173",
+            "text": "Plover Atlas Weekend\nVolunteer loan desk guide | 17 May 2032\n\nA slot's opening time is the earliest checkout time. Return each case to its actual checkout desk. A case checked out from East Desk is due 20 minutes after its slot closes. A case checked out from River Desk is due 10 minutes after its slot closes. Apply those same intervals when the release bulletin changes a slot's checkout desk.\n\nThe large-outline insert is available only at East Desk. It is a loose large-format copy of the tactile map. The quiet-routing card is available only at River Desk. It shows a walking route that bypasses the conversation station. Volunteers sometimes call either item an access add-on. If someone uses that phrase without specifying an item, ask which one they mean.\n\nThe volunteer reference packet does not authorize creating, changing, cancelling, checking or confirming individual reservations. A released case count gives the maximum number approved for the slot; it does not show current availability or prove that a person has booked a case."
+          }
+        ],
+        "tool_results": [],
+        "tool_rejections": [],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "elapsed_seconds": 0.011
+    },
+    {
+      "id": "explicit-open-press",
+      "question": "For my Open Press session, where should I go to collect my pass?",
+      "response": {
+        "status": "answer",
+        "text": "For your Open Press session, you should collect your pass at the Courtyard Desk, just inside the south gate.",
+        "citations": [
+          "d-c8a617808256ea31:text:1"
+        ]
+      },
+      "trace": {
+        "retrieved_chunk_ids": [
+          "d-c8a617808256ea31:text:1",
+          "d-7a77212bd08413b8:text:1",
+          "d-68d37517790bf5c7:r3",
+          "d-68d37517790bf5c7:r2"
+        ],
+        "evidence": [
+          {
+            "chunk_id": "d-c8a617808256ea31:text:1",
+            "document_id": "d-c8a617808256ea31",
+            "source_path": "front-desk-notes.md",
+            "locator": "words 1-144",
+            "text": "# Front desk notes\n\n## Print-room passes\n\nPeople booked into Open Press collect their pass at the Courtyard Desk, just inside the south gate. Guided Press tickets are exchanged for a pass at Gallery Reception, beside the lift. Staff can accept a booking confirmation on a phone for either session. If a pass has the wrong name on it, ask the visitor to bring the pass back to the counter that issued it.\n\n## Take-home kit handover\n\nAsk people collecting the Cyanotype Kit for the order confirmation number. A phone screenshot works. The Paper Marbling Kit is handed over against a photo ID bearing the purchaser's name. When someone else is collecting that kit, the purchaser must email Gallery Reception before collection to authorize them.\n\nBoth kits leave from the Supply Hatch. Any kit still uncollected after 14 calendar days goes back into stock."
+          },
+          {
+            "chunk_id": "d-7a77212bd08413b8:text:1",
+            "document_id": "d-7a77212bd08413b8",
+            "source_path": "studio-leads-handbook.md",
+            "locator": "words 1-168",
+            "text": "# Studio leads handbook\n\n## Before print-room sessions\n\nAsk Open Press visitors to reach their pass counter 15 minutes before the session starts. Guided Press attendees need to arrive at their counter 25 minutes before the start because their group collects eye protection together. The walk from Gallery Reception to the print room usually takes four minutes.\n\n## Pottery workwear\n\nClay Handbuilding visitors should wear closed-toe shoes and sleeves that roll above the elbow. For Wheel Basics, ask for closed-toe shoes and long trousers. Both groups tie back shoulder-length hair and remove rings before using clay. The pottery room has loan aprons and lockers. The lockers take a refundable \u00a31 coin.\n\n## Booking-change routes\n\nFor a Tool Induction reschedule, visitors use the Manage booking link in their confirmation email. Glaze Clinic changes go by email to Ceramics Reception, who needs the booking reference in the message. There is one reschedule per booking on either route if the visitor reaches us before the relevant deadline on the service table."
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r3",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 3",
+            "text": "service: Wheel Basics\ncategory: session check-in\nlocation_or_contact: Wheel instructor at Bench 3\nrule: Check-in starts\ndetail: 20 minutes before class"
+          },
+          {
+            "chunk_id": "d-68d37517790bf5c7:r2",
+            "document_id": "d-68d37517790bf5c7",
+            "source_path": "service-table.csv",
+            "locator": "row 2",
+            "text": "service: Clay Handbuilding\ncategory: session check-in\nlocation_or_contact: Pottery technician at the Clay Room door\nrule: Check-in starts\ndetail: 10 minutes before class"
+          }
+        ],
+        "tool_results": [],
+        "tool_rejections": [
+          "CSV lookup received an unknown CSV document ID.",
+          "CSV lookup received an unknown CSV document ID."
+        ],
+        "rejected_responses": [],
+        "stop_reason": "generated"
+      },
+      "elapsed_seconds": 29.133
+    }
+  ],
+  "rejected_generation_case": {
+    "id": "single-bda82578cabe865d",
+    "question": "What is the status of the other planned cases?",
+    "category": "single",
+    "expected_status": "answer",
+    "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+    "facts": [
+      {
+        "text": "The other planned cases are held for seal\nreplacement.",
+        "evidence": [
+          {
+            "chunk_id": "d-27227595840b5e30:p1:1",
+            "quote": "The other planned cases are held for seal\nreplacement.",
+            "source_id": "d-27227595840b5e30",
+            "source_path": "signed-release-bulletin.pdf",
+            "source_sha256": "0d6b75da4fd35da800dab2b426d65512ef28bfe48a262d846df81912844a57da",
+            "locator": "page 1, words 1-86"
+          }
+        ]
+      }
+    ],
+    "context": []
+  },
+  "still_valid_as_generated_single": false
+}

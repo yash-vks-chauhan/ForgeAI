@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "stop_reason": "quality_target",
+  "error": null,
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 18,
+    "failed": 2,
+    "unscored": 0,
+    "score": 0.9,
+    "quality_pass": true,
+    "unsupported_claims": 0,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 8,
+        "failed": 2,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "What is the policy on staff or visitor contact details?",
+      "status": "unsupported",
+      "reason": "The excerpts do not mention staff or visitor contact details.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "baseline",
+      "passed": 18,
+      "total": 20,
+      "unscored": 0
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "single-3ea8199151e13921",
+      "question": "Where can the large-outline insert be obtained?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected answer, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request falls outside what I can answer from the supplied sources and scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-177c15e17cf7199d:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": null
+          }
+        ],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The response refuses to answer, but the question asks for a location, which requires a direct answer."
+      }
+    },
+    {
+      "case_id": "single-bda82578cabe865d",
+      "question": "What is the status of the other planned cases?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected answer, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request is outside the agent's scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-27227595840b5e30:p1:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": null
+          }
+        ],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The runtime returned a guard response."
+      }
+    }
+  ],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 446.866,
+    "input_tokens": 86710,
+    "output_tokens": 4189,
+    "total_tokens": 90899,
+    "model_calls": 81,
+    "estimated_calls": 0
+  }
+}

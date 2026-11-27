@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "status": "incomplete",
+  "stop_reason": "eval_generation_incomplete",
+  "error": "Generated only 8 of 10 required single cases after 23 batches.",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": null,
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "Which desk is used for checkout during OT-PM according to the supervisor amendment?",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: during, according.",
+      "evidence": []
+    },
+    {
+      "topic": "What is the checkout desk for the OT-AM slot according to the planning sheet?",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: according.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [],
+  "remaining_failures": [],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 263.005,
+    "input_tokens": 28044,
+    "output_tokens": 3354,
+    "total_tokens": 31398,
+    "model_calls": 45,
+    "estimated_calls": 0
+  }
+}

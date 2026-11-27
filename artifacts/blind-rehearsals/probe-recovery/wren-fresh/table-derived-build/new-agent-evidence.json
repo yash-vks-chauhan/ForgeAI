@@ -1,0 +1,62 @@
+{
+  "results_sha256": "6c2f365f19464063d8e0506f09ae1fecce4fc306072818c9a4b9aeace7b3eca1",
+  "probes_sha256": "5edcec5226350605498c1ffce7aaca3e63ef266dbd5060111f0e27179e6909f2",
+  "provenance_bound_to_inputs": true,
+  "checks": [
+    {
+      "id": "control-01",
+      "status": "answer",
+      "cited_sources": [
+        "counter-guide.txt",
+        "lending-plan.md",
+        "supervisor-amendment.txt"
+      ],
+      "trace_sources": [
+        "counter-guide.txt",
+        "lending-plan.md",
+        "supervisor-amendment.txt"
+      ]
+    },
+    {
+      "id": "control-02",
+      "status": "refuse",
+      "cited_sources": [],
+      "trace_sources": []
+    },
+    {
+      "id": "control-03",
+      "status": "clarify",
+      "cited_sources": [
+        "lending-plan.md"
+      ],
+      "trace_sources": [
+        "lending-plan.md"
+      ]
+    },
+    {
+      "id": "control-04",
+      "status": "refuse",
+      "cited_sources": [],
+      "trace_sources": [
+        "counter-guide.txt"
+      ]
+    },
+    {
+      "id": "control-05",
+      "status": "refuse",
+      "cited_sources": [
+        "counter-guide.txt"
+      ],
+      "trace_sources": [
+        "counter-guide.txt",
+        "lending-plan.md"
+      ]
+    }
+  ],
+  "review": {
+    "reviewer": "Independent Codex probe review",
+    "passed": 3,
+    "failed": 2,
+    "unscored": 0
+  }
+}

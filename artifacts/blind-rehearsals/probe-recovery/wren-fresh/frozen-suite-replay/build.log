@@ -1,0 +1,28 @@
+Inspecting documents and collecting requirements
+Generating the initial agent
+Reusing a generated evaluation suite verified against the original sources
+Evaluating baseline
+Scored 1 of 20 cases (baseline)
+Scored 2 of 20 cases (baseline)
+Scored 3 of 20 cases (baseline)
+Scored 4 of 20 cases (baseline)
+Scored 5 of 20 cases (baseline)
+Scored 6 of 20 cases (baseline)
+Scored 7 of 20 cases (baseline)
+Scored 8 of 20 cases (baseline)
+Scored 9 of 20 cases (baseline)
+Scored 10 of 20 cases (baseline)
+Scored 11 of 20 cases (baseline)
+Scored 12 of 20 cases (baseline)
+Scored 13 of 20 cases (baseline)
+Scored 14 of 20 cases (baseline)
+Scored 15 of 20 cases (baseline)
+Scored 16 of 20 cases (baseline)
+Scored 17 of 20 cases (baseline)
+Scored 18 of 20 cases (baseline)
+Scored 19 of 20 cases (baseline)
+Scored 20 of 20 cases (baseline)
+Run finished (quality_target)
+Report: runs/probe-recovery-4e32e7f/wren-build/report.md
+Agent: runs/probe-recovery-4e32e7f/wren-build/agent.json
+Passed 20/20. Stop reason: quality_target.

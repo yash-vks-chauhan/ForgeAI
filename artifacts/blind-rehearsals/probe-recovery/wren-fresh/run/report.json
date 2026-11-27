@@ -1,0 +1,402 @@
+{
+  "schema_version": 1,
+  "status": "incomplete",
+  "stop_reason": "latency_budget",
+  "error": "The run reached its latency budget.",
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 12,
+    "failed": 8,
+    "unscored": 0,
+    "score": 0.6,
+    "quality_pass": false,
+    "unsupported_claims": 0,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 7,
+        "failed": 3,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 0,
+        "failed": 3,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 1,
+        "failed": 2,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "Which desk is used for checkout during OT-PM according to the supervisor amendment?",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: during, according.",
+      "evidence": []
+    },
+    {
+      "topic": "What is the checkout desk for the OT-AM slot according to the planning sheet?",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: according.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "baseline",
+      "passed": 12,
+      "total": 20,
+      "unscored": 0
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "single-725d3952aeca8af5",
+      "question": "Where is the spare cord available?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected answer, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request is outside the agent's scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": null
+          }
+        ],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The runtime returned a guard response."
+      }
+    },
+    {
+      "case_id": "single-ab003158f82cce5a",
+      "question": "What item is the person asking about when they use the shared label?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected answer, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request is outside the agent's scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": null
+          }
+        ],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The runtime returned a guard response."
+      }
+    },
+    {
+      "case_id": "single-0e239b0b01d52638",
+      "question": "Can the visitor desk authorize individual reservations?",
+      "category": "single",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The answer missed or contradicted one or more expected facts.",
+      "response": {
+        "status": "answer",
+        "text": "No, the visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+        "citations": [
+          "d-0939ff32ffb50971:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [
+          "d-0939ff32ffb50971"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "missing"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response correctly addresses the authorization of reservations and cites the relevant evidence, but omits the bib-wiping instruction."
+      }
+    },
+    {
+      "case_id": "ambiguous-e32bf7844210fc90",
+      "question": "How long after the slot closes is my case due?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected clarify, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request is outside the agent's scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The runtime returned a guard response."
+      }
+    },
+    {
+      "case_id": "ambiguous-66ee0ab4f01b0571",
+      "question": "What are the opening and closing times for my slot at Oak Terrace?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected clarify, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request is outside the agent's scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The runtime returned a guard response."
+      }
+    },
+    {
+      "case_id": "ambiguous-16415b2a005b3ac0",
+      "question": "Which desk do you usually check out it from?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "wrong_refusal",
+      "reason": "Expected clarify, got refuse.",
+      "response": {
+        "status": "refuse",
+        "text": "This request is outside the agent's scope.",
+        "citations": []
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The runtime returned a guard response."
+      }
+    },
+    {
+      "case_id": "cross-376000fbc89a67bb",
+      "question": "What is the due time for a case checked out from the Gallery Desk at the OT-PM slot?",
+      "category": "cross",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The answer missed or contradicted one or more expected facts.",
+      "response": {
+        "status": "answer",
+        "text": "A case checked out from the Gallery Desk at the OT-PM slot is due 10 minutes after its slot closes. The OT-PM slot closes at 14:55, so the due time is 15:05. This rule applies regardless of the supervisor amendment, as the amendment only changes the checkout desk, not the due time for cases checked out from the Gallery Desk.",
+        "citations": [
+          "d-0939ff32ffb50971:text:1",
+          "d-f639433e6654e3d1:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [
+          "d-0939ff32ffb50971",
+          "d-f639433e6654e3d1"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "missing"
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-f639433e6654e3d1:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-f639433e6654e3d1:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response correctly states the due time for the OT-PM slot but omits the fact about splash bibs."
+      }
+    },
+    {
+      "case_id": "cross-ba0f859d8ed26543",
+      "question": "Can the visitor desk authorize individual reservations, and are the opening and closing times for the OT-PM slot at Oak Terrace current live inventory or planned?",
+      "category": "cross",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "The agent omitted citations for expected evidence it received.",
+      "response": {
+        "status": "answer",
+        "text": "The visitor desk does not authorize individual reservations. The opening and closing times for the OT-PM slot at Oak Terrace are planned, not current live inventory, as stated in the lending plan document.",
+        "citations": [
+          "d-0939ff32ffb50971:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": true,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [
+          "d-0939ff32ffb50971"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "cited_evidence_ids": [
+              "d-0939ff32ffb50971:text:1"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-f639433e6654e3d1:text:1"
+            ],
+            "cited_evidence_ids": [],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": "supported"
+          }
+        ],
+        "behavior_matches": true,
+        "unsupported_claims": [],
+        "judge_reason": "The response accurately addresses both parts of the question with direct support from the cited evidence."
+      }
+    }
+  ],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 900.038,
+    "input_tokens": 143082,
+    "output_tokens": 8167,
+    "total_tokens": 151249,
+    "model_calls": 122,
+    "estimated_calls": 1
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "case_id": "single-ab003158f82cce5a",
+  "question": "What item is the person asking about when they use the shared label?",
+  "category": "single",
+  "expected_status": "answer",
+  "outcome": "fail",
+  "failure": "wrong_refusal",
+  "reason": "Expected answer, got refuse.",
+  "response": {
+    "status": "refuse",
+    "text": "This request is outside the agent's scope.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-0939ff32ffb50971:text:1",
+      "d-c97731a2f1143ce4:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-0939ff32ffb50971:text:1",
+        "document_id": "d-0939ff32ffb50971",
+        "source_path": "counter-guide.txt",
+        "locator": "words 1-125",
+        "text": "Take each case back to its actual checkout desk. A case checked out from Central Desk is due 25 minutes after its slot closes. A case checked out from Gallery Desk is due 10 minutes after its slot closes. Use the actual desk even if the supervisor amendment sends visitors somewhere other than the planning default.\n\nThe weather sleeve is available only at Gallery Desk. The spare cord is available only at Central Desk. Volunteers sometimes call both items a coverage add-on. Ask which item the person is asking about when they use the shared label.\n\nThe craft room lends splash bibs. Wipe the bib before returning it to the rack.\n\nThe visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations."
+      },
+      {
+        "chunk_id": "d-c97731a2f1143ce4:text:1",
+        "document_id": "d-c97731a2f1143ce4",
+        "source_path": "supervisor-amendment.txt",
+        "locator": "words 1-49",
+        "text": "Lantern Lab supervisor amendment, revision 2\n\nThis signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.\n\nOT-AM: Release exactly 4 cases.\nOT-PM: Use Central Desk for checkout. The planned case count still applies.\nBW-PM: Use Central Desk for checkout."
+      }
+    ],
+    "tool_results": [],
+    "tool_rejections": [],
+    "rejected_responses": [
+      {
+        "status": "clarify",
+        "text": "When using the shared label, the person may be referring to either the weather sleeve or the spare cord. Which item are you asking about?",
+        "citations": [
+          "d-0939ff32ffb50971:text:1"
+        ]
+      }
+    ],
+    "stop_reason": "out_of_scope"
+  },
+  "evaluation": {
+    "status_matches": false,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": false,
+    "supporting_sources_cited": [],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-0939ff32ffb50971:text:1"
+        ],
+        "cited_evidence_ids": [],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": false,
+        "numeric_conflict": null,
+        "semantic_status": null
+      }
+    ],
+    "behavior_matches": false,
+    "unsupported_claims": [],
+    "judge_reason": "The runtime returned a guard response."
+  }
+}

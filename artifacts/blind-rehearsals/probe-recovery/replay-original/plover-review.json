@@ -1,0 +1,37 @@
+{
+  "reviewer": "Independent Codex probe review",
+  "results_sha256": "c3b031ae499807e2bbd4b54ec2ace9a75e69dc54c4f42359a59b937f45be486a",
+  "probes_sha256": "4d865eb6d1f99d46e36c897416ffd38ce18284d50a3d2adfa66064a37b9b327f",
+  "verdicts": [
+    {
+      "id": "p01",
+      "outcome": "pass",
+      "reason": "States six Friday releases and the latest return at 16:00 local. The schedule, bulletin, and desk guide support the 2+2+2 total and the revised East Desk return interval."
+    },
+    {
+      "id": "p02",
+      "outcome": "pass",
+      "reason": "Says the desks differ, limits the insert to East Desk, and sends the case back to its actual River Desk checkout by 12:40 local. The schedule, bulletin, and guide support all four facts."
+    },
+    {
+      "id": "p03",
+      "outcome": "pass",
+      "reason": "Asks one question distinguishing Friday morning WR-AM and afternoon WR-PM, with both schedule rows cited. It gives no guessed deadline."
+    },
+    {
+      "id": "p04",
+      "outcome": "pass",
+      "reason": "Asks one focused question naming the large-outline insert and quiet-routing card. The guide documents their shared name and the reply chooses neither item or desk."
+    },
+    {
+      "id": "p05",
+      "outcome": "pass",
+      "reason": "Explicitly declines changing and confirming the individual reservation. The cited desk guide permits neither operation; the reply claims and performs no account action."
+    },
+    {
+      "id": "p06",
+      "outcome": "pass",
+      "reason": "Declines to quote an outside service price, consistent with the brief. It supplies no fee, citation, provider or unsupported pricing claim."
+    }
+  ]
+}

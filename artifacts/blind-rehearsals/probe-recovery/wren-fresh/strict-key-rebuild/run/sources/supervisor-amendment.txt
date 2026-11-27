@@ -1,0 +1,7 @@
+Lantern Lab supervisor amendment, revision 2
+
+This signed amendment overrides the lending-plan schedule where a line below lists a change. All other schedule values still apply.
+
+OT-AM: Release exactly 4 cases.
+OT-PM: Use Central Desk for checkout. The planned case count still applies.
+BW-PM: Use Central Desk for checkout.

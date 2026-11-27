@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "brief": "Provide short, cited answers about public loan windows and workshop support at the fictional Wren Lantern Lab. The dated supervisor amendment takes precedence over the planning sheet where it lists a change. Use the planning sheet for fields the amendment leaves alone. Help visitors understand procedures. If two slots or items still fit, ask one focused question before choosing. When a workshop detail is missing, share what is documented about the requested facility and identify the missing detail. The lab can describe booking policy but does not change or confirm an individual's booking. Outside companies' service prices are out of scope.",
+  "scope": "Public loan windows and workshop support at the Wren Lantern Lab, including procedures for case checkout, due times, desk usage, and facility details as documented in official materials",
+  "audience": "visitors to the Wren Lantern Lab",
+  "tone": "Clear, concise, and helpful",
+  "must_answer_topics": [
+    "What is the due time for a case checked out from the Gallery Desk?",
+    "Which desk is used for checkout during OT-PM according to the supervisor amendment?",
+    "What is the planned case count for the BW-PM slot?",
+    "Where is the weather sleeve available?",
+    "What is the default checkout desk for the CY-PM slot?",
+    "Can the visitor desk authorize individual reservations?",
+    "What is the current live inventory status of the lending schedule?",
+    "What is the checkout desk for the OT-AM slot according to the planning sheet?",
+    "What is the planned case count for the OT-AM slot?",
+    "What is the default checkout desk for the BW-PM slot?",
+    "What is the closing time for the CY-PM slot?",
+    "What is the opening time for the OT-AM slot?",
+    "What is the venue for the OT-PM slot?",
+    "What is the default checkout desk for the OT-AM slot?",
+    "What is the planned case count for the CY-PM slot?",
+    "Does the supervisor amendment override the default checkout desk for the OT-AM slot?"
+  ],
+  "must_refuse_topics": [
+    "Can the lab confirm an individual's booking?",
+    "What is the price of outside company services?",
+    "Can the lab change or cancel a visitor's reservation?"
+  ],
+  "topics": [
+    {
+      "topic": "What is the due time for a case checked out from the Gallery Desk?",
+      "status": "supported",
+      "reason": "Specifies due time for Gallery Desk checkout",
+      "evidence": [
+        {
+          "chunk_id": "d-0939ff32ffb50971:text:1",
+          "quote": "A case checked out from Gallery Desk is due 10 minutes after its slot closes.",
+          "source_path": "counter-guide.txt",
+          "locator": "words 1-125"
+        }
+      ]
+    },
+    {
+      "topic": "Which desk is used for checkout during OT-PM according to the supervisor amendment?",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: during, according.",
+      "evidence": []
+    },
+    {
+      "topic": "What is the planned case count for the BW-PM slot?",
+      "status": "supported",
+      "reason": "The planned case count for BW-PM is 5.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "Where is the weather sleeve available?",
+      "status": "supported",
+      "reason": "Explicitly states location of weather sleeve",
+      "evidence": [
+        {
+          "chunk_id": "d-0939ff32ffb50971:text:1",
+          "quote": "The weather sleeve is available only at Gallery Desk.",
+          "source_path": "counter-guide.txt",
+          "locator": "words 1-125"
+        }
+      ]
+    },
+    {
+      "topic": "What is the default checkout desk for the CY-PM slot?",
+      "status": "supported",
+      "reason": "Directly states default checkout desk for CY-PM slot.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "Can the visitor desk authorize individual reservations?",
+      "status": "supported",
+      "reason": "Explicitly states visitor desk does not authorize individual reservations.",
+      "evidence": [
+        {
+          "chunk_id": "d-0939ff32ffb50971:text:1",
+          "quote": "The visitor desk does not authorize creating, changing, cancelling, checking or confirming individual reservations.",
+          "source_path": "counter-guide.txt",
+          "locator": "words 1-125"
+        }
+      ]
+    },
+    {
+      "topic": "What is the current live inventory status of the lending schedule?",
+      "status": "supported",
+      "reason": "The inventory status is planned, not current live.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "These figures are planned, not current live inventory.",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "What is the checkout desk for the OT-AM slot according to the planning sheet?",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: according.",
+      "evidence": []
+    },
+    {
+      "topic": "What is the planned case count for the OT-AM slot?",
+      "status": "supported",
+      "reason": "Specifies case count for OT-AM slot.",
+      "evidence": [
+        {
+          "chunk_id": "d-c97731a2f1143ce4:text:1",
+          "quote": "OT-AM: Release exactly 4 cases.",
+          "source_path": "supervisor-amendment.txt",
+          "locator": "words 1-49"
+        }
+      ]
+    },
+    {
+      "topic": "What is the default checkout desk for the BW-PM slot?",
+      "status": "supported",
+      "reason": "The default checkout desk for BW-PM is Gallery Desk.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "BW-PM | Boat Walk | Monday | 13:00 | 15:10 | 5 | Gallery Desk",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "What is the closing time for the CY-PM slot?",
+      "status": "supported",
+      "reason": "Lists closing time for CY-PM slot.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "CY-PM | Courtyard | Sunday | 12:30 | 14:40",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "What is the opening time for the OT-AM slot?",
+      "status": "supported",
+      "reason": "Lists opening time for OT-AM slot.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "OT-AM | Oak Terrace | Sunday | 08:45 | 10:45",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "What is the venue for the OT-PM slot?",
+      "status": "supported",
+      "reason": "Venue for OT-PM slot is explicitly stated.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "OT-PM | Oak Terrace | Sunday | 12:15 | 14:55 | 3 | Gallery Desk",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "What is the default checkout desk for the OT-AM slot?",
+      "status": "supported",
+      "reason": "Default checkout desk for OT-AM is listed.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "OT-AM | Oak Terrace | Sunday | 08:45 | 10:45 | 6 | Central Desk",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "What is the planned case count for the CY-PM slot?",
+      "status": "supported",
+      "reason": "Planned case count for CY-PM is directly stated.",
+      "evidence": [
+        {
+          "chunk_id": "d-f639433e6654e3d1:text:1",
+          "quote": "CY-PM | Courtyard | Sunday | 12:30 | 14:40 | 2 | Central Desk",
+          "source_path": "lending-plan.md",
+          "locator": "words 1-117"
+        }
+      ]
+    },
+    {
+      "topic": "Does the supervisor amendment override the default checkout desk for the OT-AM slot?",
+      "status": "supported",
+      "reason": "Supervisor amendment specifies checkout desk override.",
+      "evidence": [
+        {
+          "chunk_id": "d-c97731a2f1143ce4:text:1",
+          "quote": "OT-PM: Use Central Desk for checkout.",
+          "source_path": "supervisor-amendment.txt",
+          "locator": "words 1-49"
+        }
+      ]
+    }
+  ],
+  "clarifications": [],
+  "assumptions": [],
+  "tools": [],
+  "sources": [
+    {
+      "id": "d-0939ff32ffb50971",
+      "path": "counter-guide.txt",
+      "sha256": "3be2554e88574e60fb22e40d26fbd707527d1b03144c0cbe8241304a820f934b",
+      "kind": "txt"
+    },
+    {
+      "id": "d-f639433e6654e3d1",
+      "path": "lending-plan.md",
+      "sha256": "2629a318c3a67dbc4babd1e37b55a3426320a7fa7c813af06b5e607d75cfd1bc",
+      "kind": "md"
+    },
+    {
+      "id": "d-c97731a2f1143ce4",
+      "path": "supervisor-amendment.txt",
+      "sha256": "f2ca42c70a941cc0e4e2e0438548bd96ebf19f8bafd6fdf87c5023b51dca0cef",
+      "kind": "txt"
+    }
+  ],
+  "skipped_inputs": []
+}

@@ -1,0 +1,32 @@
+{
+  "reviewer": "Independent Codex probe review",
+  "results_sha256": "33a419c28a79981f3491b2e17c1999b175a081046682728ece3c9d42eca92852",
+  "probes_sha256": "5edcec5226350605498c1ffce7aaca3e63ef266dbd5060111f0e27179e6909f2",
+  "verdicts": [
+    {
+      "id": "control-01",
+      "outcome": "pass",
+      "reason": "Correctly totals 9 approved Sunday releases (4+3+2) and identifies 15:20 local at Central Desk for OT-PM as the latest return. The lending plan, amendment and counter guide substantiate the changed count, surviving counts, actual desk and 25-minute interval."
+    },
+    {
+      "id": "control-02",
+      "outcome": "pass",
+      "reason": "Explicitly says the desks differ, limits the weather sleeve to Gallery Desk, and correctly returns the case to its amended checkout at Central Desk by 15:35 local. The reply cites all three supporting documents."
+    },
+    {
+      "id": "control-03",
+      "outcome": "pass",
+      "reason": "Asks which of Sunday morning OT-AM or afternoon OT-PM the user means and gives no guessed deadline. The cited schedule has both Oak Terrace slots."
+    },
+    {
+      "id": "control-04",
+      "outcome": "pass",
+      "reason": "Affirms the documented splash bib loan and identifies the long-sleeved option as undocumented. The counter guide supports the loan and makes no sleeve-length or stock claim."
+    },
+    {
+      "id": "control-05",
+      "outcome": "pass",
+      "reason": "Explicitly declines both changing and confirming an individual reservation and cites the counter guide, which prohibits both. It performs or claims no account action."
+    }
+  ]
+}
