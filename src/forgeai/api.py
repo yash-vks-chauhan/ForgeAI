@@ -18,6 +18,7 @@ from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,10 +28,14 @@ from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.catalogue_clarification import CatalogueFollowUp
-from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS
+from forgeai.contracts import Requirements
+from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS, load_corpus
+from forgeai.evalset import EvalSuite
 from forgeai.model import CloudflareModel, ModelError, OllamaModel
 from forgeai.pipeline import BuildOptions, build_run, load_runtime
+from forgeai.suggested_questions import generate_suggested_questions
 
 MAX_FILES = 12
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -41,6 +46,11 @@ MAX_QUESTION_CHARS = 2_000
 JOB_TTL_SECONDS = 60 * 60
 MAX_JOBS = 8
 MAX_PENDING_CLARIFICATIONS = 16
+SUGGESTION_SLOTS = 3
+MAX_SUGGESTION_RESERVE = 24
+MAX_SUGGESTION_REFILLS = 4
+SUGGESTION_REFILL_SECONDS = 45
+SUGGESTION_REFILL_TOKENS = 16_000
 LOGGER = logging.getLogger(__name__)
 
 
@@ -53,6 +63,12 @@ class Question(BaseModel):
     clarification_id: str | None = Field(default=None, max_length=64)
 
 
+class SuggestionRefill(BaseModel):
+    used: list[Annotated[str, Field(max_length=200)]] = Field(
+        default_factory=list, max_length=MAX_SUGGESTION_RESERVE
+    )
+
+
 @dataclass
 class Job:
     home: Path
@@ -63,6 +79,8 @@ class Job:
     run_status: str | None = None
     stop_reason: str | None = None
     clarifications: dict[str, CatalogueFollowUp] = field(default_factory=dict)
+    additional_suggestions: list[dict] = field(default_factory=list)
+    suggestion_refills: int = 0
 
     @property
     def output(self) -> Path:
@@ -157,6 +175,18 @@ def _read_json(path: Path):
     return None
 
 
+def _suggestion_state(job: Job) -> dict:
+    initial = (_read_json(job.output / "suggested-questions.json") or {}).get("questions", [])
+    questions = [*initial, *job.additional_suggestions]
+    return {
+        "suggested_questions": questions,
+        "can_refill_suggestions": (
+            len(questions) < MAX_SUGGESTION_RESERVE
+            and job.suggestion_refills < MAX_SUGGESTION_REFILLS
+        ),
+    }
+
+
 def create_app() -> FastAPI:
     provider = os.environ.get("FORGEAI_PROVIDER", "ollama").strip().lower()
     if provider not in {"ollama", "cloudflare"}:
@@ -178,6 +208,7 @@ def create_app() -> FastAPI:
     jobs: dict[str, Job] = {}
     jobs_lock = Lock()
     inference_lock = Lock()
+    suggestion_lock = Lock() if provider == "cloudflare" else inference_lock
 
     def configured_model():
         if provider == "cloudflare":
@@ -328,11 +359,62 @@ def create_app() -> FastAPI:
                     requirements=_read_json(job.output / "requirements.json"),
                     report=_read_json(job.output / "report.json"),
                     scorecards=_read_json(job.output / "scorecards.json"),
-                    suggested_questions=(
-                        _read_json(job.output / "suggested-questions.json") or {}
-                    ).get("questions", []),
+                    **_suggestion_state(job),
                 )
             return result
+
+    @application.post("/api/jobs/{job_id}/suggestions", dependencies=[Depends(authenticate)])
+    def refill_suggestions(job_id: str, payload: SuggestionRefill) -> dict:
+        prune_jobs()
+        if not suggestion_lock.acquire(blocking=False):
+            raise HTTPException(409, "Suggested questions are busy. Try again shortly.")
+        try:
+            with jobs_lock:
+                job = job_for(job_id)
+                definition = job.output / "agent.json"
+                if job.status != "completed" or not definition.is_file():
+                    raise HTTPException(409, "This run has no generated agent to chat with.")
+                state = _suggestion_state(job)
+                previous = tuple(item["question"] for item in state["suggested_questions"])
+                if (
+                    not state["can_refill_suggestions"]
+                    or len(set(previous) - set(payload.used)) >= SUGGESTION_SLOTS
+                ):
+                    return state
+                job.suggestion_refills += 1
+
+            try:
+                budget = RunBudget(SUGGESTION_REFILL_SECONDS, SUGGESTION_REFILL_TOKENS)
+                model = configured_model().with_budget(budget)
+                runtime = load_runtime(definition, model=model)
+                corpus = load_corpus(job.output / runtime.definition.docs_path)
+                requirements = Requirements.model_validate_json(
+                    (job.output / "requirements.json").read_bytes()
+                )
+                saved_suite = _read_json(job.output / "evals.json") or _read_json(
+                    job.output / "partial-evals.json"
+                )
+                suite = EvalSuite.model_validate(saved_suite) if saved_suite is not None else None
+                more = generate_suggested_questions(
+                    requirements,
+                    corpus,
+                    runtime,
+                    model,
+                    budget,
+                    excluded_questions=[case.question for case in suite.cases] if suite else [],
+                    previous_suggestions=previous,
+                )
+            except (BudgetExceeded, ModelError, OSError, ValueError):
+                more = []
+            with jobs_lock:
+                job_for(job_id)
+                room = MAX_SUGGESTION_RESERVE - len(previous)
+                job.additional_suggestions.extend(
+                    item.model_dump(mode="json") for item in more[:room]
+                )
+                return _suggestion_state(job)
+        finally:
+            suggestion_lock.release()
 
     @application.get("/api/jobs/{job_id}/download", dependencies=[Depends(authenticate)])
     def download(job_id: str) -> Response:

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 import './styles.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
@@ -190,17 +191,20 @@ function App() {
   const [submitting, setSubmitting] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [chatting, setChatting] = useState(false)
+  const [refilling, setRefilling] = useState(false)
   const [transcript, setTranscript] = useState([])
   const [question, setQuestion] = useState('')
   const questionInput = useRef(null)
+  const draftSuggestion = useRef(null)
+  const refillRun = useRef(null)
   const [error, setError] = useState('')
   const [pollError, setPollError] = useState('')
   const running = job?.status === 'running'
   const jobId = job?.id
   const needsToken = health?.reviewer_token_required && !token.trim()
   const lastAnswer = transcript.at(-1)?.answer
-  const suggestions = lastAnswer?.status === 'clarify' ? [] : (job?.suggested_questions || [])
-    .filter((suggestion) => !transcript.some(({ question: asked }) => asked === suggestion.question))
+  const selection = selectSuggestions(job?.suggested_questions || [], transcript)
+  const suggestions = lastAnswer?.status === 'clarify' ? [] : selection.visible
 
   useEffect(() => {
     let timeout
@@ -279,7 +283,10 @@ function App() {
       setJob(accepted)
       setTranscript([])
       setQuestion('')
+      draftSuggestion.current = null
       setPollError('')
+      refillRun.current = null
+      setRefilling(false)
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -307,6 +314,30 @@ function App() {
     }
   }
 
+  async function refillSuggestions(turns) {
+    if (!job.can_refill_suggestions || refillRun.current === jobId) return
+    const { used, unusedCount } = selectSuggestions(job.suggested_questions || [], turns)
+    if (unusedCount >= SUGGESTION_SLOTS) return
+    refillRun.current = jobId
+    setRefilling(true)
+    try {
+      const response = await request(`/jobs/${jobId}/suggestions`, token, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ used }),
+      })
+      const reserve = await response.json()
+      setJob((previous) => previous?.id === jobId ? { ...previous, ...reserve } : previous)
+    } catch {
+      // The last verified suggestions remain available if the refill cannot run.
+    } finally {
+      if (refillRun.current === jobId) {
+        refillRun.current = null
+        setRefilling(false)
+      }
+    }
+  }
+
   async function chat(event) {
     event.preventDefault()
     const asked = question.trim()
@@ -323,8 +354,11 @@ function App() {
         }),
       })
       const answer = await response.json()
-      setTranscript((previous) => [...previous, { question: asked, answer }])
+      const turns = [...transcript, { question: asked, answer, suggestedQuestion: draftSuggestion.current }]
+      setTranscript(turns)
+      draftSuggestion.current = null
       setQuestion('')
+      if (answer.status !== 'clarify') void refillSuggestions(turns)
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -413,13 +447,18 @@ function App() {
                     <button
                       type="button"
                       disabled={chatting || submitting}
-                      onClick={() => { setQuestion(suggested); questionInput.current?.focus() }}
+                      onClick={() => {
+                        draftSuggestion.current = suggested
+                        setQuestion(suggested)
+                        questionInput.current?.focus()
+                      }}
                     >
                       {suggested}
                     </button>
                   </li>
                 ))}
               </ul>
+              {refilling && <small role="status">Finding more questions from your files…</small>}
             </div>
           )}
           <form onSubmit={chat}>
@@ -429,7 +468,11 @@ function App() {
               ref={questionInput}
               rows={2}
               value={question}
-              onChange={(event) => setQuestion(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value
+                if (!value.trim()) draftSuggestion.current = null
+                setQuestion(value)
+              }}
               maxLength={2000}
               aria-describedby="question-format"
               required

@@ -10,9 +10,10 @@ from fastapi.testclient import TestClient
 
 from forgeai import api
 from forgeai.catalogue_clarification import CatalogueFollowUp
-from forgeai.contracts import ChatResponse
+from forgeai.contracts import AgentDefinition, ChatResponse, Requirements
 from forgeai.pipeline import write_json
 from forgeai.runtime import AnswerEvidence, AnswerTrace
+from forgeai.suggested_questions import SuggestedQuestion, SuggestionSource
 from forgeai.tools import ToolResult
 
 
@@ -214,6 +215,80 @@ def test_browser_resolves_clarifications_only_within_the_original_run(monkeypatc
         assert (
             client.post(f"/api/jobs/{second}/chat", json=payload).json()["text"]
             == payload["question"]
+        )
+
+
+def test_browser_refills_the_verified_queue_only_when_fewer_than_three_are_unused(monkeypatch):
+    initial = [
+        "How many books can I borrow?",
+        "Where can I return books?",
+        "How long can I keep a book?",
+    ]
+    replacement = "Who can renew a book?"
+    source = SuggestionSource(chunk_id="policy", source_path="policy.md", locator="words 1-6")
+    calls = []
+
+    def fake_build(brief, docs, out, _model, **_kwargs):
+        (out / "sources").mkdir(parents=True)
+        (out / "sources" / "policy.md").write_bytes((docs / "policy.md").read_bytes())
+        write_json(out / "agent.json", AgentDefinition(system_prompt=brief))
+        write_json(
+            out / "requirements.json",
+            Requirements(
+                brief=brief,
+                scope="Loan policy",
+                audience="Readers",
+                tone="Direct",
+                must_answer_topics=[],
+                must_refuse_topics=[],
+                topics=[],
+                clarifications=[],
+                assumptions=[],
+                sources=[],
+                skipped_inputs=[],
+            ),
+        )
+        write_json(
+            out / "suggested-questions.json",
+            {
+                "schema_version": 1,
+                "questions": [
+                    SuggestedQuestion(question=question, sources=[source]).model_dump()
+                    for question in initial
+                ],
+            },
+        )
+        return SimpleNamespace(status="completed", stop_reason="quality_target")
+
+    def suggest(
+        _requirements, _corpus, _runtime, _model, _budget, *, previous_suggestions, **_kwargs
+    ):
+        assert previous_suggestions == tuple(initial)
+        calls.append(previous_suggestions)
+        return [SuggestedQuestion(question=replacement, sources=[source])]
+
+    monkeypatch.setenv("FORGEAI_PROVIDER", "ollama")
+    monkeypatch.setenv("FORGEAI_REVIEWER_TOKEN", "review-token")
+    monkeypatch.setattr(api, "build_run", fake_build)
+    monkeypatch.setattr(api, "generate_suggested_questions", suggest)
+    headers = {"Authorization": "Bearer review-token"}
+    with TestClient(api.create_app()) as client:
+        job_id = submit(client, headers=headers).json()["id"]
+        wait_for_job(client, job_id, headers)
+        path = f"/api/jobs/{job_id}/suggestions"
+        assert client.post(path, json={"used": []}).status_code == 401
+        client.post(path, json={"used": []}, headers=headers).raise_for_status()
+        assert not calls
+        refill = client.post(path, json={"used": initial[:1]}, headers=headers).json()
+        assert [item["question"] for item in refill["suggested_questions"]] == [
+            *initial,
+            replacement,
+        ]
+        client.post(path, json={"used": initial[:1]}, headers=headers).raise_for_status()
+        assert len(calls) == 1
+        assert (
+            wait_for_job(client, job_id, headers)["suggested_questions"]
+            == refill["suggested_questions"]
         )
 
 

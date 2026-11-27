@@ -11,7 +11,7 @@ from pydantic import ConfigDict, Field
 
 from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.contracts import Contract, NonEmpty, Requirements
-from forgeai.documents import Corpus, find_exact_excerpt
+from forgeai.documents import QUERY_STOP_WORDS, Corpus, find_exact_excerpt
 from forgeai.evalset import (
     EvalCase,
     ExpectedFact,
@@ -23,8 +23,8 @@ from forgeai.model import ModelClient, ModelError, read_prompt
 from forgeai.runtime import AgentRuntime
 from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
 
-MAX_SUGGESTIONS = 5
-MAX_CANDIDATES = 7
+MAX_SUGGESTIONS = 7
+MAX_CANDIDATES = 10
 MAX_EVIDENCE_CHARS = 3900
 MAX_EXCERPT_CHARS = 380
 
@@ -48,7 +48,7 @@ class _StarterDraft(Contract):
 
 
 class _StarterBatch(Contract):
-    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 850})
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 1100})
 
     questions: list[_StarterDraft] = Field(max_length=MAX_CANDIDATES)
 
@@ -139,6 +139,7 @@ def generate_suggested_questions(
     budget: RunBudget,
     *,
     excluded_questions: list[str],
+    previous_suggestions: tuple[str, ...] = (),
 ) -> list[SuggestedQuestion]:
     topics = _supported_excerpts(requirements, corpus)
     if not topics:
@@ -147,6 +148,8 @@ def generate_suggested_questions(
         "brief": requirements.brief[:2000],
         "scope": requirements.scope[:1500],
         "audience": requirements.audience[:400],
+        "already_suggested": previous_suggestions,
+        "candidate_limit": 6 if previous_suggestions else MAX_CANDIDATES,
         "excluded_topics": requirements.must_refuse_topics,
         "unsupported_topics": [
             item.topic for item in requirements.topics if item.status == "unsupported"
@@ -178,7 +181,8 @@ def generate_suggested_questions(
         return []
 
     exclusions = explicit_exclusions(runtime.definition.system_prompt)
-    seen = {_question_key(question) for question in excluded_questions}
+    seen = {_question_key(question) for question in (*excluded_questions, *previous_suggestions)}
+    seen_topics = {frozenset(key.split()) - QUERY_STOP_WORDS for key in seen}
     seen_evidence = set()
     accepted = []
     # Check concise questions first so a long scenario cannot consume the verification window.
@@ -187,11 +191,13 @@ def generate_suggested_questions(
     ):
         text = draft.question
         key = _question_key(text)
+        terms = frozenset(key.split()) - QUERY_STOP_WORDS
         answer_key = _question_key(draft.answer)
         if (
             draft.topic not in topics
             or len(key.split()) < 3
             or key in seen
+            or terms in seen_topics
             or not text.endswith(("?", "？", "؟"))
             or sum(text.count(mark) for mark in ("?", "？", "؟")) != 1
             or (len(answer_key.split()) >= 2 and f" {answer_key} " in f" {key} ")
@@ -229,6 +235,7 @@ def generate_suggested_questions(
         ]
         if not sources:
             continue
+        seen_topics.add(terms)
         seen_evidence.add(signature)
         accepted.append(SuggestedQuestion(question=text, sources=sources))
         if len(accepted) >= MAX_SUGGESTIONS:
