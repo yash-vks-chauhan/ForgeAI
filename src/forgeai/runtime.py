@@ -11,7 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from forgeai.branch_clarification import try_branch_clarification
 from forgeai.catalogue_clarification import try_catalogue_clarification
-from forgeai.catalogue_quote import try_catalogue_quote
+from forgeai.catalogue_lookup import prepare_catalogue_lookup
+from forgeai.catalogue_quote import prepare_catalogue_quote
 from forgeai.contracts import ChatResponse, Contract
 from forgeai.loan_schedule import try_loan_schedule
 from forgeai.model import read_prompt
@@ -507,10 +508,7 @@ class AgentRuntime:
             else try_policy_availability(question, chunks)
             or try_policy_permission(question, chunks)
         )
-        quote = (
-            None if clarification or policy_answer else try_catalogue_quote(question, self.registry)
-        )
-        candidate = clarification or policy_answer or quote
+        candidate = clarification or policy_answer
         if candidate is not None:
             proposed = clarification.response.text if clarification else None
             declared = False
@@ -528,12 +526,27 @@ class AgentRuntime:
                 )
             if not declared and not self._in_scope(question, proposed):
                 return _scope_refusal(trace)
-            cited_chunks = {chunk.id: chunk for chunk in [*chunks, *candidate.evidence]}
-            trace.evidence = self._trace_evidence(list(cited_chunks.values()))
+            return self._source_reply(candidate.response, candidate.evidence, trace)
+        lookup = prepare_catalogue_lookup(question, self.registry)
+        if lookup is not None:
+            if excludes_policy_subjects(self.definition.system_prompt, *lookup.subjects):
+                return _scope_refusal(trace)
+            if not self._in_scope(question, None):
+                return _scope_refusal(trace)
+            response, result = lookup.execute(self.registry)
+            trace.tool_results.append(result)
+            return self._source_reply(response, (lookup.chunk,), trace)
+        prepared_quote = prepare_catalogue_quote(question, self.registry)
+        if prepared_quote is not None:
+            if not self._in_scope(question, None):
+                return _scope_refusal(trace)
+            quote = prepared_quote.execute(self.registry)
             if quote is not None:
                 trace.tool_results.extend(quote.tool_results)
-            trace.stop_reason = "generated"
-            return candidate.response
+                return self._source_reply(quote.response, quote.evidence, trace)
+            trace.tool_rejections.append(
+                "The catalogue quote did not return verified lookup and calculation results."
+            )
         self._tool_results(question, self._evidence(trace.evidence), trace)
         accessible = {chunk.id: chunk for chunk in chunks}
         for result in trace.tool_results:

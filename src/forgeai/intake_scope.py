@@ -25,6 +25,12 @@ _CLARIFICATION_TOPIC = re.compile(
     re.IGNORECASE,
 )
 _BOUNDARY_BEHAVIOR = re.compile(r"^(?:refuse to|decline to|do not|never)\b", re.IGNORECASE)
+_OUTPUT_BEHAVIOR = re.compile(
+    r"^(?:how to )?(?:"
+    r"(?:format|present|structure) (?:the |an? )?(?:quote|response|answer|output) (?:with|as|in)\b"
+    r"|cite .+\bin (?:the |its )?(?:quote output|response|reply|answer)\b)",
+    re.IGNORECASE,
+)
 
 
 def _terms(text: str) -> set[str]:
@@ -51,6 +57,7 @@ def preserve_explicit_topics(brief: str, draft: list[str], *, limit: int = 16) -
             action
             for topic in draft
             if not _BOUNDARY_BEHAVIOR.match(topic)
+            and not _OUTPUT_BEHAVIOR.match(topic)
             and not (clarifies and _CLARIFICATION_TOPIC.match(topic))
             for action in _separate_actions(topic)
         )

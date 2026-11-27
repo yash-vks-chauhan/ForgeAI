@@ -7,6 +7,7 @@ import pytest
 from forgeai.documents import load_corpus
 from forgeai.eval_grounding import SourceGrounding
 from forgeai.evalset import EvalCase, ExpectedFact, FactEvidence
+from forgeai.tool_evaluation import ToolExpectation
 
 
 def _case(corpus, case_id, question, source_path, quote, *, drafted="Drafted answer."):
@@ -139,10 +140,17 @@ def test_paired_cross_cases_prioritize_related_sources_and_keep_stable_ids(tmp_p
         ),
     ]
 
+    singles = [
+        case.model_copy(
+            update={"tool_expectation": ToolExpectation(forbidden_tools=["calculator"])}
+        )
+        for case in singles
+    ]
     grounding = SourceGrounding(corpus)
     first = grounding.pair_cross_cases(singles, limit=1)[0]
     assert first == grounding.pair_cross_cases(reversed(singles), limit=1)[0]
     assert first.category == "cross" and first.expected_status == "answer"
+    assert first.tool_expectation is None
     assert "launch gate open" in first.question and "launch gate close" in first.question
     assert {reference.source_path for fact in first.facts for reference in fact.evidence} == {
         "operations.md",

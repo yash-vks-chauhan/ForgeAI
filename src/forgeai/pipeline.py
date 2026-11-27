@@ -34,6 +34,7 @@ from forgeai.model import (
     OllamaModel,
     prompt_hashes,
 )
+from forgeai.readiness import DocumentReadiness, document_readiness
 from forgeai.runtime import AgentRuntime
 
 Notify = Callable[[str], None]
@@ -59,6 +60,11 @@ REPAIR_GUIDANCE = {
     "retrieval_miss": (
         "Look across the provided sources for conditions and exceptions. If the available "
         "evidence cannot establish all requested facts, explicitly identify what is missing."
+    ),
+    "tool_defect": (
+        "Identify the exact catalogue row before computing a quote. Use the values returned by "
+        "that row and the stated quantity and duration. Clarify an ambiguous item before "
+        "calculating. Return a plain listed value directly from its source."
     ),
 }
 
@@ -235,6 +241,15 @@ def _candidate_rejections(original: Scorecard, candidate: Scorecard) -> dict[str
     )
     if new_critical:
         rejections["new_critical_failures"] = new_critical
+    tool_regressions = sorted(
+        case_id
+        for case_id, item in before.items()
+        if item.tool_behavior is not None
+        and item.tool_behavior.outcome == "pass"
+        and (after[case_id].tool_behavior is None or after[case_id].tool_behavior.outcome != "pass")
+    )
+    if tool_regressions:
+        rejections["new_tool_regressions"] = tool_regressions
     return rejections
 
 
@@ -246,18 +261,17 @@ def _score(
     suite: EvalSuite,
     budget: RunBudget,
     progress: Notify,
+    recorded: list[CaseResult],
 ) -> Scorecard:
     settings = definition.retrieval
     corpus = load_corpus(path / definition.docs_path, settings.chunk_words, settings.overlap_words)
     trial = path / "traces" / label
     trial.mkdir(parents=True, exist_ok=True)
 
-    completed = 0
-
     def save(case: CaseResult) -> None:
-        nonlocal completed
         write_json(trial / f"{case.case_id}.json", case)
-        completed += 1
+        recorded.append(case)
+        completed = len(recorded)
         progress(f"Scored {completed} of {len(suite.cases)} cases ({label})")
         if completed < len(suite.cases):
             budget.check()
@@ -315,6 +329,27 @@ def _usage_summary(budget: RunBudget, provider: str) -> dict:
     return usage
 
 
+def _reported_failures(results: list[CaseResult]) -> list[dict]:
+    return [
+        item.model_dump(mode="json", exclude={"trace"})
+        for item in results
+        if item.outcome != "pass"
+    ]
+
+
+def _render_failures(items: list[dict]) -> list[str]:
+    lines = []
+    for item in items:
+        lines.append(
+            f"- {item['case_id']} ({item['failure'] or item['outcome']}): {item['reason']}"
+        )
+        if item["failure"] != "tool_defect" and (behavior := item.get("tool_behavior")):
+            lines.extend(
+                f"  - {check['detail']}" for check in behavior["checks"] if not check["passed"]
+            )
+    return lines
+
+
 def _render_report(report: dict) -> str:
     lines = [
         "# ForgeAI quality report",
@@ -330,6 +365,14 @@ def _render_report(report: dict) -> str:
             f"Passed **{score['passed']}/{score['total']}**. "
             f"Unscored **{score['unscored']}**. Quality target **{'met' if score['quality_pass'] else 'unmet'}**.",
         ]
+        if answer := score.get("answer_score"):
+            lines.append(f"Final answers: **{answer['passed']}/{answer['total']} passed**.")
+        if tools := score.get("tool_score"):
+            if tools["total"]:
+                lines.append(
+                    f"Tool behavior: **{tools['passed']}/{tools['total']} passed**. "
+                    f"Unscored **{tools['unscored']}**."
+                )
     else:
         lines += ["", "No complete scorecard was produced. Inspect recorded per-case traces."]
     if report["evaluated_revisions"]:
@@ -348,21 +391,52 @@ def _render_report(report: dict) -> str:
         ]
     if report.get("error"):
         lines += ["", report["error"]]
-    lines += ["", "## Unsupported requirements", ""]
-    lines += [
-        f"- {item['topic']} — {item['reason']}" for item in report["unsupported_requirements"]
-    ] or ["No requested topic was marked unsupported in the completed intake."]
+    if partial := report.get("partial_evaluation"):
+        lines += [
+            "",
+            "## Interrupted evaluation",
+            "",
+            f"Revision **{partial['revision']}** recorded **{partial['recorded']}/{partial['total']}** "
+            f"cases. {partial['passed']} passed, {partial['failed']} failed, "
+            f"{partial['unscored']} were unscored, and {partial['remaining']} remained unattempted.",
+            *_render_failures(partial["failures"]),
+        ]
+    if readiness := report.get("document_readiness"):
+        lines += [
+            "",
+            "## Document readiness",
+            "",
+            f"**{readiness['usable_files']}** files usable for indexing.",
+            "See [document-readiness.json](document-readiness.json) for structured findings.",
+        ]
+        lines.extend(
+            f"- {item['path']} is an exact duplicate of {item['matches']}."
+            for item in readiness["duplicate_files"]
+        )
+        lines.extend(
+            f"- {item['path']}, page {item['page']} — {item['reason']}. {item['action']}"
+            for item in readiness["pdf_page_issues"]
+        )
+        lines.extend(
+            f"- Skipped input in {item['path']} — {item['reason']}. {item['action']}"
+            for item in readiness["skipped_inputs"]
+        )
+        lines.extend(
+            f"- {item['topic']} — {item['reason']} {item['evidence_requested']}"
+            for item in readiness["topic_gaps"]
+        )
+        if not readiness["coverage_reviewed"]:
+            lines.append("The requested topics have not been reviewed for coverage yet.")
+    else:
+        lines += ["", "## Document readiness", "", "Document inspection did not complete."]
     lines += ["", "## Remaining evaluation problems", ""]
-    lines += [
-        f"- {item['case_id']} ({item['failure'] or item['outcome']}): {item['reason']}"
-        for item in report["remaining_failures"]
-    ] or [
-        (
+    lines += _render_failures(report["remaining_failures"])
+    if not report["remaining_failures"]:
+        lines.append(
             "No failed or unscored cases in the selected scorecard."
             if score is not None
             else "No complete scorecard available."
         )
-    ]
     return "\n".join(lines) + "\n"
 
 
@@ -407,20 +481,25 @@ def build_run(
     records: list[dict] = []
     repairs: list[dict] = []
     requirements: Requirements | None = None
+    readiness: DocumentReadiness | None = None
     selected: AgentDefinition | None = None
     best: Scorecard | None = None
     revision: str | None = None
     status, stop_reason = "incomplete", "interrupted"
     error: str | None = None
     active_repair: dict | None = None
+    active_trial: tuple[str, int, list[CaseResult]] | None = None
 
     def save_records() -> None:
         write_json(out / "scorecards.json", records)
         write_json(out / "iteration-log.json", repairs)
 
     def evaluate(label: str, definition: AgentDefinition, phase: str) -> Scorecard:
+        nonlocal active_trial
         write_json(out / f"agent-{label}.json", definition)
-        scored = _score(out, label, definition, model, suite, budget, notify)
+        recorded: list[CaseResult] = []
+        active_trial = (label, len(suite.cases), recorded)
+        scored = _score(out, label, definition, model, suite, budget, notify, recorded)
         records.append(
             {
                 "revision": label,
@@ -430,17 +509,23 @@ def build_run(
             }
         )
         save_records()
+        active_trial = None
         return scored
 
     try:
-        notify("Inspecting documents and collecting requirements")
+        notify("Inspecting documents")
         budget.check()
         corpus = load_corpus(docs)
+        readiness = document_readiness(corpus)
+        write_json(out / "document-readiness.json", readiness)
+        notify("Document checks available. Collecting requirements")
         recovered = (
             _reusable_suite(reuse_evals, brief, source_manifest(corpus)) if reuse_evals else None
         )
         requirements = collect_requirements(brief, corpus, model, ask=ask)
         write_json(out / "requirements.json", requirements)
+        readiness = document_readiness(corpus, requirements)
+        write_json(out / "document-readiness.json", readiness)
         manifest["inputs"] = [item.model_dump(mode="json") for item in requirements.sources]
         write_json(out / "manifest.json", manifest)
         if checkpoint is not None:
@@ -458,6 +543,8 @@ def build_run(
             elif approved != requirements:
                 requirements = recheck_requirements(requirements, approved, corpus, model)
                 write_json(out / "requirements.json", requirements)
+                readiness = document_readiness(corpus, requirements)
+                write_json(out / "document-readiness.json", readiness)
         if status != "cancelled" and not any(
             item.status == "supported" for item in requirements.topics
         ):
@@ -532,8 +619,11 @@ def build_run(
                 repairs.append(active_repair)
                 save_records()
                 score = evaluate(label, candidate, "repair")
-                accept = not _candidate_rejections(best, score)
-                active_repair.update(score_after=score.passed, accepted=accept)
+                rejections = _candidate_rejections(best, score)
+                accept = not rejections
+                active_repair.update(
+                    score_after=score.passed, accepted=accept, rejections=rejections
+                )
                 active_repair = None
                 save_records()
                 if not accept:
@@ -560,6 +650,20 @@ def build_run(
     else:
         revision = None
     save_records()
+    partial_evaluation = None
+    if active_trial is not None:
+        label, total, recorded = active_trial
+        counts = Counter(case.outcome for case in recorded)
+        partial_evaluation = {
+            "revision": label,
+            "total": total,
+            "recorded": len(recorded),
+            "passed": counts["pass"],
+            "failed": counts["fail"],
+            "unscored": counts["unscored"],
+            "remaining": total - len(recorded),
+            "failures": _reported_failures(recorded),
+        }
     report = {
         "schema_version": 1,
         "status": status,
@@ -568,11 +672,13 @@ def build_run(
         "model": info,
         "selected_revision": revision,
         "quality_target": QUALITY_TARGET,
+        "document_readiness": readiness.model_dump(mode="json") if readiness is not None else None,
         "score": (
             {key: value for key, value in best.model_dump(mode="json").items() if key != "results"}
             if best is not None
             else None
         ),
+        "partial_evaluation": partial_evaluation,
         "tournament": json.loads((out / "tournament.json").read_text())
         if (out / "tournament.json").exists()
         else None,
@@ -593,13 +699,7 @@ def build_run(
             }
             for item in records
         ],
-        "remaining_failures": [
-            item.model_dump(mode="json", exclude={"trace"})
-            for item in best.results
-            if item.outcome != "pass"
-        ]
-        if best is not None
-        else [],
+        "remaining_failures": _reported_failures(best.results) if best is not None else [],
         "usage": _usage_summary(budget, info["provider"]),
     }
     if "evaluation_source" in manifest:

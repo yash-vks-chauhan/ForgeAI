@@ -71,11 +71,16 @@ def _build(args: argparse.Namespace) -> int:
         reuse_evals=args.reuse_evals,
     )
     print(f"Report: {result.path / 'report.md'}")
+    readiness = result.path / "document-readiness.json"
+    if readiness.is_file():
+        print(f"Document readiness: {readiness}")
     if (result.path / "agent.json").exists():
         print(f"Agent: {result.path / 'agent.json'}")
     if result.report["score"] is not None:
         score = result.report["score"]
         print(f"Passed {score['passed']}/{score['total']}. Stop reason: {result.stop_reason}.")
+        if (tools := score.get("tool_score")) and tools["total"]:
+            print(f"Passed {tools['passed']}/{tools['total']} tool behavior cases.")
     elif result.report["error"]:
         print(result.report["error"], file=sys.stderr)
     return 0 if result.status == "completed" else 2
@@ -174,7 +179,14 @@ def _compare(args: argparse.Namespace) -> int:
 
 
 def _regress(args: argparse.Namespace) -> int:
-    report = regression(args.run, args.docs, args.out, options=_options(args), progress=_progress)
+    report = regression(
+        args.run,
+        args.docs,
+        args.out,
+        options=_options(args),
+        model=OllamaModel(args.model) if args.model else None,
+        progress=_progress,
+    )
     print(f"Regression: {args.out / 'regression.json'}")
     return 0 if report["status"] == "completed" else 2
 
@@ -234,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
     regress.add_argument("--run", required=True, type=Path)
     regress.add_argument("--docs", required=True, type=Path)
     regress.add_argument("--out", required=True, type=Path)
+    regress.add_argument("--model", help="Replay the run using this local Ollama model.")
     _budget_arguments(regress)
     regress.set_defaults(handler=_regress)
 

@@ -266,6 +266,7 @@ class SourceGrounding:
                     "question": question,
                     "facts": [*left.facts, *right.facts],
                     "context": [],
+                    "tool_expectation": None,
                     "expectation": "Answer both questions and cite the source for each requested part.",
                 }
             )

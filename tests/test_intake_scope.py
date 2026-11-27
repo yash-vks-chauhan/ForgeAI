@@ -1,6 +1,21 @@
 from forgeai.intake_scope import preserve_explicit_topics
 
 
+def test_output_instructions_do_not_become_document_gaps():
+    assert preserve_explicit_topics(
+        "Show the charge and deposit in INR and cite the rate card.",
+        [
+            "How to present the quote with itemized charges",
+            "How to cite the rate card and rental terms in the quote output",
+            "How to calculate the refundable deposit",
+            "How to cite regulations in a public records request",
+        ],
+    ) == [
+        "How to calculate the refundable deposit",
+        "How to cite regulations in a public records request",
+    ]
+
+
 def test_missing_requirements_survive_an_intake_draft() -> None:
     brief = (
         "Build a desk assistant. Explain borrowing periods. Explain branch opening hours as well."

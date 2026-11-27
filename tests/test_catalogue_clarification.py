@@ -24,6 +24,7 @@ def _registry(path: Path, *, rows: str = ROWS, allowed=("csv_lookup",)) -> ToolR
     [
         "What is the daily rate in INR for this stand?",
         "What is the refundable deposit of that display stand?",
+        "How much is the deposit for a display stand?",
         "What are the daily rate in INR and refundable deposit in INR for this stand?",
     ],
 )

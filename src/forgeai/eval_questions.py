@@ -46,6 +46,9 @@ _IDENTITY_QUESTION = re.compile(
 _REQUESTS_IDENTITY = re.compile(
     r"^(?:please )?(?:ask|clarify|check) (?:which|what) (?:item|option|slot|type)\b"
 )
+_REQUIRED_FOR_PURPOSE = re.compile(
+    r"^what (?:must|should|does|do) .+? (?:need to )?do to (?P<goal>[^?]+)\?$"
+)
 _CONDITION = re.compile(
     r"(?!^when\b)\b(?:if|when|unless|assuming(?: that)?|given that)\s+([^?;,\n]+)"
 )
@@ -568,6 +571,14 @@ def verify_extractive_question(
         _REQUESTS_IDENTITY.match(clause) for clause in clauses
     ):
         return False
+    if purpose := _REQUIRED_FOR_PURPOSE.fullmatch(question):
+        goal = r"\s+".join(map(re.escape, purpose["goal"].split()))
+        source_purpose = re.compile(rf"\bto\s+{goal}\b")
+        source_step = re.compile(
+            rf"\b(?:must|should)\s+(?:also\s+)?{goal}(?=[,.;!?]|$|\s+(?:and|or)\b)"
+        )
+        if source_step.search(joined) and not source_purpose.search(joined):
+            return False
     if re.search(
         r"\b(?:what|which) (?:documents?|evidence|proof|identification)\b.*"
         r"\b(?:to prove|as (?:evidence|proof)|to establish)\b",

@@ -3,17 +3,26 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from forgeai.catalogue_evals import (
-    _CURRENCIES,
-    _MEASUREMENT_UNITS,
     _NAME_COLUMNS,
     _WEAK_TERMS,
+    _field_names,
     _identity_columns,
     _numeric,
     _option,
+    _singular,
     _words,
+)
+from forgeai.catalogue_quote import (
+    _MAX_REQUEST,
+    _NUMBER,
+    _QUOTE_INTENT,
+    _counts,
+    _pricing_columns,
+    _term_evidence,
 )
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk
@@ -21,9 +30,15 @@ from forgeai.tools import ToolRegistry
 
 _REQUEST = re.compile(
     r"(?:what|how much) (?:is|are) (?:the )?(?P<fields>[^?!:\n]+?) "
-    r"(?:for|of) (?:this|that) (?P<qualifier>[^\W\d_]+(?:[ -][^\W\d_]+){0,2})"
+    r"(?:for|of) (?:(?:this|that|the|a|an) )?(?P<qualifier>[^\W\d_]+(?:[ -][^\W\d_]+){0,2})"
     r"(?: in (?P<catalogue>[^?!\n]+))?\??",
     re.IGNORECASE,
+)
+_ITEM_WORDS = r"(?P<qualifier>[^\W\d_]+(?:[ -][^\W\d_]+){0,2})(?= (?:for|in|with)\b|[,?!.]|$)"
+_QUOTE_SELECTORS = (
+    re.compile(rf"\b(?:this|that|the|a|an) {_ITEM_WORDS}"),
+    re.compile(rf"\b(?:units?|pieces?|items?) of {_ITEM_WORDS}"),
+    re.compile(rf"{_NUMBER} {_ITEM_WORDS}"),
 )
 _MAX_OPTIONS = 16
 
@@ -34,13 +49,24 @@ class CatalogueClarification:
     evidence: tuple[Chunk, ...]
 
 
-def _field_names(column: str) -> set[tuple[str, ...]]:
-    words = tuple(_words(column))
-    names = {words}
-    if len(words) > 1 and words[-1] in _CURRENCIES | _MEASUREMENT_UNITS:
-        base = words[:-2] if words[-2] == "in" else words[:-1]
-        names.update((base, (*base, "in", words[-1])))
-    return names
+def _rental_quote_selector(question: str, registry: ToolRegistry) -> tuple[str, str | None] | None:
+    text = " ".join(unicodedata.normalize("NFKC", question).casefold().split())
+    if (
+        len(text) > _MAX_REQUEST
+        or "calculator" not in registry.allowed
+        or not _QUOTE_INTENT.search(text)
+        or not _term_evidence(registry)
+    ):
+        return None
+    for pattern in _QUOTE_SELECTORS:
+        selectors = set()
+        for match in pattern.finditer(text):
+            start, end = match.span("qualifier")
+            if counts := _counts(text[:start] + "__item__" + text[end:]):
+                selectors.add((match["qualifier"], counts[2]))
+        if selectors:
+            return selectors.pop() if len(selectors) == 1 else None
+    return None
 
 
 def try_catalogue_clarification(
@@ -50,16 +76,23 @@ def try_catalogue_clarification(
     if "csv_lookup" not in registry.allowed or not registry.corpus.csv_rows:
         return None
     request = _REQUEST.fullmatch(question.strip())
-    if request is None:
+    quote = _rental_quote_selector(question, registry) if request is None else None
+    if request is None and quote is None:
         return None
-    qualifier = tuple(_words(request["qualifier"]))
-    if qualifier[-1] in _WEAK_TERMS:
+    qualifier = tuple(_words(request["qualifier"] if request is not None else quote[0]))
+    if quote is not None and qualifier:
+        qualifier = (*qualifier[:-1], _singular(qualifier[-1]))
+    if not qualifier or qualifier[-1] in _WEAK_TERMS:
         return None
-    requested_fields = [
-        tuple(_words(field))
-        for field in re.split(r"\s+and\s+", request["fields"], flags=re.IGNORECASE)
-    ]
-    named_catalogue = request["catalogue"]
+    requested_fields = (
+        [
+            tuple(_words(field))
+            for field in re.split(r"\s+and\s+", request["fields"], flags=re.IGNORECASE)
+        ]
+        if request is not None
+        else []
+    )
+    named_catalogue = request["catalogue"] if request is not None else None
 
     matches = []
     corpus = registry.corpus
@@ -78,16 +111,24 @@ def try_catalogue_clarification(
         label = next((column for column in identities if _words(column)[-1] in _NAME_COLUMNS), None)
         if label is None:
             continue
-        fields_by_name = {
-            column: _field_names(column) for column in document.columns if column not in identities
-        }
-        candidates = [
-            [column for column, names in fields_by_name.items() if field and field in names]
-            for field in requested_fields
-        ]
-        if any(len(columns) != 1 for columns in candidates):
-            continue
-        fields = [columns[0] for columns in candidates]
+        if quote is not None:
+            columns = _pricing_columns(document, quote[1])
+            if columns is None:
+                continue
+            fields = list(columns[:2])
+        else:
+            fields_by_name = {
+                column: _field_names(column)
+                for column in document.columns
+                if column not in identities
+            }
+            candidates = [
+                [column for column, names in fields_by_name.items() if field and field in names]
+                for field in requested_fields
+            ]
+            if any(len(columns) != 1 for columns in candidates):
+                continue
+            fields = [columns[0] for columns in candidates]
         options = [
             row for row in rows if tuple(_words(row.values[label])[-len(qualifier) :]) == qualifier
         ]
@@ -100,7 +141,7 @@ def try_catalogue_clarification(
     if not 2 <= len(options) <= _MAX_OPTIONS:
         return None
     values = {tuple(_numeric(row.values[field]) for field in fields) for row in options}
-    if len(values) < 2 or any(None in value for value in values):
+    if (quote is None and len(values) < 2) or any(None in value for value in values):
         return None
     labels = {tuple(_words(row.values[label])) for row in options}
     if len(labels) != len(options):

@@ -685,6 +685,86 @@ def test_source_clauses_recover_intake_synonyms_without_assuming_opening_hours()
     ]
 
 
+def test_verified_rental_formula_recovers_deposit_coverage():
+    corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples" / "rental" / "docs")
+    deposit = (
+        "How to calculate the refundable deposit for a requested item based on deposit "
+        "amount and quantity"
+    )
+    other_topic = "How to calculate the refundable deposit after applying a discretionary discount"
+
+    class MissedCoverage:
+        def generate(self, schema_type, *, system, user):
+            return coverage_reply(
+                schema_type,
+                json.loads(user),
+                lambda _: {"supported": False, "reason": "Coverage was missed.", "evidence": []},
+            )
+
+    verified, excluded = _assess_topics([deposit, other_topic], corpus, MissedCoverage())
+    assert (verified.status, excluded.status) == ("supported", "unsupported")
+    assert verified.evidence[0].source_path == "rental-terms.md"
+    assert verified.evidence[0].quote.startswith("Multiply the deposit by the quantity")
+
+
+def test_verified_rate_card_recovers_only_sku_and_item_listing_coverage():
+    corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples" / "rental" / "docs")
+    topics = [
+        "Which SKUs are available in the rate card and their corresponding items",
+        "Which SKUs are available in stock now and their corresponding items",
+        "Which SKUs are available in the rate card and their corresponding items and taxes",
+    ]
+
+    class UnverifiableCoverage:
+        def generate(self, schema_type, *, system, user):
+            return coverage_reply(
+                schema_type,
+                json.loads(user),
+                lambda _: {
+                    "supported": True,
+                    "reason": "Purports to cite a row.",
+                    "evidence": [{"chunk_id": "E1", "quote": "made-up row evidence"}],
+                },
+            )
+
+    listed, live, tax = _assess_topics(topics, corpus, UnverifiableCoverage())
+    assert (listed.status, live.status, tax.status) == ("supported", "unsupported", "unsupported")
+    assert {item.source_path for item in listed.evidence} == {"rate-card.csv"}
+    assert {item.locator for item in listed.evidence} == {"row 2"}
+    assert [item.quote for item in listed.evidence] == ["sku: TL-04", "item: LED Work Light"]
+
+
+@pytest.mark.parametrize(
+    ("rows", "second_table", "expected"),
+    [
+        ("SKU,Item Name\nABC,Desk lamp\n", False, "supported"),
+        ("SKU,Item Name\nABC,\n", False, "unsupported"),
+        ("SKU,Item Name\nABC,Desk lamp\nABC,Button lamp\n", False, "unsupported"),
+        ("SKU,Item Name\nABC,Desk lamp\n", True, "unsupported"),
+    ],
+)
+def test_sku_listing_requires_unambiguous_csv_records(tmp_path, rows, second_table, expected):
+    (tmp_path / "catalogue.csv").write_text(rows, encoding="utf-8")
+    if second_table:
+        (tmp_path / "second-catalogue.csv").write_text(rows, encoding="utf-8")
+
+    class MissedCoverage:
+        def generate(self, schema_type, *, system, user):
+            return coverage_reply(
+                schema_type,
+                json.loads(user),
+                lambda _: {"supported": False, "reason": "Coverage was missed.", "evidence": []},
+            )
+
+    [assessment] = _assess_topics(
+        ["List the SKUs and their corresponding item names from the catalogue."],
+        load_corpus(tmp_path),
+        MissedCoverage(),
+    )
+    assert assessment.status == expected
+    assert bool(assessment.evidence) == (expected == "supported")
+
+
 def test_reporting_requires_the_condition_in_the_same_source_clause(tmp_path: Path) -> None:
     (tmp_path / "guide.md").write_text(
         "Tell the supervisor when a guest arrives. A faulty console must stay unplugged.",

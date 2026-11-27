@@ -15,6 +15,11 @@ from forgeai.contracts import AgentDefinition, ChatResponse, Contract
 from forgeai.documents import find_exact_excerpt
 from forgeai.model import ModelError, read_prompt
 from forgeai.runtime import GENERIC_REFUSAL, AgentRuntime, AnswerEvidence, AnswerTrace
+from forgeai.tool_evaluation import (
+    ToolBehaviorResult,
+    evaluate_tool_behavior,
+    resolve_tool_expectation,
+)
 from forgeai.tools import ToolError
 
 if TYPE_CHECKING:
@@ -22,7 +27,9 @@ if TYPE_CHECKING:
     from forgeai.evalset import EvalCase, EvalSuite, FactEvidence
     from forgeai.model import ModelClient
 
-Failure = Literal["retrieval_miss", "prompt_defect", "hallucination", "wrong_refusal"]
+Failure = Literal[
+    "retrieval_miss", "prompt_defect", "hallucination", "wrong_refusal", "tool_defect"
+]
 Outcome = Literal["pass", "fail", "unscored"]
 Category = Literal["single", "refusal", "ambiguous", "cross"]
 ResponseStatus = Literal["answer", "refuse", "clarify"]
@@ -62,6 +69,7 @@ class EvaluationDetails(Contract):
     expected_evidence_cited: bool
     supporting_sources_cited: list[str]
     facts: list[FactCheck]
+    missing_calculated_values: list[str] = Field(default_factory=list)
     behavior_matches: bool | None = None
     unsupported_claims: list[str] = Field(default_factory=list)
     judge_reason: str | None = None
@@ -78,6 +86,8 @@ class CaseResult(Contract):
     response: ChatResponse | None = None
     trace: AnswerTrace
     evaluation: EvaluationDetails | None = None
+    answer_outcome: Outcome | None = None
+    tool_behavior: ToolBehaviorResult | None = None
 
 
 class CategoryScore(Contract):
@@ -95,6 +105,8 @@ class Scorecard(CategoryScore):
     refusal_total: int
     refusal_passed: int
     category_scores: dict[Category, CategoryScore]
+    answer_score: CategoryScore | None = None
+    tool_score: CategoryScore | None = None
 
 
 def _matching_ids(evidence: FactEvidence, chunks: list[AnswerEvidence]) -> list[str]:
@@ -180,6 +192,14 @@ def _evidence_checks(
                 numeric_conflict=_numeric_conflict(fact.text, response.text),
             )
         )
+    missing_calculated_values = []
+    if response.status == "answer" and case.tool_expectation is not None:
+        answer_values = {Decimal(value.replace(",", "")) for value in NUMBER.findall(response.text)}
+        missing_calculated_values = [
+            format(value, "f")
+            for value in dict.fromkeys(item.value for item in case.tool_expectation.calculations)
+            if value not in answer_values
+        ]
     return EvaluationDetails(
         status_matches=response.status == case.expected_status,
         citations_valid=citations_valid,
@@ -187,6 +207,7 @@ def _evidence_checks(
         expected_evidence_cited=all(fact.expected_evidence_cited for fact in facts),
         supporting_sources_cited=sorted(supporting_sources),
         facts=facts,
+        missing_calculated_values=missing_calculated_values,
     )
 
 
@@ -281,6 +302,9 @@ def _failure(
             return "prompt_defect", "The answer did not use the required distinct sources."
         if any(fact.numeric_conflict for fact in details.facts):
             return "prompt_defect", "The response changed a numeric value in an expected fact."
+        if details.missing_calculated_values:
+            values = ", ".join(details.missing_calculated_values)
+            return "prompt_defect", f"The answer omitted expected calculated values ({values})."
         if any(fact.semantic_status != "supported" for fact in details.facts):
             return "prompt_defect", "The answer missed or contradicted one or more expected facts."
     if response.status == "clarify" and not any(
@@ -306,7 +330,25 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
     try:
         response, _ = runtime.answer_with_trace(case.question, trace=trace)
     except (ModelError, ToolError, ValidationError) as error:
-        return CaseResult(outcome="unscored", reason=f"Agent call failed: {error}", **metadata)
+        return CaseResult(
+            outcome="unscored",
+            answer_outcome="unscored",
+            tool_behavior=(
+                ToolBehaviorResult(outcome="unscored", checks=[])
+                if case.tool_expectation is not None
+                else None
+            ),
+            reason=f"Agent call failed: {error}",
+            **metadata,
+        )
+    tool_behavior = None
+    if (expectation := case.tool_expectation) is not None:
+        if expectation.csv_lookup is not None:
+            expectation = resolve_tool_expectation(expectation, runtime.corpus)
+        tool_behavior = evaluate_tool_behavior(
+            expectation, trace.tool_results, trace.tool_rejections
+        )
+    metadata["tool_behavior"] = tool_behavior
     details = _evidence_checks(case, response, trace)
     if (
         case.category == "ambiguous"
@@ -316,6 +358,7 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
     ):
         return CaseResult(
             outcome="unscored",
+            answer_outcome="unscored",
             reason="The frozen case expects clarification but its question specifies a verified option.",
             response=response,
             evaluation=details,
@@ -340,6 +383,7 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
         except (ModelError, ValidationError) as error:
             return CaseResult(
                 outcome="unscored",
+                answer_outcome="unscored",
                 reason=f"Judge call failed: {error}",
                 response=response,
                 evaluation=details,
@@ -347,8 +391,15 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
             )
         _apply_semantic_verdict(details, verdict)
     failure = _failure(case, response, trace, details)
+    answer_outcome = "fail" if failure else "pass"
+    if failure is None and tool_behavior is not None and tool_behavior.outcome == "fail":
+        failure = (
+            "tool_defect",
+            " ".join(check.detail for check in tool_behavior.checks if not check.passed),
+        )
     return CaseResult(
         outcome="fail" if failure else "pass",
+        answer_outcome=answer_outcome,
         failure=failure[0] if failure else None,
         reason=failure[1] if failure else details.judge_reason or "All checks passed.",
         response=response,
@@ -357,23 +408,27 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
     )
 
 
-def _counts(results: list[CaseResult]) -> CategoryScore:
+def _counts(outcomes: list[Outcome]) -> CategoryScore:
     return CategoryScore(
-        total=len(results),
-        passed=sum(case.outcome == "pass" for case in results),
-        failed=sum(case.outcome == "fail" for case in results),
-        unscored=sum(case.outcome == "unscored" for case in results),
+        total=len(outcomes),
+        passed=outcomes.count("pass"),
+        failed=outcomes.count("fail"),
+        unscored=outcomes.count("unscored"),
     )
 
 
 def summarize_results(results: list[CaseResult]) -> Scorecard:
-    counts = _counts(results)
-    refusals = _counts([case for case in results if case.category == "refusal"])
+    counts = _counts([case.outcome for case in results])
+    refusals = _counts([case.outcome for case in results if case.category == "refusal"])
+    answer_score = _counts([case.answer_outcome or case.outcome for case in results])
+    tool_score = _counts(
+        [case.tool_behavior.outcome for case in results if case.tool_behavior is not None]
+    )
     unsupported = sum(
         len(case.evaluation.unsupported_claims) for case in results if case.evaluation is not None
     )
     category_scores = {
-        category: _counts([case for case in results if case.category == category])
+        category: _counts([case.outcome for case in results if case.category == category])
         for category in ("single", "refusal", "ambiguous", "cross")
     }
     return Scorecard(
@@ -384,11 +439,14 @@ def summarize_results(results: list[CaseResult]) -> Scorecard:
         and 100 * counts.passed >= 85 * counts.total
         and refusals.passed == refusals.total
         and not unsupported
-        and not counts.unscored,
+        and not counts.unscored
+        and tool_score.passed == tool_score.total,
         unsupported_claims=unsupported,
         refusal_total=refusals.total,
         refusal_passed=refusals.passed,
         category_scores=category_scores,
+        answer_score=answer_score,
+        tool_score=tool_score,
     )
 
 

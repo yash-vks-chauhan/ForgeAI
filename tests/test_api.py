@@ -1,5 +1,4 @@
 import io
-import json
 import time
 import zipfile
 from pathlib import Path
@@ -11,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from forgeai import api
 from forgeai.contracts import ChatResponse
+from forgeai.pipeline import write_json
 from forgeai.runtime import AnswerEvidence, AnswerTrace
 from forgeai.tools import ToolResult
 
@@ -44,8 +44,12 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
     def fake_build(brief, docs, out, model, *, options, progress):
         assert brief == "Build a library assistant."
         assert options.tournament is True
+        assert options.budget_seconds == 2400
         assert type(model) is api.OllamaModel
         assert docs.parent == out.parent
+        out.mkdir()
+        api_schema = {"schema_version": 1, "coverage_reviewed": False}
+        write_json(out / "document-readiness.json", api_schema)
         progress("Generating tests.")
         started.set()
         assert continue_build.wait(3)
@@ -54,13 +58,14 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         (sources / "policy.md").write_bytes((docs / "policy.md").read_bytes())
         for name, value in {
             "agent.json": {},
+            "document-readiness.json": {"schema_version": 1, "coverage_reviewed": True},
             "evals.json": {"cases": ["case-1"]},
             "iteration-log.json": [],
             "requirements.json": {"scope": "books"},
             "report.json": {"status": "passed"},
             "scorecards.json": [{"passed": 1}],
         }.items():
-            (out / name).write_text(json.dumps(value), encoding="utf-8")
+            write_json(out / name, value)
         return SimpleNamespace(status="passed", stop_reason="quality_target_met", path=out)
 
     def fake_runtime(definition, *, model):
@@ -92,6 +97,7 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         )
 
     monkeypatch.setenv("FORGEAI_PROVIDER", "ollama")
+    monkeypatch.setenv("FORGEAI_BUILD_BUDGET_SECONDS", "2400")
     monkeypatch.setenv("FORGEAI_REVIEWER_TOKEN", "review-token")
     monkeypatch.setenv("FORGEAI_WEB_ORIGIN", "https://review.example")
     monkeypatch.setattr(api, "build_run", fake_build)
@@ -111,6 +117,7 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
             assert client.get(f"/api/jobs/{job_id}").status_code == 401
             current = client.get(f"/api/jobs/{job_id}", headers=headers).json()
             assert current["status"] == "running"
+            assert current["document_readiness"]["coverage_reviewed"] is False
             assert "Generating tests." in current["events"]
         finally:
             continue_build.set()
@@ -119,6 +126,7 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         assert result["status"] == "completed"
         assert result["has_agent"] is True
         assert result["requirements"] == {"scope": "books"}
+        assert result["document_readiness"]["coverage_reviewed"] is True
         assert result["scorecards"] == [{"passed": 1}]
         assert result["stop_reason"] == "quality_target_met"
 
@@ -127,6 +135,7 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         with zipfile.ZipFile(io.BytesIO(download.content)) as archive:
             assert set(archive.namelist()) == {
                 "agent.json",
+                "document-readiness.json",
                 "evals.json",
                 "iteration-log.json",
                 "report.json",
@@ -150,6 +159,13 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         monkeypatch.setattr(api, "JOB_TTL_SECONDS", 0)
         assert client.get(f"/api/jobs/{job_id}", headers=headers).status_code == 404
         assert list(client.app.state.workspace.iterdir()) == []
+
+
+@pytest.mark.parametrize("value", ["invalid", "0", "-1", "NaN", "inf"])
+def test_browser_rejects_an_invalid_build_budget(monkeypatch, value):
+    monkeypatch.setenv("FORGEAI_BUILD_BUDGET_SECONDS", value)
+    with pytest.raises(ValueError, match="FORGEAI_BUILD_BUDGET_SECONDS"):
+        api.create_app()
 
 
 def test_rejected_uploads_leave_no_files(monkeypatch):

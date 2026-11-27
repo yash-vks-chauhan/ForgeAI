@@ -4,13 +4,16 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pypdf import PdfWriter
+from pypdf import PageObject, PdfWriter
+from pypdf.errors import PdfReadError
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
+from forgeai.contracts import Requirements, TopicAssessment
 from forgeai.documents import load_corpus
+from forgeai.readiness import DocumentReadiness, document_readiness
 
 
-def write_pdf(path: Path) -> None:
+def write_pdf(path: Path, *, blank_pages: int = 0) -> None:
     writer = PdfWriter()
     page = writer.add_blank_page(width=612, height=792)
     page[NameObject("/Resources")] = DictionaryObject(
@@ -31,6 +34,8 @@ def write_pdf(path: Path) -> None:
     contents = DecodedStreamObject()
     contents.set_data(b"BT /F1 12 Tf 48 740 Td (Blue lantern storage) Tj ET")
     page.replace_contents(contents)
+    for _ in range(blank_pages):
+        writer.add_blank_page(width=612, height=792)
     writer.write(path)
 
 
@@ -175,3 +180,83 @@ def test_exact_excerpt_does_not_match_part_of_a_number():
 
     assert find_exact_excerpt("The deadline is 14 days.", "4 days") is None
     assert find_exact_excerpt("The deadline is 14\n days.", "14 days") == "14\n days"
+
+
+def test_document_preflight_flags_duplicates_pdf_pages_and_skipped_inputs(tmp_path):
+    write_pdf(tmp_path / "manual.pdf", blank_pages=2)
+    blank = PdfWriter()
+    blank.add_blank_page(width=612, height=792)
+    blank.write(tmp_path / "blank.pdf")
+    (tmp_path / "a.md").write_text("An authoritative document.", encoding="utf-8")
+    (tmp_path / "copy.txt").write_bytes((tmp_path / "a.md").read_bytes())
+    (tmp_path / "ignored.docx").write_bytes(b"An authoritative document.")
+
+    corpus = load_corpus(tmp_path)
+    report = document_readiness(corpus)
+    assert not report.coverage_reviewed
+    assert not report.topic_gaps
+    assert report.usable_files == 3
+    assert len({doc.id for doc in corpus.documents}) == 3
+    assert [(item.path, item.matches) for item in report.duplicate_files] == [("copy.txt", "a.md")]
+    assert [(item.path, item.page, item.code) for item in report.pdf_page_issues] == [
+        ("blank.pdf", 1, "no_extractable_text"),
+        ("manual.pdf", 2, "no_extractable_text"),
+        ("manual.pdf", 3, "no_extractable_text"),
+    ]
+    assert all("searchable copy" in item.action for item in report.pdf_page_issues)
+    assert [item.path for item in report.skipped_inputs] == ["blank.pdf", "ignored.docx"]
+    assert "Blue lantern storage" in corpus.search("lantern")[0].text
+    assert DocumentReadiness.model_validate_json(report.model_dump_json()) == report
+
+
+def test_document_preflight_distinguishes_page_failure_from_missing_text(tmp_path):
+    write_pdf(tmp_path / "manual.pdf", blank_pages=1)
+    with patch.object(
+        PageObject, "extract_text", side_effect=["usable", PdfReadError("bad stream")]
+    ):
+        corpus = load_corpus(tmp_path)
+
+    report = document_readiness(corpus)
+    assert report.usable_files == 1
+    assert report.skipped_inputs == []
+    finding = report.pdf_page_issues[0]
+    assert (finding.path, finding.page, finding.code) == ("manual.pdf", 2, "extraction_failed")
+    assert "bad stream" in finding.reason
+    # Existing intake still receives the original issue record.
+    assert corpus.issues[0].reason == finding.reason
+
+
+def test_readiness_requests_specific_evidence_for_unsupported_topics(tmp_path):
+    (tmp_path / "membership.md").write_text("Cards are available at the desk.", encoding="utf-8")
+    topics = [
+        TopicAssessment(topic=topic, status=status, reason=reason, evidence=[])
+        for topic, status, reason in [
+            ("How to get a card", "supported", "The membership procedure is available."),
+            ("Branch opening hours", "unsupported", "No schedule is available."),
+            ("Replacement charges", "unsupported", "The replacement fee is not stated."),
+        ]
+    ]
+    requirements = Requirements(
+        scope="Library",
+        audience="Readers",
+        tone="Brief",
+        must_answer_topics=[topic.topic for topic in topics],
+        must_refuse_topics=["Personal account changes"],
+        topics=topics,
+        clarifications=[],
+        assumptions=[],
+        tools=[],
+        sources=[],
+        skipped_inputs=[],
+    )
+    report = document_readiness(load_corpus(tmp_path), requirements)
+    assert report.coverage_reviewed
+    assert [gap.topic for gap in report.topic_gaps] == [
+        "Branch opening hours",
+        "Replacement charges",
+    ]
+    hours, charges = report.topic_gaps
+    assert hours.reason == "No schedule is available."
+    assert "branch opening-hours schedule" in hours.evidence_requested
+    assert "opening and closing times" in hours.evidence_requested
+    assert "rate card or fee policy" in charges.evidence_requested

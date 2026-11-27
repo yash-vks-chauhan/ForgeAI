@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from forgeai.catalogue_evals import _CURRENCIES, _identity_columns, _words
 from forgeai.contracts import ChatResponse
-from forgeai.documents import Chunk, Document
+from forgeai.documents import Chunk, Corpus, Document
 from forgeai.tools import ToolError, ToolRegistry, ToolResult
 
 _MAX_REQUEST = 600
@@ -55,7 +55,7 @@ _REQUEST_WORDS = set(
     "itemise itemised itemize itemized know let like make me much need number of per pickup "
     "piece pieces please price pricing provide quantity qty quote rate refundable rent rental "
     "renting separately separate breakdown show sku code id identifier product model tell "
-    "the to total unit units use want what will with would you __item__".split()
+    "that the this to total unit units use want what will with would you __item__".split()
 )
 _ONES = (
     "one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
@@ -129,6 +129,61 @@ class _Identity:
     column: str
     value: str
     chunk_id: str
+
+
+@dataclass(frozen=True)
+class PreparedCatalogueQuote:
+    identity: _Identity
+    days: int
+    quantity: int
+    pricing_columns: tuple[str, str, str]
+    policies: tuple[Chunk, ...]
+
+    def execute(self, registry: ToolRegistry) -> CatalogueQuote | None:
+        identity = self.identity
+        rate_column, deposit_column, currency = self.pricing_columns
+        try:
+            lookup = registry.run(
+                "csv_lookup",
+                {
+                    "document_id": identity.document.id,
+                    "column": identity.column,
+                    "value": identity.value,
+                },
+            )
+            if lookup.data["match_count"] != 1 or lookup.citations != (identity.chunk_id,):
+                return None
+            match = lookup.data["matches"][0]
+            rate = _price(match[rate_column], currency)
+            deposit = _price(match[deposit_column], currency)
+            if rate is None or deposit is None:
+                return None
+            rental = f"{rate} * {self.days} * {self.quantity}"
+            guarantee = f"{deposit} * {self.quantity}"
+            calculation = registry.run(
+                "calculator",
+                {
+                    "expression": f"rental_charge={rental}\nrefundable_deposit={guarantee}\npickup_total={rental} + {guarantee}",
+                },
+            )
+        except ToolError:
+            return None
+        labels = ("Rental charge", "Refundable deposit", "Pickup total")
+        answer = "\n".join(
+            f"{label}: {currency.upper()} {Decimal(item['value']):,f}"
+            for label, item in zip(labels, calculation.data["results"], strict=True)
+        )
+        row = next(chunk for chunk in registry.corpus.chunks if chunk.id == identity.chunk_id)
+        evidence = (row, *self.policies)
+        return CatalogueQuote(
+            response=ChatResponse(
+                status="answer",
+                text=answer,
+                citations=[*(chunk.id for chunk in evidence), *calculation.citations],
+            ),
+            evidence=evidence,
+            tool_results=(lookup, calculation),
+        )
 
 
 def _identity(text: str, registry: ToolRegistry) -> tuple[_Identity, str] | None:
@@ -231,10 +286,11 @@ def _pricing_columns(document: Document, currency: str | None) -> tuple[str, str
     return compatible[0] if len(compatible) == 1 else None
 
 
-def _term_evidence(registry: ToolRegistry) -> tuple[Chunk, ...]:
-    policy_ids = {document.id for document in registry.corpus.documents if document.kind != "csv"}
-    by_policy: dict[str, dict[int, Chunk]] = {}
-    for chunk in registry.corpus.chunks:
+def rental_pricing_rules(corpus: Corpus) -> tuple[tuple[Chunk, str], ...]:
+    """Return the source clauses for the charge, deposit and pickup total, in order."""
+    policy_ids = {document.id for document in corpus.documents if document.kind != "csv"}
+    by_policy: dict[str, dict[int, tuple[Chunk, str]]] = {}
+    for chunk in corpus.chunks:
         if chunk.document_id not in policy_ids:
             continue
         found = by_policy.setdefault(chunk.document_id, {})
@@ -243,10 +299,14 @@ def _term_evidence(registry: ToolRegistry) -> tuple[Chunk, ...]:
             exact = re.sub(r"^(?:[-*+] |[0-9]+\. )", "", exact)
             for index, pattern in enumerate(_FORMULAS):
                 if index not in found and pattern.fullmatch(exact):
-                    found[index] = chunk
+                    found[index] = chunk, clause.strip()
         if len(found) == len(_FORMULAS):
-            return tuple(dict.fromkeys(found[index] for index in range(len(_FORMULAS))))
+            return tuple(found[index] for index in range(len(_FORMULAS)))
     return ()
+
+
+def _term_evidence(registry: ToolRegistry) -> tuple[Chunk, ...]:
+    return tuple(dict.fromkeys(chunk for chunk, _ in rental_pricing_rules(registry.corpus)))
 
 
 def _price(raw: str, currency: str) -> str | None:
@@ -268,9 +328,13 @@ def _price(raw: str, currency: str) -> str | None:
     return format(amount, "f") if amount <= 10**9 else None
 
 
-def try_catalogue_quote(question: str, registry: ToolRegistry) -> CatalogueQuote | None:
-    """Quote one item with explicit duration and quantity when the policy supports it."""
-    if not {"csv_lookup", "calculator"} <= registry.allowed or len(question) > _MAX_REQUEST:
+def prepare_catalogue_quote(question: str, registry: ToolRegistry) -> PreparedCatalogueQuote | None:
+    """Resolve a source-backed quote without running lookup or arithmetic."""
+    if (
+        not {"csv_lookup", "calculator"} <= registry.allowed
+        or registry.corpus.source_policy is not None
+        or len(question) > _MAX_REQUEST
+    ):
         return None
     text = unicodedata.normalize("NFKC", question).casefold()
     if not _QUOTE_INTENT.search(text):
@@ -289,46 +353,10 @@ def try_catalogue_quote(question: str, registry: ToolRegistry) -> CatalogueQuote
     policies = _term_evidence(registry)
     if columns is None or not policies:
         return None
-    rate_column, deposit_column, currency = columns
-    try:
-        lookup = registry.run(
-            "csv_lookup",
-            {
-                "document_id": identity.document.id,
-                "column": identity.column,
-                "value": identity.value,
-            },
-        )
-        if lookup.data["match_count"] != 1 or lookup.citations != (identity.chunk_id,):
-            return None
-        match = lookup.data["matches"][0]
-        rate = _price(match[rate_column], currency)
-        deposit = _price(match[deposit_column], currency)
-        if rate is None or deposit is None:
-            return None
-        rental = f"{rate} * {days} * {quantity}"
-        guarantee = f"{deposit} * {quantity}"
-        calculation = registry.run(
-            "calculator",
-            {
-                "expression": f"rental_charge={rental}\nrefundable_deposit={guarantee}\npickup_total={rental} + {guarantee}",
-            },
-        )
-    except ToolError:
-        return None
-    labels = ("Rental charge", "Refundable deposit", "Pickup total")
-    answer = "\n".join(
-        f"{label}: {currency.upper()} {Decimal(item['value']):,f}"
-        for label, item in zip(labels, calculation.data["results"], strict=True)
-    )
-    row = next(chunk for chunk in registry.corpus.chunks if chunk.id == identity.chunk_id)
-    evidence = (row, *policies)
-    return CatalogueQuote(
-        response=ChatResponse(
-            status="answer",
-            text=answer,
-            citations=[*(chunk.id for chunk in evidence), *calculation.citations],
-        ),
-        evidence=evidence,
-        tool_results=(lookup, calculation),
-    )
+    return PreparedCatalogueQuote(identity, days, quantity, columns, policies)
+
+
+def try_catalogue_quote(question: str, registry: ToolRegistry) -> CatalogueQuote | None:
+    """Quote one item with explicit duration and quantity when the policy supports it."""
+    prepared = prepare_catalogue_quote(question, registry)
+    return prepared.execute(registry) if prepared is not None else None

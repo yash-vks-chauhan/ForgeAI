@@ -12,6 +12,7 @@ from contextlib import closing
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
@@ -71,6 +72,20 @@ class InputIssue:
 
 
 @dataclass(frozen=True)
+class DuplicateFile:
+    path: str
+    matches: str
+
+
+@dataclass(frozen=True)
+class PdfPageIssue:
+    path: str
+    page: int
+    code: Literal["no_extractable_text", "extraction_failed"]
+    reason: str
+
+
+@dataclass(frozen=True)
 class CsvRow:
     chunk_id: str
     values: dict[str, str]
@@ -85,6 +100,8 @@ class Corpus:
     source_policy: SourcePolicy | None = None
     governed_rows: dict[str, list[CsvRow]] = field(default_factory=dict)
     governed_chunks: list[Chunk] = field(default_factory=list)
+    duplicate_files: list[DuplicateFile] = field(default_factory=list)
+    pdf_page_issues: list[PdfPageIssue] = field(default_factory=list)
 
     def search(self, query: str, top_k: int = 4) -> list[Chunk]:
         """Return BM25-ranked chunks for the query's literal terms."""
@@ -161,6 +178,7 @@ def load_corpus(root: Path, chunk_words: int = 220, overlap_words: int = 30) -> 
             raise ValueError(f"Missing CSV catalogues in {SOURCE_POLICY_FILENAME}: {missing}.")
 
     pricing_path = corpus.source_policy.purchasing_policy if corpus.source_policy else None
+    first_by_digest: dict[str, str] = {}
     for source, path in zip(sources, names, strict=True):
         path_hash = hashlib.sha256(path.encode("utf-8", errors="surrogateescape")).hexdigest()
         document_id = f"d-{path_hash[:16]}"
@@ -183,13 +201,16 @@ def load_corpus(root: Path, chunk_words: int = 220, overlap_words: int = 30) -> 
             continue
 
         content_hash = hashlib.sha256(data).hexdigest()
+        first_path = first_by_digest.setdefault(content_hash, path)
+        if first_path != path:
+            corpus.duplicate_files.append(DuplicateFile(path=path, matches=first_path))
         columns: tuple[str, ...] = ()
         rows: list[CsvRow] = []
         # The governed formula and its citation must survive any generated retrieval settings.
         words, overlap = (220, 60) if path == pricing_path else (chunk_words, overlap_words)
         try:
             if kind == "pdf":
-                chunks = _pdf_chunks(data, document_id, path, words, overlap, corpus.issues)
+                chunks = _pdf_chunks(data, document_id, path, words, overlap, corpus)
             elif kind == "csv":
                 columns, rows, chunks = _csv_chunks(data, document_id, path, corpus.issues)
             else:
@@ -335,7 +356,7 @@ def _pdf_chunks(
     path: str,
     chunk_words: int,
     overlap_words: int,
-    issues: list[InputIssue],
+    corpus: Corpus,
 ) -> list[Chunk]:
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted:
@@ -345,7 +366,16 @@ def _pdf_chunks(
         try:
             text = page.extract_text() or ""
         except (KeyError, OSError, PyPdfError, ValueError) as error:
-            issues.append(InputIssue(path, f"could not extract page {page_number}: {error}"))
+            reason = f"could not extract page {page_number}: {error}"
+            corpus.issues.append(InputIssue(path, reason))
+            corpus.pdf_page_issues.append(
+                PdfPageIssue(path, page_number, "extraction_failed", reason)
+            )
+            continue
+        if not text.strip():
+            corpus.pdf_page_issues.append(
+                PdfPageIssue(path, page_number, "no_extractable_text", "no extractable text")
+            )
             continue
         chunks.extend(
             _text_chunks(

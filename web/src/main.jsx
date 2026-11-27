@@ -27,10 +27,53 @@ function JsonDetails({ label, value }) {
   )
 }
 
+function DocumentReadiness({ report }) {
+  if (!report) return null
+  const { coverage_reviewed, usable_files, duplicate_files, pdf_page_issues, skipped_inputs, topic_gaps } = report
+  return (
+    <section aria-labelledby="readiness-heading">
+      <h2 id="readiness-heading">Document readiness</h2>
+      <p>{usable_files} {usable_files === 1 ? 'file' : 'files'} usable for indexing.</p>
+      {duplicate_files.length > 0 && (
+        <>
+          <h3>Exact duplicates</h3>
+          <ul>{duplicate_files.map(({ path, matches }) => <li key={path}>{path} matches {matches}.</li>)}</ul>
+        </>
+      )}
+      {pdf_page_issues.length > 0 && (
+        <>
+          <h3>PDF pages that need attention</h3>
+          <ul>{pdf_page_issues.map(({ path, page, reason, action }) => (
+            <li key={`${path}:${page}`}>{path}, page {page}. {reason} {action}</li>
+          ))}</ul>
+        </>
+      )}
+      {skipped_inputs.length > 0 && (
+        <>
+          <h3>Skipped inputs</h3>
+          <ul>{skipped_inputs.map(({ path, reason, action }) => <li key={`${path}:${reason}`}>{path}. {reason} {action}</li>)}</ul>
+        </>
+      )}
+      {topic_gaps.length > 0 && (
+        <>
+          <h3>Evidence to supply</h3>
+          <ul>{topic_gaps.map(({ topic, reason, evidence_requested }) => (
+            <li key={topic}><strong>{topic}</strong>. {reason} {evidence_requested}</li>
+          ))}</ul>
+        </>
+      )}
+      {!coverage_reviewed && <p>Coverage of the requested topics has yet to be reviewed.</p>}
+    </section>
+  )
+}
+
 function Results({ job, onDownload, downloading }) {
   if (job.status !== 'completed') return null
-  const unsupported = job.requirements?.topics?.filter((topic) => topic.status === 'unsupported') || []
+  const unsupported = !job.document_readiness
+    ? job.requirements?.topics?.filter((topic) => topic.status === 'unsupported') || []
+    : []
   const score = job.report?.score
+  const partial = job.report?.partial_evaluation
   const failures = job.report?.remaining_failures || []
   return (
     <section aria-labelledby="results-heading">
@@ -39,6 +82,19 @@ function Results({ job, onDownload, downloading }) {
       {job.stop_reason && <p>{job.stop_reason.replaceAll('_', ' ')}</p>}
       {score && (
         <p><strong>{score.passed}/{score.total} passed</strong> · {score.unscored} unscored</p>
+      )}
+      {score?.answer_score && <p>Final answers: {score.answer_score.passed}/{score.answer_score.total} passed</p>}
+      {score?.tool_score?.total > 0 && (
+        <p>Tool behavior: {score.tool_score.passed}/{score.tool_score.total} passed · {score.tool_score.unscored} unscored</p>
+      )}
+      {partial && (
+        <details open={!score}>
+          <summary>Interrupted {partial.revision} evaluation</summary>
+          <p>{partial.recorded}/{partial.total} cases recorded · {partial.passed} passed · {partial.failed} failed · {partial.unscored} unscored · {partial.remaining} remaining</p>
+          {partial.failures.length > 0 && (
+            <ul>{partial.failures.map((item) => <li key={item.case_id}>{item.question || item.case_id} — {item.reason}</li>)}</ul>
+          )}
+        </details>
       )}
       {job.report?.error && <p role="alert">{job.report.error}</p>}
       {unsupported.length > 0 && (
@@ -50,7 +106,16 @@ function Results({ job, onDownload, downloading }) {
       {failures.length > 0 && (
         <details>
           <summary>Remaining evaluation problems ({failures.length})</summary>
-          <ul>{failures.map((item) => <li key={item.case_id}>{item.case_id} — {item.reason}</li>)}</ul>
+          <ul>{failures.map((item) => (
+            <li key={item.case_id}>
+              {item.question || item.case_id} — {item.reason}
+              {item.failure !== 'tool_defect' && item.tool_behavior?.checks.some((check) => !check.passed) && (
+                <ul>{item.tool_behavior.checks.filter((check) => !check.passed).map((check, index) => (
+                  <li key={`${check.kind}:${index}`}>{check.detail}</li>
+                ))}</ul>
+              )}
+            </li>
+          ))}</ul>
         </details>
       )}
       <JsonDetails label="Requirements" value={job.requirements} />
@@ -201,8 +266,8 @@ function App() {
           <label htmlFor="brief">Brief</label>
           <textarea id="brief" name="brief" rows="5" maxLength="4000" required />
           <label htmlFor="documents">Source documents</label>
-          <input id="documents" name="files" type="file" accept=".pdf,.txt,.md,.csv" multiple required aria-describedby="upload-limits" />
-          <small id="upload-limits">PDF, TXT, MD or CSV. Up to 12 files, 5 MB each and 12 MB total.</small>
+          <input id="documents" name="files" type="file" accept=".pdf,.txt,.md,.csv,.json" multiple required aria-describedby="upload-limits" />
+          <small id="upload-limits">PDF, TXT, MD or CSV. Add forgeai-sources.json for governed catalogues. Up to 12 files, 5 MB each and 12 MB total.</small>
           <label className="checkbox">
             <input type="checkbox" name="tournament" /> Compare two candidate prompts
           </label>
@@ -220,6 +285,7 @@ function App() {
           {job.events?.length > 0 && <ol>{job.events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>}
         </section>
       )}
+      <DocumentReadiness report={job?.document_readiness} />
       {job && <Results job={job} onDownload={download} downloading={downloading} />}
 
       {job?.has_agent && (

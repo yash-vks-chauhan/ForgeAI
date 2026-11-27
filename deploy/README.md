@@ -2,12 +2,14 @@
 
 ## Local
 
-With Ollama running, start the API from the repository root.
+Use Python 3.12 and Node.js 22.12 or newer. With Ollama running, start the API from the repository root.
 
 ```sh
 uv sync --locked
 uv run uvicorn forgeai.api:app --host 127.0.0.1 --port 8000
 ```
+
+Browser builds have a 900-second time budget by default. For a local rehearsal on slower hardware, start the API with `FORGEAI_BUILD_BUDGET_SECONDS=2400 uv run --locked forgeai serve` to allow up to 40 minutes per build.
 
 In a second terminal, start the browser interface. Vite proxies `/api` to the local API.
 

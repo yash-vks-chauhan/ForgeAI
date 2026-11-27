@@ -4,11 +4,13 @@ import json
 import re
 from collections import Counter
 from collections.abc import Callable, Iterable
+from pathlib import PurePosixPath
 
 from pydantic import ConfigDict, Field
 
 from forgeai.ambiguity import question_tokens
 from forgeai.branch_clarification import requests_branch_details
+from forgeai.catalogue_quote import _pricing_columns, rental_pricing_rules
 from forgeai.contracts import (
     AgentDefinition,
     AgentDraft,
@@ -75,6 +77,23 @@ _PURCHASE_QUOTE_TASK = re.compile(
     r"\b(?:calculat\w*|comput\w*|prepar\w*|generat\w*|produc\w*|return\w*|verif\w*)"
     r"\b[^.!?\n]{0,70}\b(?:quotes?|subtotals?)\b|\bquote (?:totals?|subtotals?)\b",
     re.I,
+)
+_RENTAL_DEPOSIT_CALCULATION = re.compile(
+    r"(?:how to )?(?:calculate|compute|determine) (?:the )?(?:refundable )?(?:security )?deposit"
+    r"(?: for (?:the |a )?(?:requested |rented |named )?(?:item|sku))?"
+    r" (?:based on|using|from) (?:the )?(?:per[- ]unit )?(?:refundable )?(?:security )?deposit"
+    r"(?: amount)? and (?:the )?(?:requested |rental )?quantity[?.]?",
+    re.IGNORECASE,
+)
+_SKU_LIST_SOURCE = r"(?:the )?(?:rate[- ]card|catalog(?:ue)?)(?:\.csv)?"
+_SKU_LIST_ITEMS = (
+    r"(?:(?:their|the) )?(?:(?:corresponding|matching) )?(?:items?(?: names?)?|products?)"
+)
+_SKU_LISTING = re.compile(
+    rf"(?:(?:which|what) skus (?:are )?(?:listed|available|included) "
+    rf"(?:in|on) {_SKU_LIST_SOURCE} (?:and|with) {_SKU_LIST_ITEMS}"
+    rf"|(?:list|show|identify) (?:the )?skus (?:and|with) {_SKU_LIST_ITEMS} "
+    rf"(?:listed )?(?:in|on|from) {_SKU_LIST_SOURCE})[?.]?"
 )
 _TIMING_REQUEST = re.compile(
     r"^(?:when|how early|how late)\b|\b(?:time|hours?|deadline)\b", re.IGNORECASE
@@ -361,6 +380,55 @@ def _named_timing_evidence(
     return matches[0] if len(matches) == 1 else None
 
 
+def _catalogue_sku_evidence(
+    topic: str, corpus: Corpus, chunks: dict[str, Chunk]
+) -> list[VerifiedExcerpt]:
+    request = " ".join(topic.casefold().split())
+    if corpus.source_policy is not None or _SKU_LISTING.fullmatch(request) is None:
+        return []
+    rate_card = re.search(r"\brate[- ]card\b", request) is not None
+    candidates = []
+    for document in corpus.documents:
+        rows = corpus.csv_rows.get(document.id)
+        filename = re.sub(r"[\s_-]+", " ", PurePosixPath(document.path).stem.casefold())
+        document_label = r"\brate card\b|^rates$" if rate_card else r"\bcatalog(?:ue)?\b"
+        if not rows or re.search(document_label, filename) is None:
+            continue
+        headers = [
+            (re.sub(r"[\s_-]+", " ", key.strip().casefold()), key) for key in document.columns
+        ]
+        sku_fields = [key for name, key in headers if name == "sku"]
+        item_fields = [
+            key for name, key in headers if name in {"item", "item name", "product name"}
+        ]
+        if len(sku_fields) == len(item_fields) == 1:
+            candidates.append((document, rows, sku_fields[0], item_fields[0]))
+    if len(candidates) != 1:
+        return []
+
+    document, rows, sku, item = candidates[0]
+    keys = {row.values[sku].strip().casefold() for row in rows}
+    if len(keys) != len(rows) or "" in keys or any(not row.values[item].strip() for row in rows):
+        return []
+
+    first = rows[0]
+    chunk = chunks[first.chunk_id]
+    evidence = []
+    for field in (sku, item):
+        quote = find_exact_excerpt(chunk.text, f"{field}: {first.values[field]}")
+        if quote is None:
+            return []
+        evidence.append(
+            VerifiedExcerpt(
+                chunk_id=chunk.id,
+                quote=quote,
+                source_path=document.path,
+                locator=chunk.locator,
+            )
+        )
+    return evidence
+
+
 def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> list[TopicAssessment]:
     is_batch = len(topics) > 1
     if is_batch:
@@ -478,6 +546,29 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
                 supported = True
                 reason = "A source row states the requested timing rule for the named item."
                 verified = [timing]
+            elif catalogue := _catalogue_sku_evidence(topic, corpus, chunks):
+                supported = True
+                reason = "The supplied CSV pairs listed SKUs with their item names."
+                verified = catalogue
+            elif (
+                _RENTAL_DEPOSIT_CALCULATION.fullmatch(topic.strip())
+                and any(
+                    doc.id in corpus.csv_rows and _pricing_columns(doc, None) is not None
+                    for doc in corpus.documents
+                )
+                and (rental_rules := rental_pricing_rules(corpus))
+            ):
+                chunk, clause = rental_rules[1]
+                supported = True
+                reason = "The rental terms state how to multiply the per-unit deposit by quantity."
+                verified = [
+                    VerifiedExcerpt(
+                        chunk_id=chunk.id,
+                        quote=clause,
+                        source_path=paths[chunk.document_id],
+                        locator=chunk.locator,
+                    )
+                ]
         assessments.append(
             TopicAssessment(
                 topic=topic,

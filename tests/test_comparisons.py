@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from forgeai import comparisons
+from forgeai import cli, comparisons
 from forgeai.contracts import AgentDefinition, ChatResponse, RetrievalSettings
 from forgeai.documents import load_corpus
 from forgeai.evalset import EvalCase, EvalSuite, ExpectedFact, FactEvidence
@@ -164,6 +164,26 @@ def test_supplied_synthetic_baseline_is_paired_by_frozen_case_id(tmp_path, monke
     assert trace["outcome"] == "pass"
     factory_trace = out / "traces" / "factory" / "show-label.json"
     assert json.loads(factory_trace.read_text(encoding="utf-8"))["outcome"] == "fail"
+
+
+@pytest.mark.parametrize("model_name", [None, "local-review-model"])
+def test_regression_cli_allows_a_local_model_override(tmp_path, monkeypatch, model_name):
+    run, docs, out = (tmp_path / name for name in ("factory", "docs", "regression"))
+
+    def regression(original, changed, destination, *, options, model, progress):
+        assert (original, changed, destination) == (run, docs, out)
+        if model_name is None:
+            assert model is None
+        else:
+            assert isinstance(model, cli.OllamaModel)
+            assert model.model_id == model_name
+        return {"status": "completed"}
+
+    monkeypatch.setattr(cli, "regression", regression)
+    args = ["regression", "--run", str(run), "--docs", str(docs), "--out", str(out)]
+    if model_name is not None:
+        args.extend(["--model", model_name])
+    assert cli.main(args) == 0
 
 
 def test_regression_separates_obsolete_evidence_and_real_failures(tmp_path, monkeypatch):

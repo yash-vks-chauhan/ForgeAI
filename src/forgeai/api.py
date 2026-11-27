@@ -13,7 +13,8 @@ import zipfile
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -156,6 +157,14 @@ def create_app() -> FastAPI:
     provider = os.environ.get("FORGEAI_PROVIDER", "ollama").strip().lower()
     if provider not in {"ollama", "cloudflare"}:
         raise ValueError("FORGEAI_PROVIDER must be ollama or cloudflare.")
+    try:
+        budget_seconds = float(
+            os.environ.get("FORGEAI_BUILD_BUDGET_SECONDS", BuildOptions().budget_seconds)
+        )
+    except ValueError as error:
+        raise ValueError("FORGEAI_BUILD_BUDGET_SECONDS must be a positive number.") from error
+    if not isfinite(budget_seconds) or budget_seconds <= 0:
+        raise ValueError("FORGEAI_BUILD_BUDGET_SECONDS must be a positive number.")
     reviewer_token = os.environ.get("FORGEAI_REVIEWER_TOKEN", "").strip()
     origins = [
         origin.strip().rstrip("/")
@@ -275,6 +284,7 @@ def create_app() -> FastAPI:
                     )
             docs.mkdir(parents=True)
             brief, options = await _save_inputs(request, docs)
+            options = replace(options, budget_seconds=budget_seconds)
             try:
                 model = configured_model()
             except ModelError as error:
@@ -303,6 +313,7 @@ def create_app() -> FastAPI:
                 "status": job.status,
                 "events": list(job.events),
                 "error": job.error,
+                "document_readiness": _read_json(job.output / "document-readiness.json"),
             }
             if job.status == "completed":
                 result.update(

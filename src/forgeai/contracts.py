@@ -90,7 +90,7 @@ class Requirements(Contract):
     topics: list[TopicAssessment]
     clarifications: list[Clarification]
     assumptions: list[str]
-    tools: list[ToolNeed]
+    tools: list[ToolNeed] = Field(default_factory=list)
     sources: list[Source]
     skipped_inputs: list[SkippedInput]
 

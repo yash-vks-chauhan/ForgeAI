@@ -9,8 +9,9 @@ from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.contracts import AgentDefinition, ChatResponse, Requirements, TopicAssessment
 from forgeai.evalset import EvalCase, EvalSuite
 from forgeai.judge import CaseResult, summarize_results
-from forgeai.model import OllamaModel
+from forgeai.model import ModelError, OllamaModel
 from forgeai.runtime import AnswerTrace
+from forgeai.tool_evaluation import ToolBehaviorResult, ToolCheck
 
 
 @pytest.fixture
@@ -74,6 +75,51 @@ def _case(suite, *, passed=False):
     )
 
 
+def test_document_readiness_is_available_before_intake_and_survives_model_failure(
+    tmp_path, monkeypatch
+):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    for name in ("policy.md", "policy-copy.md"):
+        (docs / name).write_text("Loans last 21 days.", encoding="utf-8")
+    out = tmp_path / "run"
+
+    def intake(*args, **kwargs):
+        report = json.loads((out / "document-readiness.json").read_text())
+        assert report["coverage_reviewed"] is False
+        assert len(report["duplicate_files"]) == 1
+        raise ModelError("Provider unavailable.")
+
+    monkeypatch.setattr(pipeline, "collect_requirements", intake)
+    result = pipeline.build_run("Explain loans.", docs, out, object())
+    assert result.stop_reason == "build_error"
+    assert result.report["document_readiness"] == json.loads(
+        (out / "document-readiness.json").read_text()
+    )
+    assert "exact duplicate" in (out / "report.md").read_text()
+
+
+def test_score_improvement_cannot_replace_a_passing_tool_trace(factory_inputs):
+    _, suite = factory_inputs
+    passing = _case(suite, passed=True)
+    tool_pass = ToolBehaviorResult(
+        outcome="pass",
+        checks=[ToolCheck(kind="forbidden_tool", passed=True, detail="No calculator calls.")],
+    )
+    tool_fail = ToolBehaviorResult(
+        outcome="fail",
+        checks=[ToolCheck(kind="forbidden_tool", passed=False, detail="Unexpected calculator.")],
+    )
+    before = [passing.model_copy(update={"tool_behavior": tool_pass})]
+    after = [passing.model_copy(update={"outcome": "fail", "tool_behavior": tool_fail})]
+    for case_id in ("other-1", "other-2"):
+        before.append(_case(suite).model_copy(update={"case_id": case_id}))
+        after.append(passing.model_copy(update={"case_id": case_id}))
+    assert pipeline._candidate_rejections(summarize_results(before), summarize_results(after)) == {
+        "new_tool_regressions": [passing.case_id]
+    }
+
+
 def test_repair_tracks_frozen_suite_and_selects_improved_revision(
     factory_inputs, tmp_path, monkeypatch
 ):
@@ -97,6 +143,7 @@ def test_repair_tracks_frozen_suite_and_selects_improved_revision(
     assert selected.retrieval == seen[0][0].retrieval
     [repair] = json.loads((out / "iteration-log.json").read_text())
     assert (repair["score_before"], repair["score_after"], repair["accepted"]) == (0, 1, True)
+    assert repair["rejections"] == {}
     assert (out / "traces/repair-1/known-case.json").exists()
     assert pipeline.load_runtime(out / "agent.json", object()).definition == selected
 
@@ -278,12 +325,90 @@ def test_budget_interruption_keeps_the_last_completed_agent(factory_inputs, tmp_
     result = pipeline.build_run("Explain tickets.", docs, out, object())
     assert (result.status, result.stop_reason) == ("incomplete", "token_budget")
     assert result.report["selected_revision"] == "baseline"
+    assert result.report["score"]["total"] == 1
+    assert result.report["partial_evaluation"]["revision"] == "repair-1"
+    assert result.report["partial_evaluation"]["recorded"] == 0
+    assert result.report["partial_evaluation"]["remaining"] == 1
     [repair] = json.loads((out / "iteration-log.json").read_text())
     assert repair["score_after"] is None and repair["interrupted"]
     assert (
         pipeline.load_runtime(out / "agent.json", object()).definition.system_prompt
         == "Answer ticket questions."
     )
+
+
+def test_interrupted_baseline_reports_recorded_failures_without_a_complete_scorecard(
+    factory_inputs, tmp_path, monkeypatch
+):
+    docs, suite = factory_inputs
+    case = suite.cases[0]
+    suite.cases = [case.model_copy(update={"id": f"case-{number}"}) for number in range(1, 5)]
+
+    def evaluate(definition, corpus, model, suite, *, on_case):
+        on_case(_case(suite, passed=True))
+        on_case(_case(suite).model_copy(update={"case_id": "case-2", "reason": "Wrong refusal."}))
+        on_case(
+            _case(suite).model_copy(
+                update={
+                    "case_id": "case-3",
+                    "outcome": "unscored",
+                    "failure": None,
+                    "reason": "Judge unavailable.",
+                }
+            )
+        )
+        raise BudgetExceeded("latency")
+
+    monkeypatch.setattr(pipeline, "evaluate_suite", evaluate)
+    out = tmp_path / "run"
+    result = pipeline.build_run("Explain tickets.", docs, out, object())
+    assert (result.status, result.stop_reason) == ("incomplete", "latency_budget")
+    assert result.report["score"] is None
+    assert result.report["remaining_failures"] == []
+    partial = result.report["partial_evaluation"]
+    assert partial == json.loads((out / "report.json").read_text())["partial_evaluation"]
+    assert {key: value for key, value in partial.items() if key != "failures"} == {
+        "revision": "baseline",
+        "total": 4,
+        "recorded": 3,
+        "passed": 1,
+        "failed": 1,
+        "unscored": 1,
+        "remaining": 1,
+    }
+    assert [(item["case_id"], item["reason"]) for item in partial["failures"]] == [
+        ("case-2", "Wrong refusal."),
+        ("case-3", "Judge unavailable."),
+    ]
+    report = (out / "report.md").read_text()
+    assert "recorded **3/4** cases" in report
+    assert "Wrong refusal." in report and "Judge unavailable." in report
+    assert not (out / "traces/baseline/case-4.json").exists()
+
+
+def test_repair_logs_the_reasons_a_new_failure_prevented_selection(
+    factory_inputs, tmp_path, monkeypatch
+):
+    docs, _ = factory_inputs
+
+    def evaluate(definition, corpus, model, suite, *, on_case):
+        failure = (
+            "hallucination" if "Evaluation repair" in definition.system_prompt else "prompt_defect"
+        )
+        result = _case(suite).model_copy(update={"failure": failure})
+        on_case(result)
+        return summarize_results([result])
+
+    monkeypatch.setattr(pipeline, "evaluate_suite", evaluate)
+    out = tmp_path / "run"
+    result = pipeline.build_run("Explain tickets.", docs, out, object())
+    assert result.stop_reason == "no_improvement"
+    assert result.report["selected_revision"] == "baseline"
+    [repair] = json.loads((out / "iteration-log.json").read_text())
+    assert repair["rejections"] == {
+        "no_score_improvement": [],
+        "new_critical_failures": ["known-case"],
+    }
 
 
 def test_real_adapter_reconciles_reported_tokens(monkeypatch):

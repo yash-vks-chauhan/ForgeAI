@@ -97,6 +97,23 @@ def make_case(question: str, quote: str, *, source: str = "policy.md") -> EvalCa
             "When the weather is stormy, only two people can enter.",
             True,
         ),
+        (
+            "What must a parent or guardian do to attend registration?",
+            "A parent or guardian must attend registration, show proof of a current "
+            "district address, and sign the consent form.",
+            False,
+        ),
+        (
+            "What must a parent or guardian do for registration?",
+            "A parent or guardian must attend registration, show proof of a current "
+            "district address, and sign the consent form.",
+            True,
+        ),
+        (
+            "What must a parent or guardian do to attend registration?",
+            "To attend registration, a parent or guardian must sign the consent form.",
+            True,
+        ),
     ],
 )
 def test_extractive_question_requires_anchored_scenarios(question, quote, valid) -> None:

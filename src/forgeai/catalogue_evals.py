@@ -100,6 +100,9 @@ class CatalogueLookupCase:
     question: str
     document: Document
     option: CatalogueOption
+    row: CsvRow
+    keys: tuple[str, ...]
+    field: str
 
 
 def _words(text: str) -> list[str]:
@@ -209,10 +212,30 @@ def _field_label(column: str) -> str:
     if len(words) > 1:
         unit = words[-1]
         if unit in _CURRENCIES:
-            return f"{' '.join(words[:-1])} in {unit.upper()}"
+            subject = " ".join(words[:-1]).removesuffix(" in")
+            return f"{subject} in {unit.upper()}"
         if unit in _MEASUREMENT_UNITS:
-            return f"{' '.join(words[:-1])} in {unit}"
+            subject = " ".join(words[:-1]).removesuffix(" in")
+            return f"{subject} in {unit}"
     return " ".join(words)
+
+
+def _field_names(column: str) -> set[tuple[str, ...]]:
+    words = tuple(_words(column))
+    names = {words}
+    base = words
+    if len(words) > 1 and words[-1] in _CURRENCIES | _MEASUREMENT_UNITS:
+        base = words[:-2] if words[-2] == "in" else words[:-1]
+        names.update((base, (*base, "in", words[-1])))
+    if base in {
+        ("refundable", "deposit"),
+        ("security", "deposit"),
+        ("refundable", "security", "deposit"),
+    }:
+        names.add(("deposit",))
+        if base != words:
+            names.add(("deposit", "in", words[-1]))
+    return names
 
 
 def _option(
@@ -259,10 +282,13 @@ def catalogue_lookup_cases(
             )
             if field is None:
                 continue
-            for column in identities:
-                key = tuple(_words(row.values[column]))
-                if counts[column][key] != 1:
-                    continue
+            keys = tuple(
+                column
+                for column in identities
+                if 0 < len(row.values[column].strip()) <= 256
+                and counts[column][tuple(_words(row.values[column]))] == 1
+            )
+            for column in keys:
                 option = _option(row.values, chunks[row.chunk_id], column, [field])
                 if option is not None:
                     context = f" according to {document.path}" if len(catalogues) > 1 else ""
@@ -270,6 +296,9 @@ def catalogue_lookup_cases(
                         f"What is the {_field_label(field)} for {option.label}{context}?",
                         document,
                         option,
+                        row,
+                        keys,
+                        field,
                     )
                     break
 

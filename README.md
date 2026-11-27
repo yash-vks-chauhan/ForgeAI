@@ -74,22 +74,25 @@ In this example the original subtotal is USD 360 and the approved revision gives
 The [run evidence](artifacts/README.md) links the audited library and rental runs, prompt tournament, and regression replay. The [final demo checklist](FORGEAI_PLAN.md#final-ui-and-demo-checklist) covers the replacement recording.
 
 - `requirements.json` holds the interview, coverage decisions, assumptions, and selected tools.
-- `evals.json` holds the frozen questions, expected behavior, facts, and source excerpts.
+- `document-readiness.json` reports exact duplicate files, skipped inputs, PDF pages with no extractable text, and what evidence to supply for each unsupported topic. ForgeAI makes file checks available to the browser before it calls the model. Supply a searchable PDF or text copy for a page that needs OCR. [pypdf text extraction](https://pypdf.readthedocs.io/en/stable/user/extract-text.html)
+- `evals.json` holds the frozen questions, expected behavior, facts, source excerpts, and any expected tool calls.
 - `scorecards.json` and `iteration-log.json` show each evaluated revision and why a repair was accepted or rejected.
 - `traces/` holds per-case retrieved evidence, tool results, verdicts, and response details.
-- `agent.json` is the selected runnable definition. `report.md` summarizes the result and `report.json` includes structured scores, budget usage, and remaining failures. An incomplete build may retain a runnable baseline and partial traces.
+- `agent.json` is the selected runnable definition. `report.md` summarizes the result and `report.json` includes structured scores, budget usage, and remaining failures. Interrupted evaluations report the verdicts already recorded and the cases still outstanding. An incomplete build may retain a runnable baseline and partial traces.
 
-The default suite generates 10 single-document cases, four refusals, three clarifications, and three cross-document cases. Refusal tests can be derived directly from declared exclusions and verified scope gaps. Answer keys and ambiguity cases retain exact source excerpts. If the corpus cannot support the required diversity, the build reports an incomplete evaluation and retains any validated partial cases. A completed scorecard can still miss the quality target. The target is at least 85% passing, all refusals passing, and zero unsupported claims or unscored cases.
+The default suite generates 10 single-document cases, four refusals, three clarifications, and three cross-document cases. Refusal tests can be derived directly from declared exclusions and verified scope gaps. Answer keys and ambiguity cases retain exact source excerpts. If the corpus cannot support the required diversity, the build reports an incomplete evaluation and retains any validated partial cases.
+
+The quality target is at least 85% passing, all refusals passing, zero unsupported claims or unscored cases, and every declared tool behavior check passing. Catalogue cases can check the exact CSV row, calculator expressions and results, lookup before calculation, and whether an ambiguous or direct lookup request avoids arithmetic. Scorecards show final-answer and tool-behavior results alongside the combined pass count. [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html)
 
 To resume after a scoring interruption, run `forgeai build` with the original brief and documents, a new output folder, and `--reuse-evals` pointing to the previous run folder. ForgeAI verifies the saved suite hash, brief, and source files, then scores the new agent and its targeted repairs on the exact saved evaluation.
 
 ## Additional modes
 
-- **Prompt tournament.** Add `--tournament` to a build to compare two generated system prompts on the same cases. The candidate needs more passes, no additional unscored cases, and no newly introduced hallucinations or wrong refusals. The first prompt wins ties.
+- **Prompt tournament.** Add `--tournament` to a build to compare two generated system prompts on the same cases. The candidate needs more passes, no additional unscored cases, no newly introduced hallucinations or wrong refusals, and no regressions on previously passing tool checks. The first prompt wins ties.
 - **Budget.** The default limits are 900 seconds and 300,000 model tokens. Use `--budget-seconds` and `--token-budget` to override them. Reports distinguish provider token counts from conservatively reserved estimates. Cloudflare reports also estimate Workers AI neurons and surface provider limits.
 - **Human checkpoint.** Use `--review-requirements` in an interactive terminal instead of `--unattended`. Approve the requirements, edit them using `$EDITOR`, or cancel. Edits to the scope or supported topics trigger a new coverage check.
 - **Baseline comparison.** Run the factory first. Supply your own handwritten system prompt. The comparison reruns the selected factory prompt and your prompt using the same runtime, model, documents, retrieval, tool set, and cases. It also records the factory's archived score for reference.
-- **Regression.** Change a copy of a document folder and replay the original cases against a freshly generated agent. The report distinguishes changed or missing source quotes from regressions against still-current expectations.
+- **Regression.** Change a copy of a document folder and replay the original cases against a freshly generated agent. The report distinguishes changed or missing source quotes from regressions against still-current expectations. Add `--model` with an installed Ollama model to replay a hosted run locally.
 
 ```sh
 uv run --locked forgeai compare-baseline --run artifacts/library-direct \

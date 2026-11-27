@@ -1,9 +1,169 @@
+import json
 from pathlib import Path
+
+import pytest
 
 import forgeai.evalset as evalset
 from forgeai.catalogue_evals import catalogue_cases, catalogue_lookup_cases
-from forgeai.contracts import Requirements, TopicAssessment
+from forgeai.contracts import AgentDefinition, Requirements, ToolNeed, TopicAssessment
 from forgeai.documents import load_corpus
+from forgeai.eval_grounding import SourceGrounding
+from forgeai.judge import JudgeVerdict, evaluate_case, evaluate_suite
+from forgeai.runtime import AgentRuntime, ScopeDecision
+
+
+class ScopeAndJudge:
+    def generate(self, schema, *, system, user):
+        if schema is ScopeDecision:
+            return schema(in_scope=True)
+        assert schema is JudgeVerdict, "The runtime must use the real catalogue routes."
+        payload = json.loads(user)
+        return schema(
+            behavior_matches=True,
+            facts=[
+                {"number": fact["number"], "status": "supported"}
+                for fact in payload["expected_facts"]
+            ],
+            unsupported_claims=[],
+            reason="Scripted verdict for deterministic tool integration.",
+        )
+
+
+@pytest.fixture
+def rental_cases(monkeypatch):
+    example = Path(__file__).resolve().parents[1] / "examples" / "rental"
+    corpus = load_corpus(example / "docs")
+    brief = (example / "brief.md").read_text(encoding="utf-8")
+    topics = ["Daily rates by SKU", "Refundable deposits", "Calculate itemized rental quotes"]
+    tools = ["csv_lookup", "calculator"]
+    requirements = Requirements(
+        brief=brief,
+        scope="Equipment rentals",
+        audience="Renters",
+        tone="Direct",
+        must_answer_topics=topics,
+        must_refuse_topics=[],
+        topics=[
+            TopicAssessment(
+                topic=topic, status="supported", reason="Supplied rental sources.", evidence=[]
+            )
+            for topic in topics
+        ],
+        clarifications=[],
+        assumptions=[],
+        tools=[ToolNeed(tool_id=tool, reason="Use the supplied rates.") for tool in tools],
+        sources=[],
+        skipped_inputs=[],
+    )
+
+    class NoModel:
+        def generate(self, *_args, **_kwargs):
+            pytest.fail("These catalogue cases should be derived from the source documents.")
+
+    monkeypatch.setattr(evalset, "CASE_COUNTS", {"ambiguous": 1, "cross": 1})
+    suite = evalset.generate_suite(requirements, corpus, NoModel())
+    lookup = next(
+        item
+        for item in catalogue_lookup_cases(corpus, topics, brief=brief)
+        if "refundable deposit" in item.question and item.row.values["sku"] == "TL-09"
+    )
+    suite.cases.append(
+        evalset._catalogue_single(lookup, SourceGrounding(corpus), assess_lookup=True)
+    )
+    suite = evalset.EvalSuite.model_validate_json(suite.model_dump_json())
+    return corpus, AgentDefinition(system_prompt=brief, tool_ids=tools), suite
+
+
+def test_rental_tool_expectations_are_generated_frozen_and_scored(rental_cases):
+    corpus, definition, suite = rental_cases
+    assert suite.generation_batches == 0
+    assert suite.rental_quote_crosses == 1
+    assert suite.catalogue_derived_ambiguities == 1
+
+    score = evaluate_suite(definition, corpus, ScopeAndJudge(), suite)
+    assert score.quality_pass
+    assert score.answer_score.passed == score.tool_score.passed == 3
+    ambiguity, quote, deposit = score.results
+
+    assert ambiguity.response.status == "clarify"
+    assert ambiguity.response.text == "Do you mean LED Work Light or Tripod Area Light?"
+    assert ambiguity.trace.tool_results == []
+
+    assert quote.response.text.splitlines() == [
+        "Rental charge: INR 2,700",
+        "Refundable deposit: INR 2,000",
+        "Pickup total: INR 4,700",
+    ]
+    [lookup, calculator] = quote.trace.tool_results
+    assert lookup.tool_id == "csv_lookup" and lookup.data["matches"][0]["sku"] == "TL-04"
+    assert calculator.tool_id == "calculator"
+    assert calculator.data["results"][-1]["expression"] == "450 * 3 * 2 + 1000 * 2"
+    assert calculator.data["results"][-1]["value"] == "4700"
+
+    assert "1800" in deposit.response.text
+    assert suite.cases[-1].facts[0].text == "Refundable deposit in INR for Tripod Area Light: 1800"
+    [lookup] = deposit.trace.tool_results
+    assert lookup.tool_id == "csv_lookup" and lookup.data["matches"][0]["sku"] == "TL-09"
+    assert deposit.response.citations == list(lookup.citations)
+
+
+@pytest.mark.parametrize(
+    ("category", "question", "tools"),
+    [
+        ("single", "What is the deposit for TL-09?", ["csv_lookup"]),
+        ("ambiguous", "What is the pickup quote for 2 units of a light for 3 rental days?", []),
+        ("ambiguous", "Quote 2 lights for 3 days.", []),
+    ],
+)
+def test_rental_tool_behavior_for_everyday_question_variants(
+    rental_cases, category, question, tools
+):
+    corpus, definition, suite = rental_cases
+    frozen = next(case for case in suite.cases if case.category == category)
+    case = frozen.model_copy(update={"question": question})
+    model = ScopeAndJudge()
+    result = evaluate_case(AgentRuntime(definition, corpus, model), model, case)
+
+    assert result.outcome == "pass"
+    assert result.response.status == frozen.expected_status
+    assert [record.tool_id for record in result.trace.tool_results] == tools
+
+
+def test_unmodified_rental_row_can_move_in_a_frozen_run(rental_cases, tmp_path):
+    _, definition, suite = rental_cases
+    docs = Path(__file__).resolve().parents[1] / "examples" / "rental" / "docs"
+    rate_card = (docs / "rate-card.csv").read_text()
+    header, first, second, *rest = rate_card.splitlines()
+    (tmp_path / "rate-card.csv").write_text("\n".join([header, second, first, *rest]) + "\n")
+    (tmp_path / "rental-terms.md").write_bytes((docs / "rental-terms.md").read_bytes())
+    changed = load_corpus(tmp_path)
+    deposit = next(case for case in suite.cases if case.category == "single")
+    frozen_row = deposit.tool_expectation.csv_lookup.chunk_id
+    model = ScopeAndJudge()
+    result = evaluate_case(AgentRuntime(definition, changed, model), model, deposit)
+
+    assert result.outcome == result.tool_behavior.outcome == "pass"
+    [lookup] = result.trace.tool_results
+    assert lookup.citations != (frozen_row,)
+    assert deposit.tool_expectation.csv_lookup.chunk_id == frozen_row
+
+
+def test_correct_tool_trace_does_not_hide_wrong_returned_total(rental_cases):
+    corpus, definition, suite = rental_cases
+    quote = next(case for case in suite.cases if case.category == "cross")
+
+    class WrongAnswerRuntime(AgentRuntime):
+        def answer_with_trace(self, question, *, trace=None):
+            response, trace = super().answer_with_trace(question, trace=trace)
+            text = response.text.replace("Pickup total: INR 4,700", "Total due is INR 4,600")
+            return response.model_copy(update={"text": text}), trace
+
+    model = ScopeAndJudge()
+    result = evaluate_case(WrongAnswerRuntime(definition, corpus, model), model, quote)
+
+    assert result.tool_behavior.outcome == "pass"
+    assert result.answer_outcome == result.outcome == "fail"
+    assert result.evaluation.missing_calculated_values == ["4700"]
 
 
 def test_catalogue_fills_three_ambiguity_slots_without_model(tmp_path: Path, monkeypatch) -> None:

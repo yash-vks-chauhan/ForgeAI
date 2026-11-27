@@ -5,11 +5,14 @@ from pathlib import Path
 import pytest
 
 from forgeai.budget import BudgetExceeded
-from forgeai.contracts import AgentDefinition
+from forgeai.contracts import AgentDefinition, ChatResponse
 from forgeai.documents import load_corpus
 from forgeai.evalset import EvalCase, EvalSuite, ExpectedFact, FactEvidence
-from forgeai.judge import JudgeVerdict, evaluate_suite, summarize_results
+from forgeai.judge import JudgeVerdict, evaluate_case, evaluate_suite, summarize_results
 from forgeai.model import ModelError
+from forgeai.runtime import AnswerEvidence
+from forgeai.tool_evaluation import ToolExpectation
+from forgeai.tools import ToolResult
 
 
 class ScriptedModel:
@@ -113,6 +116,53 @@ def test_supported_paraphrase_uses_current_chunk_and_blind_judge(corpus):
     assert payload["cited_evidence"] == [{"id": cite, "text": "Standard book loans last 14 days."}]
     assert result.trace.retrieved_chunk_ids[0] == cite
     assert result.trace.stop_reason == "generated"
+
+
+def test_correct_answer_with_unnecessary_calculation_fails_tool_gate(corpus):
+    case, citation = _single(corpus)
+    case = case.model_copy(
+        update={"tool_expectation": ToolExpectation(forbidden_tools=["calculator"])}
+    )
+    chunk = next(chunk for chunk in corpus.chunks if chunk.id == citation)
+
+    class Runtime:
+        def answer_with_trace(self, _question, *, trace):
+            trace.evidence.append(
+                AnswerEvidence(
+                    chunk_id=chunk.id,
+                    document_id=chunk.document_id,
+                    source_path="general.txt",
+                    locator=chunk.locator,
+                    text=chunk.text,
+                )
+            )
+            trace.tool_results.append(
+                ToolResult("calculator", {"expression": "14", "value": "14"}, ("tool:calculator",))
+            )
+            return ChatResponse(status="answer", text="14 days.", citations=[citation]), trace
+
+    result = evaluate_case(Runtime(), ScriptedModel(_verdict("supported")), case)
+    assert result.case_id == case.id
+    assert result.answer_outcome == "pass"
+    assert result.tool_behavior.outcome == "fail"
+    assert result.outcome == "fail"
+    assert result.failure == "tool_defect"
+    ordinary_passes = [
+        result.model_copy(
+            update={
+                "case_id": f"ordinary-{i}",
+                "outcome": "pass",
+                "failure": None,
+                "tool_behavior": None,
+            }
+        )
+        for i in range(9)
+    ]
+    score = summarize_results([result, *ordinary_passes])
+    assert score.score == 0.9
+    assert score.answer_score.passed == 10
+    assert score.tool_score.total == 1 and score.tool_score.failed == 1
+    assert not score.quality_pass
 
 
 @pytest.mark.parametrize("starts_with_question", [True, False])

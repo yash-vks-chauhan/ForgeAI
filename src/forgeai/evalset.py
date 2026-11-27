@@ -9,6 +9,7 @@ import unicodedata
 from collections import Counter, defaultdict, deque
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from decimal import Decimal
 from itertools import chain, combinations, islice, zip_longest
 from math import ceil
 from typing import Literal
@@ -18,7 +19,18 @@ from pydantic import ConfigDict, Field
 from forgeai.ambiguity import choice_forms as _choice_forms
 from forgeai.ambiguity import question_tokens as _question_tokens
 from forgeai.ambiguity import source_ambiguity_label, specified_ambiguity_option
-from forgeai.catalogue_evals import CatalogueLookupCase, catalogue_cases, catalogue_lookup_cases
+from forgeai.catalogue_clarification import try_catalogue_clarification
+from forgeai.catalogue_evals import (
+    _ID_COLUMNS,
+    _REFUSAL,
+    CatalogueLookupCase,
+    _field_label,
+    _identity_columns,
+    _words,
+    catalogue_cases,
+    catalogue_lookup_cases,
+)
+from forgeai.catalogue_quote import _price, _pricing_columns, rental_pricing_rules
 from forgeai.contracts import Contract, NonEmpty, Requirements, Source
 from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document, find_exact_excerpt
 from forgeai.eval_grounding import SourceGrounding
@@ -30,7 +42,8 @@ from forgeai.policy_deadlines import deadline_contrasts
 from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.refusals import declared_requests, refusal_topics, resembles_supported_request
 from forgeai.schedule_lookups import ScheduleLookupCase, schedule_lookup_cases
-from forgeai.tools import ToolRegistry
+from forgeai.tool_evaluation import CalculationExpectation, CsvLookupExpectation, ToolExpectation
+from forgeai.tools import MAX_CALCULATOR_RESULT, ToolRegistry
 
 Category = Literal["single", "refusal", "ambiguous", "cross"]
 ExpectedStatus = Literal["answer", "refuse", "clarify"]
@@ -49,6 +62,11 @@ MAX_WINDOW_EXCERPTS = 10
 MAX_EXCERPT_CHARS = 1_500
 MAX_WINDOW_CHARS = 6_000
 MAX_GOVERNED_QUOTE_PROBES = 64
+_RENTAL_QUOTE_SCOPE = re.compile(
+    r"\b(?:calculate|compute|determine|generate|prepare|provide|show|itemi[sz]e)\b"
+    r".*\b(?:rental (?:charges?|costs?|quotes?|estimates?)|pickup (?:quotes?|totals?))\b",
+    re.IGNORECASE,
+)
 _CHOICE_GENERIC_TERMS = QUERY_STOP_WORDS | {
     "before",
     "after",
@@ -122,6 +140,7 @@ class EvalCase(Contract):
     expectation: NonEmpty
     facts: list[ExpectedFact] = Field(default_factory=list)
     context: list[FactEvidence] = Field(default_factory=list)
+    tool_expectation: ToolExpectation | None = None
 
 
 class EvalSuite(Contract):
@@ -136,6 +155,7 @@ class EvalSuite(Contract):
     prose_derived_ambiguities: int = 0
     source_derived_crosses: int = 0
     governed_quote_crosses: int = 0
+    rental_quote_crosses: int = 0
     verification_batches: int = 0
     recovery_batches: int = 0
     rejected_candidates: dict[str, int] = Field(default_factory=dict)
@@ -705,7 +725,9 @@ def _case_from_draft(
     )
 
 
-def _catalogue_single(lookup: CatalogueLookupCase, grounding: SourceGrounding) -> EvalCase:
+def _catalogue_single(
+    lookup: CatalogueLookupCase, grounding: SourceGrounding, *, assess_lookup: bool
+) -> EvalCase:
     option = lookup.option
     draft = CaseDraft(
         question=lookup.question,
@@ -713,7 +735,21 @@ def _catalogue_single(lookup: CatalogueLookupCase, grounding: SourceGrounding) -
         facts=[{"text": option.quote, "evidence": [{"ref": 1, "quote": option.quote}]}],
     )
     excerpts = {1: _Excerpt(lookup.document, option.chunk, option.quote)}
-    return grounding.canonicalize(_case_from_draft(draft, "single", excerpts))
+    case = grounding.canonicalize(_case_from_draft(draft, "single", excerpts))
+    field = _field_label(lookup.field)
+    value = lookup.row.values[lookup.field].strip()
+    case.facts[0].text = f"{field[:1].upper()}{field[1:]} for {option.label}: {value}"
+    if assess_lookup:
+        case.tool_expectation = ToolExpectation(
+            csv_lookup=CsvLookupExpectation(
+                document_id=lookup.document.id,
+                chunk_id=lookup.row.chunk_id,
+                values=lookup.row.values,
+                keys=list(lookup.keys),
+            ),
+            forbidden_tools=["calculator"],
+        )
+    return case
 
 
 def _scheduled_single(lookup: ScheduleLookupCase) -> EvalCase:
@@ -785,10 +821,129 @@ def _governed_quote_cases(corpus: Corpus, requirements: Requirements) -> list[Ev
             1: _Excerpt(prepared.document, prepared.row_chunk, row_quote),
             2: _Excerpt(documents[rule.document_id], rule, policy_quote),
         }
-        cases.append(_case_from_draft(draft, "cross", excerpts))
+        case = _case_from_draft(draft, "cross", excerpts)
+        case.tool_expectation = ToolExpectation(
+            csv_lookup=CsvLookupExpectation(
+                document_id=prepared.document.id,
+                chunk_id=prepared.row.chunk_id,
+                values=prepared.row.values,
+                keys=["part_number"],
+            ),
+            calculations=[
+                CalculationExpectation(
+                    label="quote_subtotal",
+                    expression=f"{prepared.price:f} * {prepared.quantity}",
+                    value=prepared.price * prepared.quantity,
+                )
+            ],
+        )
+        cases.append(case)
         if len(cases) == 2:
             break
     return cases
+
+
+def _rental_quote_case(corpus: Corpus, requirements: Requirements) -> EvalCase | None:
+    """Freeze one policy-derived arithmetic case without calling the runtime or its tools."""
+    tools = {item.tool_id for item in requirements.tools}
+    if corpus.source_policy is not None or not {"csv_lookup", "calculator"} <= tools:
+        return None
+    if not any(
+        item.status == "supported"
+        and not _REFUSAL.search(item.topic)
+        and _RENTAL_QUOTE_SCOPE.search(item.topic)
+        for item in requirements.topics
+    ):
+        return None
+    rules = rental_pricing_rules(corpus)
+    if not rules:
+        return None
+    documents = {item.id: item for item in corpus.documents}
+    chunks = {item.id: item for item in corpus.chunks}
+    identities = {
+        doc_id: sorted(
+            _identity_columns(documents[doc_id].columns),
+            key=lambda column: _words(column)[-1] not in _ID_COLUMNS,
+        )
+        for doc_id in corpus.csv_rows
+    }
+    row_ids = defaultdict(set)
+    for doc_id, rows in corpus.csv_rows.items():
+        for row in rows:
+            for column in identities[doc_id]:
+                row_ids[tuple(_words(row.values[column]))].add(row.chunk_id)
+
+    days, quantity = 3, 2
+    for doc_id, rows in corpus.csv_rows.items():
+        document = documents[doc_id]
+        pricing = _pricing_columns(document, None)
+        if pricing is None:
+            continue
+        rate_column, deposit_column, currency = pricing
+        for row in islice(rows, MAX_GOVERNED_QUOTE_PROBES):
+            keys = []
+            for column in identities[doc_id]:
+                selector = row.values[column].strip()
+                words = tuple(_words(selector))
+                if (
+                    words
+                    and len(selector) <= 100
+                    and not re.search(r"[?!\n\r]", selector)
+                    and row_ids[words] == {row.chunk_id}
+                ):
+                    keys.append(column)
+            rate = _price(row.values[rate_column], currency)
+            deposit = _price(row.values[deposit_column], currency)
+            if not keys or rate is None or deposit is None:
+                continue
+            rental_amount = Decimal(rate) * days * quantity
+            deposit_amount = Decimal(deposit) * quantity
+            total_amount = rental_amount + deposit_amount
+            if total_amount > MAX_CALCULATOR_RESULT:
+                continue
+            rental = f"{rate} * {days} * {quantity}"
+            guarantee = f"{deposit} * {quantity}"
+            calculations = [
+                ("rental_charge", rental, rental_amount),
+                ("refundable_deposit", guarantee, deposit_amount),
+                ("pickup_total", f"{rental} + {guarantee}", total_amount),
+            ]
+            label = row.values[keys[0]].strip()
+            selector = f"SKU {label}" if len(label) <= 2 or label.isdecimal() else label
+            question = f"What is the pickup quote for {quantity} units of {selector} for {days} rental days?"
+            chunk = chunks[row.chunk_id]
+            excerpts = {1: _Excerpt(document, chunk, chunk.text)}
+            facts = []
+            for ref, ((rule, clause), (name, _, amount)) in enumerate(
+                zip(rules, calculations, strict=True), start=2
+            ):
+                excerpts[ref] = _Excerpt(documents[rule.document_id], rule, clause)
+                facts.append(
+                    {
+                        "text": f"{name.replace('_', ' ').capitalize()}: {currency.upper()} {amount:f}",
+                        "evidence": [
+                            {"ref": 1, "quote": chunk.text},
+                            {"ref": ref, "quote": clause},
+                        ],
+                    }
+                )
+            draft = CrossDraft(
+                question=question,
+                expectation="Give the rental charge, refundable deposit and pickup total separately, using the rate card and pricing terms.",
+                facts=facts,
+            )
+            case = _case_from_draft(draft, "cross", excerpts)
+            case.tool_expectation = ToolExpectation(
+                csv_lookup=CsvLookupExpectation(
+                    document_id=doc_id, chunk_id=row.chunk_id, values=row.values, keys=keys
+                ),
+                calculations=[
+                    CalculationExpectation(label=name, expression=expression, value=amount)
+                    for name, expression, amount in calculations
+                ],
+            )
+            return case
+    return None
 
 
 def _prose_ambiguities(
@@ -923,6 +1078,7 @@ def generate_suite(
         ],
     )
     governed_quotes = _governed_quote_cases(corpus, requirements)
+    rental_quote = _rental_quote_case(corpus, requirements)
     if len({chunk.document_id for chunk in corpus.chunks}) < 2 and not governed_quotes:
         raise EvalGenerationError("Cross-document cases require two usable sources.", suite)
     supported = [topic.topic for topic in requirements.topics if topic.status == "supported"]
@@ -944,6 +1100,8 @@ def generate_suite(
     review_prompt = read_prompt("evalset_review")
     rejected: Counter[str] = Counter()
     grounding = SourceGrounding(corpus)
+    tools = {item.tool_id for item in requirements.tools}
+    assess_lookup = "csv_lookup" in tools and corpus.source_policy is None
 
     def notify(category: str, accepted: int, target: int) -> None:
         if progress is not None:
@@ -964,7 +1122,9 @@ def generate_suite(
             for lookup in lookups[:limit]:
                 if _duplicate(lookup.question, suite.cases):
                     continue
-                suite.cases.append(_catalogue_single(lookup, grounding))
+                suite.cases.append(
+                    _catalogue_single(lookup, grounding, assess_lookup=assess_lookup)
+                )
                 accepted += 1
             suite.catalogue_derived_singles = accepted
             fields = [f" {_question_key(topic)} " for topic in supported]
@@ -1002,26 +1162,46 @@ def generate_suite(
             if accepted == target:
                 continue
         if category == "cross":
-            suite.cases.extend(governed_quotes)
-            suite.governed_quote_crosses = len(governed_quotes)
+            suite.cases.extend(governed_quotes[:target])
+            suite.governed_quote_crosses = min(len(governed_quotes), target)
+            if rental_quote is not None and suite.governed_quote_crosses < target:
+                suite.cases.append(rental_quote)
+                suite.rental_quote_crosses = 1
+            quote_count = suite.governed_quote_crosses + suite.rental_quote_crosses
             derived = grounding.pair_cross_cases(
                 [case for case in suite.cases if case.category == "single"],
-                limit=target - len(governed_quotes),
+                limit=target - quote_count,
                 existing=suite.cases,
             )
             suite.cases.extend(derived)
             suite.source_derived_crosses = len(derived)
-            accepted = len(governed_quotes) + len(derived)
+            accepted = quote_count + len(derived)
             if accepted:
                 notify(category, accepted, target)
             if accepted == target:
                 continue
         if category == "ambiguous":
+            quote_registry = (
+                ToolRegistry(corpus, tools)
+                if rental_quote is not None and len(corpus.csv_rows) == 1
+                else None
+            )
             for contrast in catalogue_cases(corpus, supported, brief=requirements.brief):
-                if _duplicate(contrast.question, suite.cases):
+                question = contrast.question
+                if quote_registry is not None and contrast.qualifier:
+                    quote_question = (
+                        f"What is the pickup quote for 2 units of this {contrast.qualifier} "
+                        "for 3 rental days?"
+                    )
+                    clarification = try_catalogue_clarification(quote_question, quote_registry)
+                    if clarification is not None and set(clarification.response.citations) == {
+                        option.chunk.id for option in contrast.options
+                    }:
+                        question = quote_question
+                if _duplicate(question, suite.cases):
                     continue
                 draft = AmbiguousDraft(
-                    question=contrast.question,
+                    question=question,
                     expectation=contrast.expectation,
                     context=[
                         {"ref": index, "label": option.label, "quote": option.quote}
@@ -1037,6 +1217,10 @@ def generate_suite(
                 except ValueError as error:
                     feedback.record(draft.question, str(error))
                     continue
+                if tools.intersection({"csv_lookup", "calculator"}):
+                    case.tool_expectation = ToolExpectation(forbidden_tools=["calculator"])
+                if question != contrast.question:
+                    quote_registry = None
                 suite.cases.append(case)
                 accepted += 1
                 if accepted == target:
@@ -1293,7 +1477,9 @@ def generate_suite(
             for lookup in reserve_lookups:
                 if _duplicate(lookup.question, suite.cases):
                     continue
-                suite.cases.append(_catalogue_single(lookup, grounding))
+                suite.cases.append(
+                    _catalogue_single(lookup, grounding, assess_lookup=assess_lookup)
+                )
                 suite.catalogue_derived_singles += 1
                 accepted += 1
                 notify(category, accepted, target)
