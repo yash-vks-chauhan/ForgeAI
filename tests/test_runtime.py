@@ -98,7 +98,7 @@ def test_verified_count_clarification_respects_declared_scope(tmp_path, excluded
 
     if excluded:
         assert response.status == "refuse"
-        assert [call[0] for call in model.calls] == [ScopeDecision]
+        assert not model.calls
     else:
         assert response.status == "clarify"
         assert response.text == "Do you mean Branch deliveries or Partner deliveries?"
@@ -124,7 +124,7 @@ def test_loan_inventory_gap_honors_declared_scope_and_specific_exclusions(tmp_pa
 
     if excluded:
         assert response.status == "refuse"
-        assert model.calls[0][0] is ScopeDecision
+        assert not model.calls
     else:
         assert response.status == "answer"
         assert response.text.startswith("The toolroom offers loan gloves.")
@@ -152,7 +152,7 @@ def test_shared_item_clarification_respects_location_scope(tmp_path, excluded):
     )
 
     assert response.status == ("refuse" if excluded else "clarify")
-    assert len(model.calls) == bool(excluded)
+    assert not model.calls
 
 
 def test_repeated_unknown_csv_id_falls_back_to_existing_prose_evidence(tmp_path):

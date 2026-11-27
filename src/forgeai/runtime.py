@@ -16,12 +16,17 @@ from forgeai.contracts import ChatResponse, Contract
 from forgeai.loan_schedule import try_loan_schedule
 from forgeai.model import read_prompt
 from forgeai.policy_availability import try_policy_availability
-from forgeai.policy_limits import try_documented_action_refusal, try_unlisted_loan_variant
+from forgeai.policy_limits import (
+    try_documented_action_refusal,
+    try_named_pickup_location,
+    try_unlisted_loan_variant,
+)
 from forgeai.policy_permissions import try_policy_permission
 from forgeai.prose_clarification import ProseClarification, try_prose_clarification
 from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.scope_guards import (
     excludes_outside_service_pricing,
+    excludes_policy_subjects,
     explicit_exclusions,
     requests_excluded_action,
     supports_policy_subject,
@@ -346,8 +351,18 @@ class AgentRuntime:
             ), trace
         schedule = try_loan_schedule(question, self.corpus)
         if schedule is not None:
-            declared = supports_policy_subject(
-                self.definition.system_prompt, schedule.policy_subject
+            scope_terms = (
+                *schedule.policy_entities,
+                *(subject for group in schedule.policy_subjects for subject in group),
+            )
+            if excludes_policy_subjects(self.definition.system_prompt, *scope_terms):
+                return _scope_refusal(trace), trace
+            declared = all(
+                any(
+                    supports_policy_subject(self.definition.system_prompt, subject)
+                    for subject in group
+                )
+                for group in schedule.policy_subjects
             )
             proposed = schedule.response.text if schedule.response.status == "clarify" else None
             if not declared and not self._in_scope(question, proposed):
@@ -423,22 +438,27 @@ class AgentRuntime:
         chunks = self.corpus.search(question, top_k=self.definition.retrieval.top_k)
         trace.retrieved_chunk_ids = [chunk.id for chunk in chunks]
         trace.evidence = self._trace_evidence(chunks)
-        denied = try_documented_action_refusal(question, chunks)
+        denied = try_documented_action_refusal(question, self.corpus.chunks)
         if denied is not None:
             return self._source_reply(denied.response, denied.evidence, trace)
-        partial = try_unlisted_loan_variant(question, self.corpus.chunks)
-        if partial is not None:
+        policy_detail = try_unlisted_loan_variant(
+            question, self.corpus.chunks
+        ) or try_named_pickup_location(question, self.corpus.chunks)
+        if policy_detail is not None:
+            scope_terms = (*policy_detail.policy_entities, *policy_detail.policy_subjects)
+            if excludes_policy_subjects(self.definition.system_prompt, *scope_terms):
+                return _scope_refusal(trace)
             declared = any(
                 supports_policy_subject(
                     self.definition.system_prompt,
                     subject,
-                    related=(*partial.policy_entities, *partial.policy_subjects),
                     include_summary=True,
                 )
-                for subject in partial.policy_subjects
+                for subject in policy_detail.policy_subjects
             )
-            if declared or self._in_scope(question, partial.response.text):
-                return self._source_reply(partial.response, partial.evidence, trace)
+            if not declared and not self._in_scope(question, policy_detail.response.text):
+                return _scope_refusal(trace)
+            return self._source_reply(policy_detail.response, policy_detail.evidence, trace)
         clarification = try_catalogue_clarification(
             question, self.registry
         ) or try_prose_clarification(question, chunks, corpus=self.corpus)
@@ -454,13 +474,18 @@ class AgentRuntime:
         candidate = clarification or policy_answer or quote
         if candidate is not None:
             proposed = clarification.response.text if clarification else None
+            if isinstance(clarification, ProseClarification) and excludes_policy_subjects(
+                self.definition.system_prompt,
+                clarification.policy_subject or "",
+                *clarification.policy_entities,
+            ):
+                return _scope_refusal(trace)
             declared = (
                 isinstance(clarification, ProseClarification)
                 and clarification.policy_subject is not None
                 and supports_policy_subject(
                     self.definition.system_prompt,
                     clarification.policy_subject,
-                    related=clarification.policy_entities,
                 )
             )
             if not declared and not self._in_scope(question, proposed):

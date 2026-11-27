@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from collections import defaultdict
+from dataclasses import dataclass, replace
 
 from forgeai.ambiguity import choice_forms
 from forgeai.contracts import ChatResponse
-from forgeai.documents import Chunk
+from forgeai.documents import Chunk, find_exact_excerpt
+from forgeai.eval_grounding import _source_passages
+from forgeai.policy_aliases import _AVAILABLE
+from forgeai.policy_deadlines import _EXAMPLE_BLOCK, _policy_sections
 from forgeai.prose_clarification import _paragraphs
 
 _WORD = r"[^\W\d_]+(?:[-’'][^\W\d_]+)*"
@@ -79,8 +83,13 @@ _STOCK = re.compile(
     rf"(?P<inventory>{_ITEM_FAMILY} {_WORD})(?: and {_NOUN})?\.",
     re.IGNORECASE,
 )
+_PICKUP = re.compile(
+    rf"where (?:(?:can|may|should) (?:i|we) (?:collect|get|pick up) (?:an? |the )?(?P<active>{_NOUN})|"
+    rf"(?:can|may) (?:an? |the )?(?P<passive>{_NOUN}) be (?:collected|obtained|picked up)|"
+    rf"is (?:an? |the )?(?P<state>{_NOUN}) available)\?",
+    re.IGNORECASE,
+)
 _VARIANT_WORDS = re.compile(rf"\b(?:{_SIZE}|sizes?|sizing)\b", re.IGNORECASE)
-_EXAMPLE = re.compile(r"(?:examples?|samples?|illustrations?|hypotheticals?)\b")
 _LOAN_GROUP = re.compile(r"\b(equipment|gear|supplies|tools|workwear)\b$")
 
 
@@ -93,13 +102,23 @@ class ScopedPolicyReply:
 
 
 def _phrases(chunks: list[Chunk]):
+    by_document = defaultdict(list)
     for chunk in chunks:
-        if chunk.locator.startswith("row "):
-            continue
-        for heading, clauses in _paragraphs(chunk):
-            if not _EXAMPLE.match(heading):
-                for clause in clauses:
-                    yield chunk, heading, clause
+        if not chunk.locator.startswith("row "):
+            by_document[chunk.document_id].append(chunk)
+    for source in by_document.values():
+        for passage in _source_passages(source):
+            for section in _policy_sections(passage, include_heading=True):
+                for heading, clauses in _paragraphs(replace(source[0], text=section)):
+                    for clause in clauses:
+                        if _EXAMPLE_BLOCK.match(clause):
+                            break
+                        anchor = next(
+                            (chunk for chunk in source if find_exact_excerpt(chunk.text, clause)),
+                            None,
+                        )
+                        if anchor is not None:
+                            yield anchor, heading, clause
 
 
 def _phrase_in(phrase: str, value: str) -> bool:
@@ -185,4 +204,26 @@ def try_unlisted_loan_variant(question: str, chunks: list[Chunk]) -> ScopedPolic
         (chunk,),
         policy_subjects=tuple(subjects),
         policy_entities=(request["item"], request["variant"], "size", "stock"),
+    )
+
+
+def try_named_pickup_location(question: str, chunks: list[Chunk]) -> ScopedPolicyReply | None:
+    """Return a documented exclusive location for an explicitly named item."""
+    request = _PICKUP.fullmatch(" ".join(question.split()))
+    if request is None:
+        return None
+    name = next(group for group in request.groups() if group is not None).casefold()
+    matches = {}
+    for chunk, _, clause in _phrases(chunks):
+        if (rule := _AVAILABLE.fullmatch(clause)) and rule["label"].casefold() == name:
+            matches.setdefault(rule["place"].casefold(), (chunk, clause, rule))
+    if len(matches) != 1:
+        return None
+    chunk, clause, rule = next(iter(matches.values()))
+    place_kind = rule["place"].split()[-1].casefold()
+    return ScopedPolicyReply(
+        ChatResponse(status="answer", text=clause, citations=[chunk.id]),
+        (chunk,),
+        policy_subjects=(f"available at each {place_kind}", f"{name} availability"),
+        policy_entities=(name, rule["place"], "pickup location", "collection location"),
     )

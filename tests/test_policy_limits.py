@@ -1,7 +1,11 @@
 import pytest
 
 from forgeai.documents import Chunk
-from forgeai.policy_limits import try_documented_action_refusal, try_unlisted_loan_variant
+from forgeai.policy_limits import (
+    try_documented_action_refusal,
+    try_named_pickup_location,
+    try_unlisted_loan_variant,
+)
 
 
 def _chunk(text, document="guide", locator="words 1-35"):
@@ -60,3 +64,35 @@ def test_inventory_defers_when_a_size_is_documented_in_another_source():
         try_unlisted_loan_variant("Does the toolroom stock medium gloves?", [guide, size_sheet])
         is None
     )
+
+
+def test_example_inventory_and_denial_do_not_become_operating_policies():
+    example = _chunk(
+        "## Worked examples\n\n### Practice policy\n\n"
+        "The toolroom offers loan gloves. "
+        "The mock handbook does not authorize changing individual bookings."
+    )
+    assert try_unlisted_loan_variant("Does the toolroom stock medium gloves?", [example]) is None
+    assert try_documented_action_refusal("Please change my booking.", [example]) is None
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Where can the travel pouch be obtained?",
+        "Where can I pick up the travel pouch?",
+        "Where is the travel pouch available?",
+    ],
+)
+def test_explicit_item_uses_documented_pickup_location(question):
+    guide = _chunk("The travel pouch is available only at South Desk.")
+    result = try_named_pickup_location(question, [guide])
+    assert result is not None
+    assert result.response.text == guide.text
+    assert result.response.citations == [guide.id]
+
+
+def test_pickup_location_defers_if_source_locations_conflict():
+    guide = _chunk("The travel pouch is available only at South Desk.")
+    other = _chunk("The travel pouch is available only at North Desk.", "annex")
+    assert try_named_pickup_location("Where is the travel pouch available?", [guide, other]) is None

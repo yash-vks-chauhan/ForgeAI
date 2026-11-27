@@ -346,6 +346,21 @@ def test_named_case_count_requires_an_actual_value(quote, valid):
     assert verify_extractive_question(make_case("What is the planned case count?", quote)) is valid
 
 
+def test_relative_remainder_requires_a_named_set_for_standalone_question():
+    assert not verify_extractive_question(
+        make_case(
+            "What is the status of the other planned cases?",
+            "The other planned cases are held for inspection.",
+        )
+    )
+    assert verify_extractive_question(
+        make_case(
+            "What happened to the other planned cases for Slot B?",
+            "The other planned cases for Slot B are held for inspection.",
+        )
+    )
+
+
 @pytest.mark.parametrize(
     ("question", "quote", "valid"),
     [

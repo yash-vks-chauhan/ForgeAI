@@ -60,18 +60,20 @@ class _Rule:
     option: DeadlineOption
 
 
-def _policy_sections(text: str) -> Iterator[str]:
+def _policy_sections(text: str, *, include_heading: bool = False) -> Iterator[str]:
     start = 0
+    prefix = ""
     example_level = None
     for heading in _HEADING.finditer(text):
         level = len(heading[1])
         if example_level is None:
-            yield text[start : heading.start()]
+            yield prefix + text[start : heading.start()]
         if example_level is None or level <= example_level:
             example_level = level if _EXAMPLE.search(heading[2]) else None
         start = heading.end()
+        prefix = heading[0] if include_heading else ""
     if example_level is None:
-        yield text[start:]
+        yield prefix + text[start:]
 
 
 def _clauses(section: str) -> Iterator[str]:

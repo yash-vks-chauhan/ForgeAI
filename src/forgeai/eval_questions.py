@@ -35,6 +35,11 @@ _CLAUSE_END = re.compile(r"[,;?!\n]|\.(?=\s|$)")
 _INITIAL_CONDITION = re.compile(
     r"^(?:if|when|unless|assuming(?: that)?|given(?: that)?)\s+([^,]+),"
 )
+_RELATIVE_REMAINDER = re.compile(
+    r"^(?:(?:what|which) (?:is|are|was|were|happens? to|happened to)|where (?:are|did)) "
+    r"(?:the status of )?(?P<group>the (?:other|remaining) [^?]+)\?$"
+)
+_REMAINDER_QUALIFIER = re.compile(r"\b(?:after|at|before|during|for|from|in|on|of|under)\b")
 _CONDITION = re.compile(
     r"(?!^when\b)\b(?:if|when|unless|assuming(?: that)?|given that)\s+([^?;,\n]+)"
 )
@@ -540,6 +545,13 @@ def verify_extractive_question(
     question = original_question.casefold()
     clauses = [unicodedata.normalize("NFKC", ref.quote).casefold() for ref in anchors]
     joined = "\n".join(clauses)
+    relative = _RELATIVE_REMAINDER.fullmatch(question)
+    if (
+        relative is not None
+        and not _REMAINDER_QUALIFIER.search(relative["group"])
+        and all(re.match(r"^the (?:other|remaining)\b", clause) for clause in clauses)
+    ):
+        return False
     if re.search(
         r"\b(?:what|which) (?:documents?|evidence|proof|identification)\b.*"
         r"\b(?:to prove|as (?:evidence|proof)|to establish)\b",

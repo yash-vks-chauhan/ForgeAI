@@ -51,6 +51,18 @@ def test_shared_item_name_only_clarifies_when_documents_explicitly_use_it(alias_
         assert result.response.citations == [chunk.id]
 
 
+def test_example_only_alias_does_not_supply_an_operating_rule(tmp_path):
+    (tmp_path / "training.md").write_text(
+        "## Worked examples\n\n### Training scenario\n\n"
+        "The soft sleeve is available only at North Station. "
+        "The rigid box is available only at South Station. Staff call either item a transport pack.",
+        encoding="utf-8",
+    )
+    corpus = load_corpus(tmp_path, chunk_words=20, overlap_words=8)
+    question = "Where can I get the transport pack?"
+    assert try_prose_clarification(question, corpus.search(question), corpus=corpus) is None
+
+
 @pytest.mark.parametrize("qualifier", ["", ", if I'm an ordinary member"])
 def test_personal_count_asks_for_missing_tier(qualifier):
     chunk = _chunk(LIMITS)

@@ -25,7 +25,7 @@ from forgeai.eval_grounding import SourceGrounding
 from forgeai.eval_questions import verify_extractive_question
 from forgeai.markdown_schedule import markdown_schedule_cases
 from forgeai.model import ModelClient, ModelError, read_prompt
-from forgeai.policy_aliases import alias_availability
+from forgeai.policy_aliases import anchored_aliases
 from forgeai.policy_deadlines import deadline_contrasts
 from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.refusals import declared_requests, refusal_topics, resembles_supported_request
@@ -809,17 +809,20 @@ def _structured_ambiguities(
     corpus: Corpus,
 ) -> Iterator[tuple[Document, str, str, list[tuple[Chunk, str, str]]]]:
     documents = {document.id: document for document in corpus.documents if document.kind != "csv"}
+    for contrast, anchors in anchored_aliases(corpus.chunks):
+        yield (
+            documents[anchors[0].document_id],
+            contrast.question,
+            contrast.clarification,
+            [
+                (chunk, label, quote)
+                for chunk, (label, quote) in zip(anchors, contrast.options, strict=True)
+            ],
+        )
     for chunk in corpus.chunks:
         document = documents.get(chunk.document_id)
         if document is None:
             continue
-        for contrast in alias_availability(chunk.text):
-            yield (
-                document,
-                contrast.question,
-                contrast.clarification,
-                [(chunk, label, quote) for label, quote in contrast.options],
-            )
         for contrast in deadline_contrasts(chunk.text):
             yield (
                 document,

@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from collections import defaultdict
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from pydantic import ConfigDict, Field
 
 from forgeai.contracts import ChatResponse, Contract
-from forgeai.documents import QUERY_STOP_WORDS
+from forgeai.documents import QUERY_STOP_WORDS, find_exact_excerpt
+from forgeai.eval_grounding import _source_passages
 from forgeai.model import ModelError
+from forgeai.policy_deadlines import _clauses, _policy_sections
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -20,14 +23,34 @@ if TYPE_CHECKING:
     from forgeai.model import ModelClient
 
 _CLARIFICATION_POLICY = re.compile(r"\b(?:ask\w*|clarif\w*)\b", re.IGNORECASE)
+_DETAIL_VERB = r"(?:provid\w*|giv\w*|includ\w*|explain\w*|show\w*|shar\w*|list\w*|stat\w*)"
 _DETAIL_POLICY = re.compile(
-    r"\b(?:provid\w*|giv\w*|includ\w*|explain\w*|show\w*|shar\w*|list\w*|stat\w*)\b"
+    rf"\b{_DETAIL_VERB}\b"
     r"[^.!?\n]{0,120}\b(?:both|each alternative|each option)\b",
     re.IGNORECASE,
 )
 _POLICY_NEGATION = re.compile(
     r"\b(?:never|not|without|don['’]t)\s+"
     r"(?:ask\w*|clarif\w*|provid\w*|giv\w*|includ\w*|explain\w*|show\w*|shar\w*|list\w*|stat\w*)\b",
+    re.IGNORECASE,
+)
+_CONFIRMATION = r"(?:reply|replies|respond\w*|confirm\w*|answer\w*|select\w*|choos\w*|clarif\w*)"
+_POLICY_PERSON = r"(?:they|you|the (?:user|visitor|customer|requester))"
+_WAIT_POLICY = re.compile(
+    rf"\b(?:wait\w*|hold off|ask\w*|clarif\w*)\b[^.!?\n]{{0,120}}\bbefore\b"
+    rf"[^.!?\n]{{0,36}}\b{_DETAIL_VERB}\b"
+    rf"|\b(?:wait\w*|hold off)\b[^.!?\n]{{0,70}}\b{_CONFIRMATION}\b"
+    rf"|\b(?:after|once|until|when)\s+(?:{_POLICY_PERSON}\s+(?:(?:has|have)\s+)?{_CONFIRMATION}"
+    r"|(?:(?:their|your|a|the) )?(?:reply|response|confirmation|clarification))\b",
+    re.IGNORECASE,
+)
+_WHILE_CLARIFYING = re.compile(
+    rf"\b(?:without waiting|while (?:waiting|asking|{_POLICY_PERSON} "
+    r"(?:check\w*|clarif\w*|decid\w*|confirm\w*|wait\w*|consider\w*|look\w*)))\b",
+    re.IGNORECASE,
+)
+_SAME_TURN_POLICY = re.compile(
+    r"\bin (?:the )?same (?:turn|reply|response|answer|message)\b",
     re.IGNORECASE,
 )
 _CHOOSING = r"(?:ordered|booked|chose|had|picked|selected|reserved|registered for)"
@@ -57,7 +80,7 @@ _FIELD_METADATA = {"category", "rule"}
 _VALUE_FIELDS = {"detail", "details", "value"}
 _LOCATION_FIELDS = {"location", "place", "venue"}
 _ROUTE_FIELDS = _LOCATION_FIELDS | {"channel", "contact", "route"}
-_PROSE_BREAK = re.compile(r"(?<=[.!?])\s+|\n[ \t]*\n+")
+_MARKDOWN_HEADING_START = re.compile(r"#{1,6}[ \t]+")
 _MAX_CANDIDATES = 10
 _MAX_DETAILS = 6
 
@@ -104,11 +127,19 @@ def _choices(question: str) -> tuple[tuple[str, str], str] | None:
 
 def requests_branch_details(instructions: str) -> bool:
     """Recognize explicit consent to give both options while asking which applies."""
-    return any(
-        _CLARIFICATION_POLICY.search(clause)
-        and _DETAIL_POLICY.search(clause)
-        and not _POLICY_NEGATION.search(clause)
-        for clause in re.split(r"[.!?\n]+", instructions)
+    clauses = re.split(r"[.!?\n]+", instructions)
+    positive = [clause for clause in clauses if not _POLICY_NEGATION.search(clause)]
+    if not any(_CLARIFICATION_POLICY.search(clause) for clause in positive):
+        return False
+    details = [clause for clause in positive if _DETAIL_POLICY.search(clause)]
+    if any(
+        _WHILE_CLARIFYING.search(clause)
+        or (_SAME_TURN_POLICY.search(clause) and not _WAIT_POLICY.search(clause))
+        for clause in details
+    ):
+        return True
+    return any(_CLARIFICATION_POLICY.search(clause) for clause in details) and not any(
+        _WAIT_POLICY.search(clause) for clause in clauses
     )
 
 
@@ -149,20 +180,41 @@ def _details(corpus: Corpus, label: str, other: str, request: str) -> list[_Deta
                 for key, column, value in cells
                 if key not in _IDENTITIES | _FIELD_METADATA and not competing.search(value)
             )
+    prose_by_document = defaultdict(list)
+    markdown_documents = {document.id for document in corpus.documents if document.kind == "md"}
     for chunk in corpus.chunks:
-        if chunk.document_id in csv_docs or not exact.search(chunk.text):
+        if chunk.document_id not in csv_docs:
+            prose_by_document[chunk.document_id].append(chunk)
+    for document_id, document_chunks in prose_by_document.items():
+        anchors = [chunk for chunk in document_chunks if exact.search(chunk.text)]
+        if not anchors:
             continue
-        for index, fragment in enumerate(_PROSE_BREAK.split(chunk.text)):
-            if index == 0 and re.search(r"\bwords (?!1-)[0-9]+-", chunk.locator):
-                continue
-            text = " ".join(fragment.split())
-            if (
-                4 <= len(text.split()) <= 85
-                and text.endswith(".")
-                and exact.search(text)
-                and not competing.search(text)
-            ):
-                details.append(_Detail(text, chunk))
+        section_chunks = document_chunks
+        if document_id in markdown_documents:
+            # A heading can be the first word of a chunk with no overlap. Keep
+            # its line boundary for section analysis and cite the original chunk.
+            section_chunks = [
+                replace(chunk, text="\n" + chunk.text)
+                if _MARKDOWN_HEADING_START.match(chunk.text)
+                else chunk
+                for chunk in document_chunks
+            ]
+        for passage in _source_passages(section_chunks):
+            for section in _policy_sections(passage):
+                for clause in _clauses(section):
+                    text = " ".join(clause.split())
+                    if (
+                        4 <= len(text.split()) <= 85
+                        and text.endswith(".")
+                        and exact.search(text)
+                        and not competing.search(text)
+                    ):
+                        anchor = next(
+                            (chunk for chunk in anchors if find_exact_excerpt(chunk.text, text)),
+                            None,
+                        )
+                        if anchor is not None:
+                            details.append(_Detail(text, anchor))
     prose = [detail.text for detail in details if not detail.cell_value]
     unique = {
         detail.text.casefold(): detail
@@ -266,7 +318,14 @@ def try_branch_clarification(
         blocks.append(f"Shared location — {shared[0].cell_value}")
     text = "\n\n".join(blocks)
     if not in_scope(question, text):
-        return None
+        return BranchClarification(
+            ChatResponse(
+                status="refuse",
+                text="This request is outside the agent's scope.",
+                citations=[],
+            ),
+            (),
+        )
     return BranchClarification(
         ChatResponse(status="clarify", text=text, citations=list(used)),
         tuple(used.values()),

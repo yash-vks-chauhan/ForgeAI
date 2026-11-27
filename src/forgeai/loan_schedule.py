@@ -19,6 +19,7 @@ from forgeai.markdown_schedule import (
     _TIME,
     _VENUE_HEADERS,
     _schedule_tables,
+    _visible_lines,
 )
 from forgeai.policy_aliases import _AVAILABLE
 from forgeai.policy_deadlines import _clauses, _policy_sections
@@ -38,11 +39,12 @@ _TABLE_HEADERS = (
 )
 _DAY_VALUE = re.compile(rf"(?P<day>{_DAY})(?: \d{{1,2}} [A-Za-z]+ \d{{4}})?", re.I)
 _AUTHORITY = re.compile(
-    r"\b(?:this|the) (?:signed )?(?:release )?(?:bulletin|notice|update) "
-    r"(?:overrides|supersedes|takes precedence over) (?:the )?(?:planning|published|base) "
-    r"schedule(?: for (?:the )?changes below)?\.",
-    re.I,
+    r"^[ \t]*(?P<clause>(?:this|the)\s+(?:signed\s+)?(?:release\s+)?"
+    r"(?:bulletin|notice|update)\s+(?:overrides|supersedes|takes\s+precedence\s+over)\s+"
+    r"(?:the\s+)?(?:planning|published|base)\s+schedule(?:\s+for\s+(?:the\s+)?changes\s+below)?\.)",
+    re.I | re.M,
 )
+_ILLUSTRATIVE = re.compile(r"^\s*(?:for (?:training|practice|example)\b|hypothetical\b)", re.I)
 _CARRY_FORWARD = re.compile(
     r"\b(?:other scheduled details carry forward|all other scheduled details "
     r"(?:remain unchanged|still apply))\.",
@@ -86,13 +88,36 @@ _LOAN_CONTEXT = re.compile(
     r"(?:my|our) (?:booking|loan|slot) is for) (?:the )?(?P<context>[^?!.]+)\. ",
     re.I,
 )
+_DUE_SCOPE = ("due time", "return time", "return deadline")
+_RELEASE_SCOPE = (
+    "are released",
+    "approved for release",
+    "release counts",
+    "released quantities",
+    "release quantities",
+)
+_RETURN_PLACE_SCOPE = (
+    "checkout desk",
+    "checkout counter",
+    "checkout location",
+    "return desk",
+    "return location",
+)
+_ITEM_SCOPE = (
+    "are available",
+    "item availability",
+    "item locations",
+    "pickup locations",
+    "collection locations",
+)
 
 
 @dataclass(frozen=True)
 class LoanScheduleResult:
     response: ChatResponse
     evidence: tuple[Chunk, ...]
-    policy_subject: str = "due time"
+    policy_subjects: tuple[tuple[str, ...], ...]
+    policy_entities: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -136,9 +161,14 @@ def _anchor(chunks: list[Chunk], quote: str) -> Chunk | None:
     return next((chunk for chunk in chunks if find_exact_excerpt(chunk.text, quote)), None)
 
 
+def _operative_passage(passage: str) -> str:
+    return "\n\n".join(_policy_sections("\n".join(_visible_lines(passage))))
+
+
 def _schedules(chunks: list[Chunk]) -> list[_Schedule]:
     result = []
-    for passage in _source_passages(chunks):
+    for source in _source_passages(chunks):
+        passage = _operative_passage(source)
         for headers, rows in _schedule_tables(passage):
             columns = [
                 [i for i, header in enumerate(headers) if header in aliases]
@@ -199,18 +229,22 @@ def _revise(
     source_passages: list[tuple[list[Chunk], str]], schedule: _Schedule
 ) -> _Schedule | None:
     authorities = []
-    for chunks, passage in source_passages:
-        if declaration := _AUTHORITY.search(" ".join(passage.split())):
-            authorities.append((chunks, passage, declaration[0]))
+    for chunks, source in source_passages:
+        passage = _operative_passage(source)
+        for declaration in _AUTHORITY.finditer(passage):
+            opening = re.split(r"\n[ \t]*\n+", passage[: declaration.start()].rstrip())[-1]
+            if not _ILLUSTRATIVE.match(opening):
+                authorities.append((chunks, passage, declaration))
     if len(authorities) != 1:
         return (
             None  # Require a documented single authority for approved quantities and desk changes.
         )
     chunks, passage, declaration = authorities[0]
-    carry_forward = _CARRY_FORWARD.search(" ".join(passage.split()))
+    end_of_declaration = declaration.end()
+    carry_forward = _CARRY_FORWARD.search(" ".join(passage[end_of_declaration:].split()))
     if carry_forward is None:
         return None
-    authority = _anchor(chunks, declaration)
+    authority = _anchor(chunks, declaration["clause"])
     carry = _anchor(chunks, carry_forward[0])
     if authority is None or carry is None:
         return None
@@ -218,7 +252,7 @@ def _revise(
     slots = {_key(slot.label): slot for slot in schedule.slots}
     edits = {}
     seen = set()
-    for entry in _REVISION_ENTRY.finditer(passage):
+    for entry in _REVISION_ENTRY.finditer(passage, end_of_declaration):
         key = _key(entry["slot"])
         if key == "signed":
             continue
@@ -338,11 +372,18 @@ def _day_part(minutes: int) -> str:
 
 
 def _result(
-    status: Literal["answer", "clarify"], text: str, evidence: list[Chunk]
+    status: Literal["answer", "clarify"],
+    text: str,
+    evidence: list[Chunk],
+    entities: tuple[str, ...],
+    *subjects: tuple[str, ...],
 ) -> LoanScheduleResult:
     cited = tuple(dict.fromkeys(evidence))
     return LoanScheduleResult(
-        ChatResponse(status=status, text=text, citations=[c.id for c in cited]), cited
+        ChatResponse(status=status, text=text, citations=[c.id for c in cited]),
+        cited,
+        (_DUE_SCOPE, *subjects),
+        tuple(dict.fromkeys(entities)),
     )
 
 
@@ -406,6 +447,7 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
     local = revised.local_basis is not None
     if revised.local_basis is not None:
         evidence.append(revised.local_basis)
+    labels = tuple(value for slot in slots for value in (slot.label, slot.venue))
 
     if aggregate:
         latest = max(time for time, _ in returns)
@@ -417,7 +459,14 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
             f"{slots[0].weekday} ({counts}). The latest return is at "
             f"{_format_time(latest, local)} at {desks}."
         )
-        return _result("answer", text, evidence)
+        return _result(
+            "answer",
+            text,
+            evidence,
+            (f"{unit} count", f"{unit} return", *labels, *(slot.desk for slot in leaders)),
+            _RELEASE_SCOPE,
+            _RETURN_PLACE_SCOPE,
+        )
 
     if len(slots) > 1:
         phrases = [f"{slot.weekday} {_day_part(slot.opening)} ({slot.label})" for slot in slots]
@@ -426,11 +475,12 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
                 "clarify",
                 f"Which {slots[0].venue} slot are you using, {' or '.join(phrases)}?",
                 [slot.row for slot in slots],
+                labels,
             )
     (time, slot) = returns[0]
     due = _format_time(time, local)
     if due_query:
-        return _result("answer", f"Your {unit} is due back by {due}.", evidence)
+        return _result("answer", f"Your {unit} is due back by {due}.", evidence, labels)
     if item_query is None or return_place is None:
         return None
     locations = items[_key(item_query["item"])]
@@ -443,4 +493,11 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
         f"{agree} The {item} is available only at {place}. Your {unit} is checked out at "
         f"{slot.desk}. Return it to {slot.desk} by {due}."
     )
-    return _result("answer", text, [*evidence, return_place, item_chunk])
+    return _result(
+        "answer",
+        text,
+        [*evidence, return_place, item_chunk],
+        (item, place, slot.desk, *labels),
+        _ITEM_SCOPE,
+        _RETURN_PLACE_SCOPE,
+    )

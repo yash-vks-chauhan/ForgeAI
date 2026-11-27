@@ -11,7 +11,7 @@ from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk, Corpus
 from forgeai.markdown_schedule import markdown_schedule_cases
 from forgeai.policy_actions import ActionContrastKind, obligation_contrasts, role_action_rules
-from forgeai.policy_aliases import alias_availability
+from forgeai.policy_aliases import anchored_aliases
 from forgeai.policy_contrasts import (
     _NUMBER,
     _UNIT,
@@ -318,15 +318,18 @@ def try_prose_clarification(
             )
     if normalized.startswith(("where ", "which desk ", "which location ")):
         aliases = {}
-        for chunk in chunks:
-            for contrast in alias_availability(chunk.text):
-                if contrast.matches(normalized):
-                    aliases[(chunk.document_id, contrast)] = chunk
+        for contrast, anchors in anchored_aliases(corpus.chunks if corpus is not None else chunks):
+            if contrast.matches(normalized):
+                aliases[(anchors[0].document_id, contrast)] = tuple(dict.fromkeys(anchors))
         if len(aliases) == 1:
-            (_, contrast), chunk = next(iter(aliases.items()))
+            (_, contrast), evidence = next(iter(aliases.items()))
             return ProseClarification(
-                ChatResponse(status="clarify", text=contrast.clarification, citations=[chunk.id]),
-                (chunk,),
+                ChatResponse(
+                    status="clarify",
+                    text=contrast.clarification,
+                    citations=[chunk.id for chunk in evidence],
+                ),
+                evidence,
                 policy_subject=(
                     f"available at each {contrast.place_kind}" if contrast.place_kind else None
                 ),

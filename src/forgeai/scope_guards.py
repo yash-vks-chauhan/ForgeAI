@@ -65,7 +65,7 @@ _PRICE = re.compile(
     r"\b(?:charge[sd]?|cheapest|costs?|fee|how much|price[sd]?|pricing|quot(?:e|es|ing))\b"
 )
 _OUTSIDE_PROVIDER = re.compile(
-    r"\b(?:(?:outside|external|third[- ]party) |other (?:business|compan|organizations?|providers?|services?)|"
+    r"\b(?:(?:outside|external|third[- ]party) |other (?:business(?:es)?|compan(?:y|ies)|organizations?|providers?|services?)\b|"
     r"private [^?.!,]{0,75}\b(?:business|compan(?:y|ies)|providers?)\b)"
 )
 _OUTSIDE_EXCLUSION = re.compile(r"\b(?:outside|external|third[- ]party|other organizations?)\b")
@@ -129,14 +129,22 @@ def supports_policy_subject(
         if summary := _SCOPE_SUMMARY.search(profile):
             supported.add(_normalize(summary[1]))
     phrase = re.compile(rf"(?<!\w){re.escape(key)}(?!\w)")
-    if not any(map(phrase.search, supported)) or any(map(phrase.search, excluded)):
-        return False
-    labels = {form for label in related for form in choice_forms(_normalize(label))}
-    return not any(
-        re.search(rf"(?<!\w){re.escape(label)}(?!\w)", topic)
-        for label in labels
-        for topic in excluded
+    return any(map(phrase.search, supported)) and not _has_excluded_subject(
+        excluded, (key, *related)
     )
+
+
+def _has_excluded_subject(excluded: set[str], subjects: tuple[str, ...]) -> bool:
+    forms = {form for item in subjects if item.strip() for form in choice_forms(_normalize(item))}
+    return any(
+        re.search(rf"(?<!\w){re.escape(form)}(?!\w)", topic) for form in forms for topic in excluded
+    )
+
+
+def excludes_policy_subjects(system_prompt: str, *subjects: str) -> bool:
+    """Detect literal scope exclusions before allowing a structured source reply."""
+    _, excluded = _declared_topics(system_prompt)
+    return _has_excluded_subject(excluded, subjects)
 
 
 def explicit_exclusions(system_prompt: str) -> frozenset[str]:

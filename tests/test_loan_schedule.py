@@ -1,9 +1,12 @@
+import json
 from pathlib import Path
 
 import pytest
 
+from forgeai.contracts import AgentDefinition
 from forgeai.documents import load_corpus
 from forgeai.loan_schedule import try_loan_schedule
+from forgeai.runtime import AgentRuntime
 
 SCHEDULE = """# Neighborhood instrument lending
 
@@ -53,6 +56,9 @@ def test_release_totals_use_revisions_and_include_unchanged_slots(tmp_path):
     assert "1 in A-1, 4 in A-2, 6 in A-3" in result.response.text
     assert "16:45 local time at Main Counter for A-2" in result.response.text
     assert set(result.response.citations) == {c.id for c in corpus.chunks}
+    due, release, location = result.policy_subjects
+    assert "due time" in due and "are released" in release and "checkout desk" in location
+    assert {"A-1", "kit count", "Main Counter"} <= set(result.policy_entities)
 
 
 @pytest.mark.parametrize("same_counter", [False, True])
@@ -72,6 +78,11 @@ def test_compares_item_location_to_revised_return_counter(tmp_path, same_counter
     assert "checked out at Store Counter" in result.response.text
     assert "Return it to Store Counter by 10:55 local time" in result.response.text
     assert set(result.response.citations) == {c.id for c in corpus.chunks}
+    due, availability, return_place = result.policy_subjects
+    assert (
+        "due time" in due and "are available" in availability and "checkout counter" in return_place
+    )
+    assert {"foam grip", location, "Store Counter"} <= set(result.policy_entities)
 
 
 def test_missing_slot_clarifies_and_explicit_slot_answers(tmp_path):
@@ -88,6 +99,43 @@ def test_missing_slot_clarifies_and_explicit_slot_answers(tmp_path):
     assert "16:45" not in unspecified.response.text and "11:20" not in unspecified.response.text
     assert specified is not None and specified.response.status == "answer"
     assert "16:45 local time" in specified.response.text
+    assert len(unspecified.policy_subjects) == 1
+    assert {"Orchard Hall", "A-1", "A-2"} <= set(unspecified.policy_entities)
+
+
+@pytest.mark.parametrize(
+    ("question", "excluded"),
+    [
+        (AGGREGATE, "Approved release quantities are outside scope."),
+        (COMPARISON, "Do not disclose foam grip locations."),
+    ],
+)
+def test_explicitly_excluded_schedule_field_cannot_be_approved_by_model(
+    tmp_path, question, excluded
+):
+    scope = {
+        "supported_topics": [
+            "Due time",
+            "How many kits are released?",
+            "Which item locations are available?",
+            "Checkout counter",
+        ],
+        "excluded_topics": [excluded],
+    }
+    definition = AgentDefinition(
+        system_prompt="Use policy.\n\nScope restrictions from intake:\n" + json.dumps(scope)
+    )
+
+    class NoModel:
+        def generate(self, *args, **kwargs):
+            pytest.fail("The explicit exclusion should be terminal before inference")
+
+    response, trace = AgentRuntime(definition, _corpus(tmp_path), NoModel()).answer_with_trace(
+        question
+    )
+    assert response.status == "refuse"
+    assert not response.citations
+    assert trace.stop_reason == "out_of_scope"
 
 
 @pytest.mark.parametrize(
@@ -125,3 +173,26 @@ def test_defer_other_intents_and_a_non_unique_weekday(tmp_path):
     assert try_loan_schedule(AGGREGATE, corpus) is None
     assert try_loan_schedule("Can you cancel my Monday Orchard Hall booking?", corpus) is None
     assert try_loan_schedule(COMPARISON + " Can you update my reservation?", corpus) is None
+
+
+@pytest.mark.parametrize(
+    ("schedule", "bulletin"),
+    [
+        (
+            SCHEDULE.replace(
+                "# Neighborhood instrument lending", "## Worked examples\n\n### Full table"
+            ),
+            BULLETIN,
+        ),
+        (SCHEDULE, "## Worked examples\n\n### Release revisions\n\n" + BULLETIN),
+        (SCHEDULE, "```text\n" + BULLETIN + "```\n"),
+        (SCHEDULE, "For training only, " + BULLETIN[0].lower() + BULLETIN[1:]),
+        (SCHEDULE, "For training only.\n\n" + BULLETIN),
+        (SCHEDULE, "The incomplete draft says this " + BULLETIN.removeprefix("This ")),
+    ],
+)
+def test_rejects_illustrative_schedule_or_authority(tmp_path, schedule, bulletin):
+    assert (
+        try_loan_schedule(AGGREGATE, _corpus(tmp_path, bulletin=bulletin, schedule=schedule))
+        is None
+    )
