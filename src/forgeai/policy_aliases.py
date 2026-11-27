@@ -19,7 +19,7 @@ _AVAILABLE = re.compile(
 )
 _ALIAS = re.compile(
     rf"(?:{_WORD} ){{1,4}}?(?:sometimes |also )?"
-    rf"(?:call either (?:item|option) |refer to either (?:item|option) as )"
+    rf"(?:call |refer to )(?:either (?:item|option)|both (?:items|options)) (?:as )?"
     rf"(?:an? |the )?(?P<alias>{_PHRASE})\.",
     re.IGNORECASE,
 )

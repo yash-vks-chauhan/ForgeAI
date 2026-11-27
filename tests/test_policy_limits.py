@@ -66,6 +66,22 @@ def test_inventory_defers_when_a_size_is_documented_in_another_source():
     )
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Does the safety room lend extra-small face shields?",
+        "Can I borrow extra-small face shields from the safety room?",
+    ],
+)
+def test_lending_clause_and_compound_item_name_support_the_confirmed_fact(question):
+    guide = _chunk("The safety room lends face shields.")
+    result = try_unlisted_loan_variant(question, [guide])
+    assert result is not None
+    assert result.response.text.startswith("The safety room lends face shields.")
+    assert "do not list sizes" in result.response.text
+    assert result.response.citations == [guide.id]
+
+
 def test_example_inventory_and_denial_do_not_become_operating_policies():
     example = _chunk(
         "## Worked examples\n\n### Practice policy\n\n"

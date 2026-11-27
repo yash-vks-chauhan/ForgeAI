@@ -63,6 +63,17 @@ def test_example_only_alias_does_not_supply_an_operating_rule(tmp_path):
     assert try_prose_clarification(question, corpus.search(question), corpus=corpus) is None
 
 
+def test_shared_label_can_explicitly_apply_to_both_items():
+    guide = _chunk(
+        "The fabric strip is available only at North Desk. "
+        "The folding holder is available only at South Desk. People call both items a travel set."
+    )
+    result = try_prose_clarification("Which desk has the travel set?", [guide])
+    assert result is not None
+    assert result.response.text == "Do you mean the fabric strip or the folding holder?"
+    assert result.response.citations == [guide.id]
+
+
 @pytest.mark.parametrize("qualifier", ["", ", if I'm an ordinary member"])
 def test_personal_count_asks_for_missing_tier(qualifier):
     chunk = _chunk(LIMITS)

@@ -90,6 +90,7 @@ class ProseClarification:
     evidence: tuple[Chunk, ...]
     policy_subject: str | None = None
     policy_entities: tuple[str, ...] = ()
+    scope_alternatives: tuple[str, ...] = ()
 
 
 def _paragraphs(chunk: Chunk):
@@ -334,6 +335,7 @@ def try_prose_clarification(
                     f"available at each {contrast.place_kind}" if contrast.place_kind else None
                 ),
                 policy_entities=(contrast.alias, *(label for label, _ in contrast.options)),
+                scope_alternatives=(f"{contrast.place_kind} usage",) if contrast.place_kind else (),
             )
     count = _COUNT.fullmatch(normalized)
     required_count = _REQUIRED_COUNT.fullmatch(normalized)

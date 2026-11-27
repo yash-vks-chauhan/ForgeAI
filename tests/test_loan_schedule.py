@@ -61,6 +61,40 @@ def test_release_totals_use_revisions_and_include_unchanged_slots(tmp_path):
     assert {"A-1", "kit count", "Main Counter"} <= set(result.policy_entities)
 
 
+@pytest.mark.parametrize("schedule_name", ["instrument-plan", "Neighborhood instrument lending"])
+def test_signed_amendment_names_the_effective_schedule_and_carries_forward_values(
+    tmp_path, schedule_name
+):
+    authority = (
+        f"This signed amendment overrides the {schedule_name} schedule "
+        "where an entry below specifies a change. All other schedule values still apply."
+    )
+    bulletin = authority + "\n" + BULLETIN.split("\n", 1)[1]
+    guide = GUIDE.replace("Return each kit", "Take each kit back")
+    _corpus(tmp_path, bulletin=bulletin, guide=guide)
+    (tmp_path / "schedule.md").rename(tmp_path / "instrument-plan.md")
+    corpus = load_corpus(tmp_path)
+
+    totals = try_loan_schedule(AGGREGATE, corpus)
+    comparison = try_loan_schedule(COMPARISON, corpus)
+
+    assert totals is not None and "11 kits are approved" in totals.response.text
+    assert any(authority in chunk.text for chunk in totals.evidence)
+    assert comparison is not None and "Return it to Store Counter" in comparison.response.text
+    assert any(
+        "Take each kit back to its actual checkout counter." in chunk.text
+        for chunk in comparison.evidence
+    )
+
+
+def test_named_amendment_for_a_different_schedule_defers(tmp_path):
+    bulletin = BULLETIN.replace(
+        "This notice supersedes the published schedule.",
+        "This signed amendment overrides the satellite-plan schedule where listed changes apply.",
+    )
+    assert try_loan_schedule(AGGREGATE, _corpus(tmp_path, bulletin=bulletin)) is None
+
+
 @pytest.mark.parametrize("same_counter", [False, True])
 def test_compares_item_location_to_revised_return_counter(tmp_path, same_counter):
     location = "Store Counter" if same_counter else "Main Counter"
@@ -83,6 +117,11 @@ def test_compares_item_location_to_revised_return_counter(tmp_path, same_counter
         "due time" in due and "are available" in availability and "checkout counter" in return_place
     )
     assert {"foam grip", location, "Store Counter"} <= set(result.policy_entities)
+
+
+def test_taking_an_item_to_a_location_does_not_alone_establish_return_policy(tmp_path):
+    guide = GUIDE.replace("Return each kit", "Take each kit")
+    assert try_loan_schedule(COMPARISON, _corpus(tmp_path, guide=guide)) is None
 
 
 def test_missing_slot_clarifies_and_explicit_slot_answers(tmp_path):

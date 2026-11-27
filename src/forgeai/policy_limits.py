@@ -70,17 +70,22 @@ _DENIAL = re.compile(
     rf"(?P<object>{_NOUN})\.",
     re.IGNORECASE,
 )
-_ITEM_FAMILY = r"(?:loan|loaner|borrowable)"
+_ITEM_FAMILY = r"(?:loan|loaner|borrowable) "
 _SIZE = r"(?:extra[- ](?:small|large)|small|medium|large|xxs|xs|xl|xxl|2xl|3xl)"
 _VARIANT = re.compile(
     rf"^does (?P<location>{_NOUN}?) (?:have|lend|offer|provide|stock) "
-    rf"(?P<variant>(?:(?:adult|child|junior|youth) )?{_SIZE}) (?P<item>{_WORD})"
+    rf"(?:size )?(?P<variant>(?:(?:adult|child|junior|youth) )?{_SIZE}) (?P<item>{_NOUN}?)"
     r"(?: (?:that (?:i|we) can borrow|to borrow|for (?:my|our) [\w-]+)){0,2}\?$",
     re.IGNORECASE,
 )
+_BORROW_VARIANT = re.compile(
+    rf"^(?:can|may) (?:i|we) borrow (?:size )?(?P<variant>(?:(?:adult|child|junior|youth) )?{_SIZE}) "
+    rf"(?P<item>{_NOUN}?) (?:at|from) (?P<location>{_NOUN})\?$",
+    re.IGNORECASE,
+)
 _STOCK = re.compile(
-    rf"(?P<location>{_NOUN}?) (?P<verb>has|offers|provides|stocks) "
-    rf"(?P<inventory>{_ITEM_FAMILY} {_WORD})(?: and {_NOUN})?\.",
+    rf"(?P<location>{_NOUN}?) (?:(?P<stock>has|offers|provides|stocks) (?P<family>{_ITEM_FAMILY})|"
+    rf"(?P<lend>lends|loans) )(?P<item>{_NOUN}?)(?: and {_NOUN})?\.",
     re.IGNORECASE,
 )
 _PICKUP = re.compile(
@@ -170,7 +175,8 @@ def try_documented_action_refusal(question: str, chunks: list[Chunk]) -> ScopedP
 
 def try_unlisted_loan_variant(question: str, chunks: list[Chunk]) -> ScopedPolicyReply | None:
     """Confirm the loan item and mark the requested size undocumented when its sources are silent."""
-    request = _VARIANT.fullmatch(" ".join(question.split()))
+    normalized = " ".join(question.split())
+    request = _VARIANT.fullmatch(normalized) or _BORROW_VARIANT.fullmatch(normalized)
     if request is None:
         return None
     item_forms = choice_forms(request["item"].casefold())
@@ -186,24 +192,26 @@ def try_unlisted_loan_variant(question: str, chunks: list[Chunk]) -> ScopedPolic
             return None
         stock = _STOCK.fullmatch(clause)
         if stock is not None and stock["location"].casefold() == request["location"].casefold():
-            if stock["inventory"].casefold().split()[-1] in item_forms:
+            if stock["item"].casefold() in item_forms:
                 match = chunk, heading, stock
     if match is None:
         return None
     chunk, heading, stock = match
-    confirmed = f"{stock['location']} {stock['verb']} {stock['inventory']}"
+    verb = stock["stock"] or stock["lend"]
+    confirmed = f"{stock['location']} {verb} {stock['family'] or ''}{stock['item']}"
     text = (
         f"{confirmed[0].upper()}{confirmed[1:]}. The supplied documents do not list sizes for "
         f"{request['item'].casefold()}, so I can’t confirm availability in {request['variant']}."
     )
-    subjects = [stock["inventory"]]
+    subjects = [f"loan {stock['item']}", f"lend {stock['item']}", f"borrow {stock['item']}"]
     if group := _LOAN_GROUP.search(heading):
         subjects.append(f"loan {group[1]}")
+    subjects.append("facility details")
     return ScopedPolicyReply(
         ChatResponse(status="answer", text=text, citations=[chunk.id]),
         (chunk,),
         policy_subjects=tuple(subjects),
-        policy_entities=(request["item"], request["variant"], "size", "stock"),
+        policy_entities=(request["item"], request["location"], request["variant"], "size", "stock"),
     )
 
 

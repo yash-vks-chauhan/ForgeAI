@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
+from pathlib import PurePosixPath
 from typing import Literal
 
 from forgeai.ambiguity import question_tokens
@@ -38,16 +39,23 @@ _TABLE_HEADERS = (
     {"default checkout desk", "default checkout counter", "default checkout location"},
 )
 _DAY_VALUE = re.compile(rf"(?P<day>{_DAY})(?: \d{{1,2}} [A-Za-z]+ \d{{4}})?", re.I)
+_SCHEDULE_WORD = r"[^\W_]+(?:[-’'][^\W_]+)*"
+_SCHEDULE_TARGET = rf"{_SCHEDULE_WORD}(?:\s+{_SCHEDULE_WORD}){{0,5}}"
+_PRIMARY_HEADING = re.compile(r"\A\s*#[ \t]+(?P<name>[^\n]+)")
+_GENERIC_TARGETS = {"planning", "published", "base"}
 _AUTHORITY = re.compile(
     r"^[ \t]*(?P<clause>(?:this|the)\s+(?:signed\s+)?(?:release\s+)?"
-    r"(?:bulletin|notice|update)\s+(?:overrides|supersedes|takes\s+precedence\s+over)\s+"
-    r"(?:the\s+)?(?:planning|published|base)\s+schedule(?:\s+for\s+(?:the\s+)?changes\s+below)?\.)",
+    r"(?:amendment|bulletin|notice|update)\s+(?:overrides|supersedes|takes\s+precedence\s+over)\s+"
+    rf"(?:the\s+)?(?P<target>{_SCHEDULE_TARGET})\s+schedule"
+    r"(?:\s+(?:for\s+(?:the\s+)?changes\s+below|"
+    r"where\s+(?:(?:an?\s+)?(?:line|entry)\s+below\s+(?:lists|specifies)\s+(?:a\s+)?change|"
+    r"(?:the\s+)?listed\s+changes\s+apply)))?\.)",
     re.I | re.M,
 )
 _ILLUSTRATIVE = re.compile(r"^\s*(?:for (?:training|practice|example)\b|hypothetical\b)", re.I)
 _CARRY_FORWARD = re.compile(
-    r"\b(?:other scheduled details carry forward|all other scheduled details "
-    r"(?:remain unchanged|still apply))\.",
+    r"\b(?:all )?other (?:scheduled details|schedule values) "
+    r"(?:carry forward|remain unchanged|still apply)\.",
     re.I,
 )
 _REVISION_ENTRY = re.compile(r"^\s*(?P<slot>[\w./-]+):\s*(?P<rules>.+)$", re.M)
@@ -63,7 +71,8 @@ _RETURN = re.compile(
     re.I,
 )
 _RETURN_LOCATION = re.compile(
-    rf"return (?:each|the) (?P<unit>{_UNIT}) to (?:its|the) actual checkout (?:desk|counter|location)\.",
+    rf"(?:return (?:each|the) (?P<unit>{_UNIT})|take (?:each|the) (?P<returned>{_UNIT}) back) "
+    r"to (?:its|the) actual checkout (?:desk|counter|location)\.",
     re.I,
 )
 _AGGREGATE = re.compile(
@@ -139,6 +148,7 @@ class _Schedule:
     slots: tuple[_LoanSlot, ...]
     unit: str
     local_basis: Chunk | None
+    names: frozenset[str]
 
 
 def _key(value: str) -> str:
@@ -165,10 +175,14 @@ def _operative_passage(passage: str) -> str:
     return "\n\n".join(_policy_sections("\n".join(_visible_lines(passage))))
 
 
-def _schedules(chunks: list[Chunk]) -> list[_Schedule]:
+def _schedules(chunks: list[Chunk], path: str) -> list[_Schedule]:
     result = []
     for source in _source_passages(chunks):
         passage = _operative_passage(source)
+        names = {_key(PurePosixPath(path).stem)}
+        if heading := _PRIMARY_HEADING.match(source):
+            title = _key(heading["name"])
+            names.add(title.removesuffix(" schedule"))
         for headers, rows in _schedule_tables(passage):
             columns = [
                 [i for i, header in enumerate(headers) if header in aliases]
@@ -220,7 +234,12 @@ def _schedules(chunks: list[Chunk]) -> list[_Schedule]:
                         r"\b(?:times are local|local (?:event )?time)\b", passage, re.I
                     )
                     result.append(
-                        _Schedule(tuple(slots), unit, _anchor(chunks, local[0]) if local else None)
+                        _Schedule(
+                            tuple(slots),
+                            unit,
+                            _anchor(chunks, local[0]) if local else None,
+                            frozenset(names),
+                        )
                     )
     return result
 
@@ -233,7 +252,9 @@ def _revise(
         passage = _operative_passage(source)
         for declaration in _AUTHORITY.finditer(passage):
             opening = re.split(r"\n[ \t]*\n+", passage[: declaration.start()].rstrip())[-1]
-            if not _ILLUSTRATIVE.match(opening):
+            if not _ILLUSTRATIVE.match(opening) and _key(declaration["target"]) in (
+                _GENERIC_TARGETS | schedule.names
+            ):
                 authorities.append((chunks, passage, declaration))
     if len(authorities) != 1:
         return (
@@ -327,7 +348,7 @@ def _read_policies(sources: list[tuple[list[Chunk], str]], unit: str):
                     place = availability["place"]
                     items[_key(availability["label"])][_key(place)] = (place, chunk)
                 if return_place := _RETURN_LOCATION.fullmatch(normalized):
-                    if _key(return_place["unit"]) == _key(unit):
+                    if _key(return_place["unit"] or return_place["returned"]) == _key(unit):
                         destination = chunk
     return durations, items, destination
 
@@ -406,7 +427,7 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
         schedule
         for document in corpus.documents
         if document.kind == "md"
-        for schedule in _schedules(chunks_by_doc[document.id])
+        for schedule in _schedules(chunks_by_doc[document.id], document.path)
     ]
     if len(schedules) != 1:
         return None

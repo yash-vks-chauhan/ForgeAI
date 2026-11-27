@@ -105,3 +105,6 @@ def test_outside_price_exclusion_matches_a_quote_or_a_comparison():
     assert not excludes_outside_service_pricing(
         _prompt(["Can I quote prices for outside services?"]), "What does this workshop charge?"
     )
+    assert excludes_outside_service_pricing(
+        _prompt(["What is the price of outside company services?"]), quote
+    )

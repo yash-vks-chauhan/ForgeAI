@@ -10,7 +10,10 @@ from forgeai.ambiguity import choice_forms
 
 _SCOPE_HEADER = "\n\nScope restrictions from intake:\n"
 _REPAIR_HEADER = "\n\nEvaluation repair:\n"
-_SCOPE_SUMMARY = re.compile(r"^scope:[ \t]*(.+)$", re.IGNORECASE | re.MULTILINE)
+_SCOPE_SUMMARY = re.compile(
+    r"(?:^|(?<=[.!?])\s+)scope(?::[ \t]*| is (?:limited to )?)([^.!?\n]+)",
+    re.IGNORECASE | re.MULTILINE,
+)
 _ACTIONS = frozenset(
     {
         "accept",
@@ -176,6 +179,8 @@ def excludes_outside_service_pricing(system_prompt: str, question: str) -> bool:
     supported, excluded = _declared_topics(system_prompt)
     limits = excluded - supported
     has_outside_limit = any(
-        _OUTSIDE_EXCLUSION.search(topic) and _QUOTE_EXCLUSION.search(topic) for topic in limits
+        _OUTSIDE_EXCLUSION.search(topic)
+        and (_QUOTE_EXCLUSION.search(topic) or _PRICE.search(topic))
+        for topic in limits
     )
     return has_outside_limit and any(_PRICE.search(topic) for topic in limits)

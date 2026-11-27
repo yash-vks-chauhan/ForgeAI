@@ -364,8 +364,7 @@ class AgentRuntime:
                 )
                 for group in schedule.policy_subjects
             )
-            proposed = schedule.response.text if schedule.response.status == "clarify" else None
-            if not declared and not self._in_scope(question, proposed):
+            if not declared and not self._in_scope(question, schedule.response.text):
                 return _scope_refusal(trace), trace
             return self._source_reply(schedule.response, schedule.evidence, trace), trace
         branching = try_branch_clarification(
@@ -474,20 +473,19 @@ class AgentRuntime:
         candidate = clarification or policy_answer or quote
         if candidate is not None:
             proposed = clarification.response.text if clarification else None
-            if isinstance(clarification, ProseClarification) and excludes_policy_subjects(
-                self.definition.system_prompt,
-                clarification.policy_subject or "",
-                *clarification.policy_entities,
-            ):
-                return _scope_refusal(trace)
-            declared = (
-                isinstance(clarification, ProseClarification)
-                and clarification.policy_subject is not None
-                and supports_policy_subject(
-                    self.definition.system_prompt,
-                    clarification.policy_subject,
+            declared = False
+            if isinstance(clarification, ProseClarification):
+                subjects = (clarification.policy_subject or "", *clarification.scope_alternatives)
+                if excludes_policy_subjects(
+                    self.definition.system_prompt, *subjects, *clarification.policy_entities
+                ):
+                    return _scope_refusal(trace)
+                declared = any(
+                    supports_policy_subject(
+                        self.definition.system_prompt, subject, include_summary=True
+                    )
+                    for subject in subjects
                 )
-            )
             if not declared and not self._in_scope(question, proposed):
                 return _scope_refusal(trace)
             cited_chunks = {chunk.id: chunk for chunk in [*chunks, *candidate.evidence]}
