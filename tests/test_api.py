@@ -218,11 +218,12 @@ def test_browser_resolves_clarifications_only_within_the_original_run(monkeypatc
         )
 
 
-def test_browser_refills_the_verified_queue_only_when_fewer_than_three_are_unused(monkeypatch):
+def test_browser_refills_the_verified_queue_when_a_spare_is_needed(monkeypatch):
     initial = [
         "How many books can I borrow?",
         "Where can I return books?",
         "How long can I keep a book?",
+        "What is the charge for an overdue book?",
     ]
     replacement = "Who can renew a book?"
     source = SuggestionSource(chunk_id="policy", source_path="policy.md", locator="words 1-6")

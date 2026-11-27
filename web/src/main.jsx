@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 import './styles.css'
@@ -197,6 +197,7 @@ function App() {
   const questionInput = useRef(null)
   const draftSuggestion = useRef(null)
   const refillRun = useRef(null)
+  const initialRefillRun = useRef(null)
   const [error, setError] = useState('')
   const [pollError, setPollError] = useState('')
   const running = job?.status === 'running'
@@ -314,10 +315,10 @@ function App() {
     }
   }
 
-  async function refillSuggestions(turns) {
-    if (!job.can_refill_suggestions || refillRun.current === jobId) return
+  const refillSuggestions = useCallback(async (turns) => {
+    if (!job?.can_refill_suggestions || refillRun.current === jobId) return
     const { used, unusedCount } = selectSuggestions(job.suggested_questions || [], turns)
-    if (unusedCount >= SUGGESTION_SLOTS) return
+    if (unusedCount > SUGGESTION_SLOTS) return
     refillRun.current = jobId
     setRefilling(true)
     try {
@@ -336,7 +337,13 @@ function App() {
         setRefilling(false)
       }
     }
-  }
+  }, [job, jobId, token])
+
+  useEffect(() => {
+    if (!job?.has_agent || initialRefillRun.current === jobId) return
+    initialRefillRun.current = jobId
+    void refillSuggestions([])
+  }, [jobId, job?.has_agent, refillSuggestions])
 
   async function chat(event) {
     event.preventDefault()
@@ -458,8 +465,10 @@ function App() {
                   </li>
                 ))}
               </ul>
-              {refilling && <small role="status">Finding more questions from your files…</small>}
             </div>
+          )}
+          {refilling && selection.unusedCount < SUGGESTION_SLOTS && (
+            <p role="status"><small>Finding more questions from your files…</small></p>
           )}
           <form onSubmit={chat}>
             <label htmlFor="question">Question</label>

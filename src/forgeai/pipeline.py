@@ -36,15 +36,19 @@ from forgeai.model import (
 )
 from forgeai.readiness import DocumentReadiness, document_readiness
 from forgeai.runtime import AgentRuntime
-from forgeai.suggested_questions import generate_suggested_questions
+from forgeai.suggested_questions import (
+    MAX_SUGGESTIONS,
+    SUGGESTION_RESERVE_TARGET,
+    generate_suggested_questions,
+)
 
 Notify = Callable[[str], None]
 
 QUALITY_TARGET = 0.85
 MAX_REPAIR_ROUNDS = 2
-SUGGESTION_SECONDS = 75
+SUGGESTION_SECONDS = 100
 LOCAL_SUGGESTION_SECONDS = 150
-SUGGESTION_TOKENS = 30_000
+SUGGESTION_TOKENS = 38_000
 LOCAL_SUGGESTION_TOKENS = 32_000
 REPAIR_GUIDANCE = {
     "hallucination": (
@@ -358,14 +362,26 @@ def _save_suggested_questions(
     notify("Checking suggested questions against the selected agent")
     try:
         runtime = load_runtime(out / "agent.json", model=suggestion_model)
+        excluded_questions = [case.question for case in suite.cases] if suite else []
         suggestions = generate_suggested_questions(
             requirements,
             corpus,
             runtime,
             suggestion_model,
             suggestion_budget,
-            excluded_questions=[case.question for case in suite.cases] if suite else [],
+            excluded_questions=excluded_questions,
         )
+        if 0 < len(suggestions) < SUGGESTION_RESERVE_TARGET:
+            extra = generate_suggested_questions(
+                requirements,
+                corpus,
+                runtime,
+                suggestion_model,
+                suggestion_budget,
+                excluded_questions=excluded_questions,
+                previous_suggestions=tuple(item.question for item in suggestions),
+            )
+            suggestions.extend(extra[: MAX_SUGGESTIONS - len(suggestions)])
         if suggestions:
             write_json(
                 out / "suggested-questions.json",

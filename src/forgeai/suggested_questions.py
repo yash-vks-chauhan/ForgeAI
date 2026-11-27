@@ -25,6 +25,7 @@ from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
 
 MAX_SUGGESTIONS = 7
 MAX_CANDIDATES = 10
+SUGGESTION_RESERVE_TARGET = 4
 MAX_EVIDENCE_CHARS = 3900
 MAX_EXCERPT_CHARS = 380
 
@@ -182,7 +183,10 @@ def generate_suggested_questions(
 
     exclusions = explicit_exclusions(runtime.definition.system_prompt)
     seen = {_question_key(question) for question in (*excluded_questions, *previous_suggestions)}
-    seen_topics = {frozenset(key.split()) - QUERY_STOP_WORDS for key in seen}
+    seen_topics = {
+        frozenset(_question_key(question).split()) - QUERY_STOP_WORDS
+        for question in previous_suggestions
+    }
     seen_evidence = set()
     accepted = []
     # Check concise questions first so a long scenario cannot consume the verification window.

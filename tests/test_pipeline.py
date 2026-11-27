@@ -176,16 +176,30 @@ def test_suggestions_use_selected_agent_and_leave_evaluation_intact(
         on_case(result)
         return summarize_results([result])
 
-    def suggest(requirements, _corpus, runtime, _model, budget, *, excluded_questions):
+    def suggest(
+        requirements,
+        _corpus,
+        runtime,
+        _model,
+        budget,
+        *,
+        excluded_questions,
+        previous_suggestions=(),
+    ):
         assert "Evaluation repair" in runtime.definition.system_prompt
         assert excluded_questions == [suite.cases[0].question]
         calls.append(runtime.definition)
         budget.reserve(20, 10)
         if timed_out:
             raise BudgetExceeded("latency")
+        if previous_suggestions:
+            assert previous_suggestions == ("When do tickets expire?",)
+            question = "At what time does the ticket become invalid?"
+        else:
+            question = "When do tickets expire?"
         return [
             SuggestedQuestion(
-                question="When do tickets expire?",
+                question=question,
                 sources=[
                     SuggestionSource(
                         chunk_id=requirements.topics[0].evidence[0].chunk_id,
@@ -201,19 +215,20 @@ def test_suggestions_use_selected_agent_and_leave_evaluation_intact(
     monkeypatch.setattr(pipeline, "generate_suggested_questions", suggest)
     out = tmp_path / "run"
     result = pipeline.build_run("Explain tickets.", docs, out, object())
-    assert len(calls) == 1
+    assert len(calls) == (1 if timed_out else 2)
     assert (result.status, result.stop_reason) == ("completed", "quality_target")
     assert result.report["score"]["passed"] == 1
-    assert result.report["usage"]["model_calls"] == 1
+    assert result.report["usage"]["model_calls"] == len(calls)
     assert EvalSuite.model_validate_json((out / "evals.json").read_bytes()) == suite
     suggestions = out / "suggested-questions.json"
     if timed_out:
         assert not suggestions.exists()
     else:
-        assert (
-            json.loads(suggestions.read_text())["questions"][0]["question"]
-            == "When do tickets expire?"
-        )
+        questions = json.loads(suggestions.read_text())["questions"]
+        assert [question["question"] for question in questions] == [
+            "When do tickets expire?",
+            "At what time does the ticket become invalid?",
+        ]
 
 
 def test_recovery_keeps_exact_frozen_suite_and_runs_repairs(factory_inputs, tmp_path, monkeypatch):

@@ -35,7 +35,7 @@ from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS, load_corp
 from forgeai.evalset import EvalSuite
 from forgeai.model import CloudflareModel, ModelError, OllamaModel
 from forgeai.pipeline import BuildOptions, build_run, load_runtime
-from forgeai.suggested_questions import generate_suggested_questions
+from forgeai.suggested_questions import SUGGESTION_RESERVE_TARGET, generate_suggested_questions
 
 MAX_FILES = 12
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -46,7 +46,6 @@ MAX_QUESTION_CHARS = 2_000
 JOB_TTL_SECONDS = 60 * 60
 MAX_JOBS = 8
 MAX_PENDING_CLARIFICATIONS = 16
-SUGGESTION_SLOTS = 3
 MAX_SUGGESTION_RESERVE = 24
 MAX_SUGGESTION_REFILLS = 4
 SUGGESTION_REFILL_SECONDS = 45
@@ -378,7 +377,7 @@ def create_app() -> FastAPI:
                 previous = tuple(item["question"] for item in state["suggested_questions"])
                 if (
                     not state["can_refill_suggestions"]
-                    or len(set(previous) - set(payload.used)) >= SUGGESTION_SLOTS
+                    or len(set(previous) - set(payload.used)) >= SUGGESTION_RESERVE_TARGET
                 ):
                     return state
                 job.suggestion_refills += 1
