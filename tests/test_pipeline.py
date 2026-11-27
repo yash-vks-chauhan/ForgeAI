@@ -6,11 +6,18 @@ import pytest
 
 from forgeai import pipeline
 from forgeai.budget import BudgetExceeded, RunBudget
-from forgeai.contracts import AgentDefinition, ChatResponse, Requirements, TopicAssessment
+from forgeai.contracts import (
+    AgentDefinition,
+    ChatResponse,
+    Requirements,
+    TopicAssessment,
+    VerifiedExcerpt,
+)
 from forgeai.evalset import EvalCase, EvalSuite
 from forgeai.judge import CaseResult, summarize_results
 from forgeai.model import ModelError, OllamaModel
 from forgeai.runtime import AnswerTrace
+from forgeai.suggested_questions import SuggestedQuestion
 from forgeai.tool_evaluation import ToolBehaviorResult, ToolCheck
 
 
@@ -146,6 +153,61 @@ def test_repair_tracks_frozen_suite_and_selects_improved_revision(
     assert repair["rejections"] == {}
     assert (out / "traces/repair-1/known-case.json").exists()
     assert pipeline.load_runtime(out / "agent.json", object()).definition == selected
+
+
+@pytest.mark.parametrize("timed_out", [False, True])
+def test_suggestions_use_selected_agent_and_leave_evaluation_intact(
+    factory_inputs, tmp_path, monkeypatch, timed_out
+):
+    docs, suite = factory_inputs
+    original_intake = pipeline.collect_requirements
+    calls = []
+
+    def intake(brief, corpus, model, *, ask=None):
+        requirements = original_intake(brief, corpus, model, ask=ask)
+        chunk = corpus.chunks[0]
+        requirements.topics[0].evidence = [
+            VerifiedExcerpt(chunk_id=chunk.id, quote=chunk.text, source_path="policy.md")
+        ]
+        return requirements
+
+    def evaluate(definition, corpus, model, suite, *, on_case):
+        result = _case(suite, passed="Evaluation repair" in definition.system_prompt)
+        on_case(result)
+        return summarize_results([result])
+
+    def suggest(requirements, _corpus, runtime, _model, budget, *, excluded_questions):
+        assert "Evaluation repair" in runtime.definition.system_prompt
+        assert excluded_questions == [suite.cases[0].question]
+        calls.append(runtime.definition)
+        budget.reserve(20, 10)
+        if timed_out:
+            raise BudgetExceeded("latency")
+        return [
+            SuggestedQuestion(
+                question="When do tickets expire?",
+                evidence=requirements.topics[0].evidence,
+            )
+        ]
+
+    monkeypatch.setattr(pipeline, "collect_requirements", intake)
+    monkeypatch.setattr(pipeline, "evaluate_suite", evaluate)
+    monkeypatch.setattr(pipeline, "generate_suggested_questions", suggest)
+    out = tmp_path / "run"
+    result = pipeline.build_run("Explain tickets.", docs, out, object())
+    assert len(calls) == 1
+    assert (result.status, result.stop_reason) == ("completed", "quality_target")
+    assert result.report["score"]["passed"] == 1
+    assert result.report["usage"]["model_calls"] == 1
+    assert EvalSuite.model_validate_json((out / "evals.json").read_bytes()) == suite
+    suggestions = out / "suggested-questions.json"
+    if timed_out:
+        assert not suggestions.exists()
+    else:
+        assert (
+            json.loads(suggestions.read_text())["questions"][0]["question"]
+            == "When do tickets expire?"
+        )
 
 
 def test_recovery_keeps_exact_frozen_suite_and_runs_repairs(factory_inputs, tmp_path, monkeypatch):

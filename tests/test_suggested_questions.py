@@ -1,0 +1,199 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from forgeai.budget import BudgetExceeded, RunBudget
+from forgeai.contracts import (
+    AgentDefinition,
+    ChatResponse,
+    Requirements,
+    TopicAssessment,
+    VerifiedExcerpt,
+)
+from forgeai.documents import load_corpus
+from forgeai.judge import JudgeVerdict
+from forgeai.model import ModelError
+from forgeai.runtime import AgentRuntime, ScopeDecision
+from forgeai.suggested_questions import generate_suggested_questions
+
+VALIDITY = "Orientation tickets expire 14 days after issue."
+REPLACEMENT = "Replacement tickets are available from the reception desk."
+
+
+@pytest.fixture
+def workshop(tmp_path: Path):
+    (tmp_path / "tickets.md").write_text(f"{VALIDITY}\n\n{REPLACEMENT}", encoding="utf-8")
+    corpus = load_corpus(tmp_path)
+    chunk = corpus.chunks[0]
+    requirements = Requirements(
+        brief="Help workshop members understand their orientation tickets and desk support.",
+        scope="Orientation ticket expiry and replacement",
+        audience="Workshop members",
+        tone="Direct",
+        must_answer_topics=["Ticket validity", "Replacement tickets", "Opening hours"],
+        must_refuse_topics=["Change another member's ticket"],
+        topics=[
+            TopicAssessment(
+                topic="Ticket validity",
+                status="supported",
+                reason="The policy gives a duration.",
+                evidence=[
+                    VerifiedExcerpt(chunk_id=chunk.id, quote=VALIDITY, source_path="tickets.md")
+                ],
+            ),
+            TopicAssessment(
+                topic="Replacement tickets",
+                status="supported",
+                reason="The policy names a desk.",
+                evidence=[
+                    VerifiedExcerpt(chunk_id=chunk.id, quote=REPLACEMENT, source_path="tickets.md")
+                ],
+            ),
+            TopicAssessment(
+                topic="Opening hours", status="unsupported", reason="No schedule", evidence=[]
+            ),
+        ],
+        clarifications=[],
+        assumptions=[],
+        sources=[],
+        skipped_inputs=[],
+    )
+    return requirements, corpus
+
+
+def draft(question, quote=VALIDITY, *, topic=1, ref=1):
+    return {
+        "question": question,
+        "topic": topic,
+        "answer": quote,
+        "refs": [ref],
+    }
+
+
+class StarterModel:
+    def __init__(self, drafts, replies):
+        self.drafts = drafts
+        self.replies = replies
+        self.generation_inputs = []
+        self.asked = []
+
+    def generate(self, schema, *, system, user):
+        payload = json.loads(user)
+        if schema is ChatResponse:
+            question = payload["question"]
+            self.asked.append(question)
+            reply = self.replies[question]
+            if isinstance(reply, Exception):
+                raise reply
+            return schema.model_validate(reply)
+        if schema is JudgeVerdict:
+            return schema.model_validate(
+                {
+                    "behavior_matches": "on weekends" not in payload["question"],
+                    "facts": [
+                        {"number": item["number"], "status": "supported"}
+                        for item in payload["expected_facts"]
+                    ],
+                    "unsupported_claims": [],
+                    "reason": "Checked against the ticket policy.",
+                }
+            )
+        if schema is ScopeDecision:
+            return schema.model_validate({"in_scope": True})
+        self.generation_inputs.append(payload)
+        if isinstance(self.drafts, Exception):
+            raise self.drafts
+        return schema.model_validate({"questions": self.drafts})
+
+
+def generate(workshop, model, *, excluded=()):
+    requirements, corpus = workshop
+    runtime = AgentRuntime(
+        AgentDefinition(system_prompt="Explain orientation tickets."), corpus, model
+    )
+    return generate_suggested_questions(
+        requirements,
+        corpus,
+        runtime,
+        model,
+        RunBudget(10, 8000),
+        excluded_questions=list(excluded),
+    )
+
+
+def test_suggestions_use_verified_source_and_filter_fabrication_scope_and_duplicates(workshop):
+    question = "How long do orientation tickets stay valid after issue?"
+    frozen = "When does my orientation ticket expire?"
+    model = StarterModel(
+        [
+            draft("What time does the reception desk open?", topic=3),
+            draft("Can general visitors cancel a ticket?", ref=99),
+            draft(
+                "Where can I pick up a replacement orientation ticket?",
+                quote=REPLACEMENT,
+                topic=2,
+                ref=1,
+            ),
+            draft(frozen),
+            draft("How long are tickets valid?\nWhat should I bring?"),
+            draft(question),
+            draft("How many days is an orientation ticket valid?"),
+        ],
+        {question: {"status": "answer", "text": VALIDITY, "citations": ["E1"]}},
+    )
+    suggestions = generate(workshop, model, excluded=[frozen])
+    assert [item.question for item in suggestions] == [question]
+    assert suggestions[0].evidence[0].quote == VALIDITY
+    assert suggestions[0].evidence[0].source_path == "tickets.md"
+    assert model.asked == [question]
+    (payload,) = model.generation_inputs
+    assert payload["brief"] == workshop[0].brief
+    assert payload["unsupported_topics"] == ["Opening hours"]
+    assert [topic["topic"] for topic in payload["topics"]] == [
+        "Ticket validity",
+        "Replacement tickets",
+    ]
+    assert frozen not in json.dumps(payload)
+
+
+@pytest.mark.parametrize("status", ["refuse", "clarify", "answer"])
+def test_suggestions_drop_questions_the_selected_agent_does_not_answer_completely(workshop, status):
+    question = "How long do orientation tickets stay valid on weekends?"
+    model = StarterModel(
+        [draft(question)],
+        {
+            question: {
+                "status": status,
+                "text": "Which ticket do you mean?" if status == "clarify" else VALIDITY,
+                "citations": ["E1"],
+            }
+        },
+    )
+    assert generate(workshop, model) == []
+    assert model.asked == [question]
+
+
+def test_model_failure_returns_no_suggestions(workshop):
+    assert generate(workshop, StarterModel(ModelError("Provider unavailable"), {})) == []
+
+
+def test_budget_expiry_keeps_questions_that_already_passed(workshop):
+    first = "How long do orientation tickets stay valid after issue?"
+    second = "Where do I get a replacement orientation ticket?"
+    model = StarterModel(
+        [draft(first), draft(second, REPLACEMENT, topic=2, ref=2)],
+        {
+            first: {"status": "answer", "text": VALIDITY, "citations": ["E1"]},
+            second: BudgetExceeded("latency"),
+        },
+    )
+    assert [item.question for item in generate(workshop, model)] == [first]
+
+
+def test_no_model_call_when_all_topics_lack_verified_evidence(workshop):
+    requirements, corpus = workshop
+    requirements.topics = requirements.topics[-1:]
+    model = StarterModel([], {})
+    assert generate((requirements, corpus), model) == []
+    assert model.generation_inputs == []

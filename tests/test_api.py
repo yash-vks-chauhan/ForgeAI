@@ -65,6 +65,10 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
             "requirements.json": {"scope": "books"},
             "report.json": {"status": "passed"},
             "scorecards.json": [{"passed": 1}],
+            "suggested-questions.json": {
+                "schema_version": 1,
+                "questions": [{"question": "How many books can a member borrow?", "evidence": []}],
+            },
         }.items():
             write_json(out / name, value)
         return SimpleNamespace(status="passed", stop_reason="quality_target_met", path=out)
@@ -129,6 +133,7 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         assert result["requirements"] == {"scope": "books"}
         assert result["document_readiness"]["coverage_reviewed"] is True
         assert result["scorecards"] == [{"passed": 1}]
+        assert result["suggested_questions"][0]["question"] == "How many books can a member borrow?"
         assert result["stop_reason"] == "quality_target_met"
 
         download = client.get(f"/api/jobs/{job_id}/download", headers=headers)
@@ -143,6 +148,7 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
                 "requirements.json",
                 "scorecards.json",
                 "sources/policy.md",
+                "suggested-questions.json",
             }
 
         chat = client.post(

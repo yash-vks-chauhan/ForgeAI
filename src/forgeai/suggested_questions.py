@@ -1,0 +1,226 @@
+"""Generate chat starters and keep only questions the selected agent can answer."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import unicodedata
+from dataclasses import dataclass, field
+
+from pydantic import ConfigDict, Field
+
+from forgeai.budget import BudgetExceeded, RunBudget
+from forgeai.contracts import Contract, NonEmpty, Requirements, VerifiedExcerpt
+from forgeai.documents import Corpus, find_exact_excerpt
+from forgeai.evalset import (
+    EvalCase,
+    ExpectedFact,
+    FactEvidence,
+    _question_key,
+)
+from forgeai.judge import evaluate_case
+from forgeai.model import ModelClient, ModelError, read_prompt
+from forgeai.runtime import AgentRuntime
+from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
+
+MAX_SUGGESTIONS = 5
+MAX_CANDIDATES = 7
+MAX_EVIDENCE_CHARS = 3900
+MAX_EXCERPT_CHARS = 380
+
+
+class SuggestedQuestion(Contract):
+    question: NonEmpty
+    evidence: list[VerifiedExcerpt] = Field(min_length=1)
+
+
+class _StarterDraft(Contract):
+    question: NonEmpty = Field(max_length=200)
+    topic: int = Field(ge=1)
+    answer: NonEmpty = Field(max_length=200)
+    refs: list[int] = Field(min_length=1, max_length=3)
+
+
+class _StarterBatch(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 850})
+
+    questions: list[_StarterDraft] = Field(max_length=MAX_CANDIDATES)
+
+
+@dataclass
+class _TopicEvidence:
+    label: str
+    excerpts: dict[int, _SourceExcerpt] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class _SourceExcerpt:
+    text: str
+    anchor: FactEvidence
+
+
+def _supported_excerpts(requirements: Requirements, corpus: Corpus) -> dict[int, _TopicEvidence]:
+    chunks = {chunk.id: chunk for chunk in corpus.chunks}
+    documents = {document.id: document for document in corpus.documents}
+    supported = [topic for topic in requirements.topics if topic.status == "supported"]
+    topics = {index: _TopicEvidence(topic.topic) for index, topic in enumerate(supported, 1)}
+    limit = MAX_EVIDENCE_CHARS
+    reference = 0
+
+    for position in range(2):
+        for index, topic in enumerate(supported, 1):
+            if position >= len(topic.evidence):
+                continue
+            anchor = topic.evidence[position]
+            chunk = chunks.get(anchor.chunk_id)
+            if chunk is None:
+                continue
+            doc = documents[chunk.document_id]
+            if anchor.source_path is not None and anchor.source_path != doc.path:
+                continue
+            text = " ".join(chunk.text.split())
+            quote = find_exact_excerpt(text, anchor.quote)
+            if quote is None or len(quote) > MAX_EXCERPT_CHARS:
+                continue
+            start = max(0, text.index(quote) - 90)
+            end = max(start + MAX_EXCERPT_CHARS, text.index(quote) + len(quote))
+            excerpt = text[max(start, end - MAX_EXCERPT_CHARS) : end]
+            if len(excerpt) > limit or any(
+                previous.anchor.chunk_id == chunk.id and previous.anchor.quote == quote
+                for previous in topics[index].excerpts.values()
+            ):
+                continue
+            reference += 1
+            topics[index].excerpts[reference] = _SourceExcerpt(
+                text=excerpt,
+                anchor=FactEvidence(
+                    chunk_id=chunk.id,
+                    quote=quote,
+                    source_id=doc.id,
+                    source_path=doc.path,
+                    source_sha256=doc.sha256,
+                    locator=chunk.locator,
+                ),
+            )
+            limit -= len(excerpt)
+
+    return {index: topic for index, topic in topics.items() if topic.excerpts}
+
+
+def _draft_case(draft: _StarterDraft, topic: _TopicEvidence) -> EvalCase:
+    anchors = [topic.excerpts[ref].anchor for ref in dict.fromkeys(draft.refs)]
+    sources = {anchor.source_id for anchor in anchors}
+    key = hashlib.sha256(_question_key(draft.question).encode()).hexdigest()[:16]
+    return EvalCase(
+        id=f"starter-{key}",
+        question=draft.question,
+        category="cross" if len(sources) > 1 else "single",
+        expected_status="answer",
+        expectation=(
+            "Answer the whole question directly using the supplied sources. Check every "
+            "assumption and material condition in the question and give a usable answer "
+            "without clarification, guesses, or unresolved details."
+        ),
+        facts=[ExpectedFact(text=draft.answer, evidence=anchors)],
+    )
+
+
+def generate_suggested_questions(
+    requirements: Requirements,
+    corpus: Corpus,
+    runtime: AgentRuntime,
+    model: ModelClient,
+    budget: RunBudget,
+    *,
+    excluded_questions: list[str],
+) -> list[SuggestedQuestion]:
+    topics = _supported_excerpts(requirements, corpus)
+    if not topics:
+        return []
+    payload = {
+        "brief": requirements.brief[:2000],
+        "scope": requirements.scope[:1500],
+        "audience": requirements.audience[:400],
+        "excluded_topics": requirements.must_refuse_topics,
+        "unsupported_topics": [
+            item.topic for item in requirements.topics if item.status == "unsupported"
+        ],
+        "topics": [
+            {
+                "number": index,
+                "topic": topic.label,
+                "evidence": [
+                    {
+                        "ref": ref,
+                        "source": excerpt.anchor.source_path,
+                        "quote": excerpt.anchor.quote,
+                        "context": excerpt.text,
+                    }
+                    for ref, excerpt in topic.excerpts.items()
+                ],
+            }
+            for index, topic in topics.items()
+        ],
+    }
+    try:
+        batch = model.generate(
+            _StarterBatch,
+            system=read_prompt("suggest_questions"),
+            user=json.dumps(payload, ensure_ascii=False),
+        )
+    except (BudgetExceeded, ModelError):
+        return []
+
+    exclusions = explicit_exclusions(runtime.definition.system_prompt)
+    seen = {_question_key(question) for question in excluded_questions}
+    seen_evidence = set()
+    accepted = []
+    for draft in batch.questions:
+        text = draft.question
+        key = _question_key(text)
+        if (
+            draft.topic not in topics
+            or len(key.split()) < 3
+            or key in seen
+            or not text.endswith(("?", "？", "؟"))
+            or sum(text.count(mark) for mark in ("?", "？", "؟")) != 1
+            or any(unicodedata.category(char).startswith("C") for char in text)
+            or requests_excluded_action(text, exclusions)
+        ):
+            continue
+        topic = topics[draft.topic]
+        if any(ref not in topic.excerpts for ref in draft.refs):
+            continue
+        case = _draft_case(draft, topic)
+        seen.add(key)
+        anchors = case.facts[0].evidence
+        signature = frozenset((anchor.chunk_id, anchor.quote) for anchor in anchors)
+        if signature in seen_evidence:
+            continue
+        try:
+            budget.check()
+            result = evaluate_case(runtime, model, case)
+        except BudgetExceeded:
+            break
+        if result.outcome != "pass" or any(
+            tool.tool_id not in {"csv_lookup", "calculator"} for tool in result.trace.tool_results
+        ):
+            continue
+        seen_evidence.add(signature)
+        accepted.append(
+            SuggestedQuestion(
+                question=text,
+                evidence=[
+                    VerifiedExcerpt(
+                        chunk_id=anchor.chunk_id,
+                        quote=anchor.quote,
+                        source_path=anchor.source_path,
+                        locator=anchor.locator,
+                    )
+                    for anchor in anchors
+                ],
+            )
+        )
+        if len(accepted) >= MAX_SUGGESTIONS:
+            break
+    return accepted

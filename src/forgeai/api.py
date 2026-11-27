@@ -328,6 +328,9 @@ def create_app() -> FastAPI:
                     requirements=_read_json(job.output / "requirements.json"),
                     report=_read_json(job.output / "report.json"),
                     scorecards=_read_json(job.output / "scorecards.json"),
+                    suggested_questions=(
+                        _read_json(job.output / "suggested-questions.json") or {}
+                    ).get("questions", []),
                 )
             return result
 

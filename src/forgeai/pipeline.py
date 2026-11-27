@@ -36,11 +36,15 @@ from forgeai.model import (
 )
 from forgeai.readiness import DocumentReadiness, document_readiness
 from forgeai.runtime import AgentRuntime
+from forgeai.suggested_questions import generate_suggested_questions
 
 Notify = Callable[[str], None]
 
 QUALITY_TARGET = 0.85
 MAX_REPAIR_ROUNDS = 2
+SUGGESTION_SECONDS = 60
+LOCAL_SUGGESTION_SECONDS = 150
+SUGGESTION_TOKENS = 24_000
 REPAIR_GUIDANCE = {
     "hallucination": (
         "Before stating a fact, verify that the cited evidence establishes the exact claim. "
@@ -329,6 +333,54 @@ def _usage_summary(budget: RunBudget, provider: str) -> dict:
     return usage
 
 
+def _save_suggested_questions(
+    out: Path,
+    requirements: Requirements,
+    corpus: Corpus,
+    model: ModelClient,
+    budget: RunBudget,
+    suite: EvalSuite | None,
+    notify: Notify,
+) -> None:
+    if not any(topic.status == "supported" and topic.evidence for topic in requirements.topics):
+        return
+    try:
+        cap = LOCAL_SUGGESTION_SECONDS if isinstance(model, OllamaModel) else SUGGESTION_SECONDS
+        seconds = min(budget.check(), cap)
+    except BudgetExceeded:
+        return
+    tokens = min(budget.tokens - budget.input_tokens - budget.output_tokens, SUGGESTION_TOKENS)
+    suggestion_budget = RunBudget(seconds, tokens, clock=budget.clock)
+    suggestion_model = _tracked(model, suggestion_budget)
+    notify("Checking suggested questions against the selected agent")
+    try:
+        runtime = load_runtime(out / "agent.json", model=suggestion_model)
+        suggestions = generate_suggested_questions(
+            requirements,
+            corpus,
+            runtime,
+            suggestion_model,
+            suggestion_budget,
+            excluded_questions=[case.question for case in suite.cases] if suite else [],
+        )
+        if suggestions:
+            write_json(
+                out / "suggested-questions.json",
+                {
+                    "schema_version": 1,
+                    "questions": [item.model_dump(mode="json") for item in suggestions],
+                },
+            )
+    except (BudgetExceeded, ModelError, OSError, ValueError):
+        # Suggestions are optional. Keep the build and its evaluation available.
+        return
+    finally:
+        budget.input_tokens += suggestion_budget.input_tokens
+        budget.output_tokens += suggestion_budget.output_tokens
+        budget.calls += suggestion_budget.calls
+        budget.estimated_calls += suggestion_budget.estimated_calls
+
+
 def _reported_failures(results: list[CaseResult]) -> list[dict]:
     return [
         item.model_dump(mode="json", exclude={"trace"})
@@ -484,6 +536,7 @@ def build_run(
     readiness: DocumentReadiness | None = None
     selected: AgentDefinition | None = None
     best: Scorecard | None = None
+    suite: EvalSuite | None = None
     revision: str | None = None
     status, stop_reason = "incomplete", "interrupted"
     error: str | None = None
@@ -640,6 +693,7 @@ def build_run(
     except EvalGenerationError as exc:
         status, stop_reason, error = "incomplete", "eval_generation_incomplete", str(exc)
         if exc.partial_suite is not None:
+            suite = exc.partial_suite
             write_json(out / "partial-evals.json", exc.partial_suite)
     except (ModelError, ValueError, OSError) as exc:
         status, stop_reason, error = "incomplete", "build_error", str(exc)
@@ -647,6 +701,8 @@ def build_run(
         active_repair["interrupted"] = True
     if selected is not None and (out / selected.docs_path).is_dir():
         write_json(out / "agent.json", selected)
+        if requirements is not None and stop_reason not in {"interrupted", "build_error"}:
+            _save_suggested_questions(out, requirements, corpus, model, budget, suite, notify)
     else:
         revision = None
     save_records()

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 
@@ -192,11 +192,15 @@ function App() {
   const [chatting, setChatting] = useState(false)
   const [transcript, setTranscript] = useState([])
   const [question, setQuestion] = useState('')
+  const questionInput = useRef(null)
   const [error, setError] = useState('')
   const [pollError, setPollError] = useState('')
   const running = job?.status === 'running'
   const jobId = job?.id
   const needsToken = health?.reviewer_token_required && !token.trim()
+  const lastAnswer = transcript.at(-1)?.answer
+  const suggestions = lastAnswer?.status === 'clarify' ? [] : (job?.suggested_questions || [])
+    .filter((suggestion) => !transcript.some(({ question: asked }) => asked === suggestion.question))
 
   useEffect(() => {
     let timeout
@@ -400,10 +404,29 @@ function App() {
               )}
             </article>
           ))}
+          {suggestions.length > 0 && (
+            <div className="suggested-questions" aria-labelledby="suggested-questions-heading">
+              <h3 id="suggested-questions-heading">Suggested questions</h3>
+              <ul>
+                {suggestions.map(({ question: suggested }) => (
+                  <li key={suggested}>
+                    <button
+                      type="button"
+                      disabled={chatting || submitting}
+                      onClick={() => { setQuestion(suggested); questionInput.current?.focus() }}
+                    >
+                      {suggested}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <form onSubmit={chat}>
             <label htmlFor="question">Question</label>
             <textarea
               id="question"
+              ref={questionInput}
               rows={2}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
