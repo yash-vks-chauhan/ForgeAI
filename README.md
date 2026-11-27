@@ -67,7 +67,7 @@ uv run --locked forgeai chat --definition runs/ship-spares-revised/agent.json \
   --question 'Quote 3 units of SP-042'
 ```
 
-In this example the original subtotal is USD 360 and the approved revision gives USD 405. Using `authority/unresolved.json` in a fresh input folder reproduces the clarification path. The regression output shows which cases cited changed catalogue revisions, the before and after replies, and stale expectations attached to an earlier source. Raw frozen-suite verdicts remain available for audit.
+In this example the original subtotal is USD 360 and the approved revision gives USD 405. Using `authority/unresolved.json` in a fresh input folder reproduces the clarification path. The regression output shows which cases cited changed catalogue revisions, the before and after replies, and stale expectations attached to an earlier source. [Live rehearsal and audit](artifacts/ship-spares/AUDIT.md)
 
 ### Inspect the evidence
 

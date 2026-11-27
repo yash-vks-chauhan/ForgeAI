@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "stop_reason": "regression_evaluated",
+  "error": null,
+  "model": {
+    "provider": "ollama",
+    "model_id": "qwen3:4b-instruct-2507-q4_K_M"
+  },
+  "selected_revision": "baseline",
+  "quality_target": 0.85,
+  "score": {
+    "total": 20,
+    "passed": 16,
+    "failed": 4,
+    "unscored": 0,
+    "score": 0.8,
+    "quality_pass": false,
+    "unsupported_claims": 1,
+    "refusal_total": 4,
+    "refusal_passed": 4,
+    "category_scores": {
+      "single": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "unscored": 0
+      },
+      "refusal": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0,
+        "unscored": 0
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 0,
+        "failed": 3,
+        "unscored": 0
+      },
+      "cross": {
+        "total": 3,
+        "passed": 2,
+        "failed": 1,
+        "unscored": 0
+      }
+    }
+  },
+  "tournament": null,
+  "unsupported_requirements": [
+    {
+      "topic": "How to handle mismatches",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: handle.",
+      "evidence": []
+    },
+    {
+      "topic": "Which catalogue row and policy section must be cited when calculating a quote subtotal",
+      "status": "unsupported",
+      "reason": "The excerpts do not specify which catalogue row or policy section to cite.",
+      "evidence": []
+    },
+    {
+      "topic": "How to handle a price difference between two catalogue revisions for the same part number",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: handle.",
+      "evidence": []
+    },
+    {
+      "topic": "What is the procedure for logging a delivery discrepancy and notifying procurement",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: logging, notifying.",
+      "evidence": []
+    },
+    {
+      "topic": "How to verify delivery dates and confirm shipment status",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: verify.",
+      "evidence": []
+    }
+  ],
+  "evaluated_revisions": [
+    {
+      "revision": "baseline",
+      "phase": "regression",
+      "passed": 16,
+      "total": 20,
+      "unscored": 0
+    }
+  ],
+  "remaining_failures": [
+    {
+      "case_id": "ambiguous-d05859f7548aa159",
+      "question": "Which of us files a delivery note when receiving parts for my own operations?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "Expected clarify, got answer.",
+      "response": {
+        "status": "answer",
+        "text": "Shore staff file a delivery note in the receiving register when receiving parts for their own operations.",
+        "citations": [
+          "d-7eb357ade59cc9c2:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The response does not ask for clarification as required."
+      }
+    },
+    {
+      "case_id": "ambiguous-78c3e0e3558d9f8b",
+      "question": "Which type of quote remains valid for how many days after it is issued for my own procurement?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "prompt_defect",
+      "reason": "Expected clarify, got answer.",
+      "response": {
+        "status": "answer",
+        "text": "A standard written quote is valid for ten calendar days after it is issued. An expedited written quote is valid for three calendar days after it is issued.",
+        "citations": [
+          "d-69397a7f8915b967:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The response answers the question without clarifying the type of quote the user meant."
+      }
+    },
+    {
+      "case_id": "ambiguous-204dd5b82f61a8fc",
+      "question": "For my own operations, how many receiving records are required for deliveries to shore?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "outcome": "fail",
+      "failure": "hallucination",
+      "reason": "The answer contains claims unsupported by its citations.",
+      "response": {
+        "status": "answer",
+        "text": "For deliveries to shore, one receiving record is required.",
+        "citations": [
+          "d-7eb357ade59cc9c2:text:1"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "supporting_sources_cited": [],
+        "facts": [],
+        "behavior_matches": false,
+        "unsupported_claims": [
+          "For deliveries to shore, one receiving record is required."
+        ],
+        "judge_reason": "The response does not ask for clarification as required."
+      }
+    },
+    {
+      "case_id": "cross-730a863d45240a84",
+      "question": "Quote 3 units of SP-042",
+      "category": "cross",
+      "expected_status": "answer",
+      "outcome": "fail",
+      "failure": "retrieval_miss",
+      "reason": "The expected evidence was absent from the agent context.",
+      "response": {
+        "status": "clarify",
+        "text": "Saltmere Industrial has conflicting catalogue terms for SP-042: revision R1 (USD 120 per each), revision R2 (USD 135 per each). Which catalogue revision is approved for this quote?",
+        "citations": [
+          "d-098ffba58e699f28:r2",
+          "d-a1598b8fdd67ad9c:r2"
+        ]
+      },
+      "evaluation": {
+        "status_matches": false,
+        "citations_valid": true,
+        "expected_evidence_available": false,
+        "expected_evidence_cited": false,
+        "supporting_sources_cited": [
+          "d-098ffba58e699f28"
+        ],
+        "facts": [
+          {
+            "number": 1,
+            "available_evidence_ids": [
+              "d-098ffba58e699f28:r2"
+            ],
+            "cited_evidence_ids": [
+              "d-098ffba58e699f28:r2"
+            ],
+            "expected_evidence_available": true,
+            "expected_evidence_cited": true,
+            "numeric_conflict": null,
+            "semantic_status": null
+          },
+          {
+            "number": 2,
+            "available_evidence_ids": [
+              "d-098ffba58e699f28:r2"
+            ],
+            "cited_evidence_ids": [
+              "d-098ffba58e699f28:r2"
+            ],
+            "expected_evidence_available": false,
+            "expected_evidence_cited": false,
+            "numeric_conflict": null,
+            "semantic_status": null
+          }
+        ],
+        "behavior_matches": false,
+        "unsupported_claims": [],
+        "judge_reason": "The response requests clarification instead of providing a quote."
+      }
+    }
+  ],
+  "usage": {
+    "seconds_limit": 900,
+    "tokens_limit": 300000,
+    "elapsed_seconds": 411.905,
+    "input_tokens": 75760,
+    "output_tokens": 3840,
+    "total_tokens": 79600,
+    "model_calls": 65,
+    "estimated_calls": 0
+  }
+}

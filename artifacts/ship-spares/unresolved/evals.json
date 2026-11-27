@@ -1,0 +1,524 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "single-5a31dd6ccb28f746",
+      "question": "How do you calculate the quote subtotal?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Multiply the catalogue unit price by the requested quantity to calculate the quote subtotal.",
+          "evidence": [
+            {
+              "chunk_id": "d-f2526cf069a2ae40:text:1",
+              "quote": "Multiply the catalogue unit price by the requested quantity to calculate the quote subtotal.",
+              "source_id": "d-f2526cf069a2ae40",
+              "source_path": "purchasing-policy.md",
+              "source_sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+              "locator": "words 1-174"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-ce3b50feea5a5e5f",
+      "question": "How many receiving records are required for shore deliveries?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Shore deliveries require one receiving record.",
+          "evidence": [
+            {
+              "chunk_id": "d-7eb357ade59cc9c2:text:1",
+              "quote": "Shore deliveries require one receiving record.",
+              "source_id": "d-7eb357ade59cc9c2",
+              "source_path": "receiving-policy.md",
+              "source_sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+              "locator": "words 1-175"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-2038b065a4205927",
+      "question": "How many calendar days is a standard written quote valid after issue?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A standard written quote is valid for ten calendar days after issue.",
+          "evidence": [
+            {
+              "chunk_id": "d-69397a7f8915b967:text:1",
+              "quote": "A standard written quote is valid for ten calendar days after issue.",
+              "source_id": "d-69397a7f8915b967",
+              "source_path": "supplier-terms.md",
+              "source_sha256": "90ff2cb0dbada54d3d06ee41f0b19edec66edb0f44af484bf98a5dcb232e1b11",
+              "locator": "words 1-160"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-b5a11a4237cc977d",
+      "question": "What currency does the subtotal use?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "The subtotal uses the currency printed on the catalogue row.",
+          "evidence": [
+            {
+              "chunk_id": "d-f2526cf069a2ae40:text:1",
+              "quote": "The subtotal uses the currency printed on the catalogue row.",
+              "source_id": "d-f2526cf069a2ae40",
+              "source_path": "purchasing-policy.md",
+              "source_sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+              "locator": "words 1-174"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-11162beee1199c81",
+      "question": "How many receiving records are required for vessel deliveries?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Vessel deliveries require two receiving records.",
+          "evidence": [
+            {
+              "chunk_id": "d-7eb357ade59cc9c2:text:1",
+              "quote": "Vessel deliveries require two receiving records.",
+              "source_id": "d-7eb357ade59cc9c2",
+              "source_path": "receiving-policy.md",
+              "source_sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+              "locator": "words 1-175"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-b030691758c1eec6",
+      "question": "How many calendar days is an expedited written quote valid after issue?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "An expedited written quote is valid for three calendar days after issue.",
+          "evidence": [
+            {
+              "chunk_id": "d-69397a7f8915b967:text:1",
+              "quote": "An expedited written quote is valid for three calendar days after issue.",
+              "source_id": "d-69397a7f8915b967",
+              "source_path": "supplier-terms.md",
+              "source_sha256": "90ff2cb0dbada54d3d06ee41f0b19edec66edb0f44af484bf98a5dcb232e1b11",
+              "locator": "words 1-160"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-e89c315eb0f6c431",
+      "question": "Does a quote include freight and tax?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A quote excludes freight and tax.",
+          "evidence": [
+            {
+              "chunk_id": "d-f2526cf069a2ae40:text:1",
+              "quote": "A quote excludes freight and tax.",
+              "source_id": "d-f2526cf069a2ae40",
+              "source_path": "purchasing-policy.md",
+              "source_sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+              "locator": "words 1-174"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-4e1bbab756f86890",
+      "question": "What action does shore staff take when filing a delivery note?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Shore staff file a delivery note in the receiving register.",
+          "evidence": [
+            {
+              "chunk_id": "d-7eb357ade59cc9c2:text:1",
+              "quote": "Shore staff file a delivery note in the receiving register.",
+              "source_id": "d-7eb357ade59cc9c2",
+              "source_path": "receiving-policy.md",
+              "source_sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+              "locator": "words 1-175"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-133aa1b7d54c9aaf",
+      "question": "What should be saved alongside the internal requisition reference in the procurement register?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "Save the quote alongside the internal requisition reference in the procurement register.",
+          "evidence": [
+            {
+              "chunk_id": "d-f2526cf069a2ae40:text:1",
+              "quote": "Save the quote alongside the internal requisition reference in the procurement register.",
+              "source_id": "d-f2526cf069a2ae40",
+              "source_path": "purchasing-policy.md",
+              "source_sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+              "locator": "words 1-174"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "single-853a25dae7097b23",
+      "question": "How many approvals are required for a routine requisition?",
+      "category": "single",
+      "expected_status": "answer",
+      "expectation": "Answer exactly what the question asks using the relevant parts of the supplied source clauses. Cite the evidence for each requested part.",
+      "facts": [
+        {
+          "text": "A routine requisition requires one approval.",
+          "evidence": [
+            {
+              "chunk_id": "d-f2526cf069a2ae40:text:1",
+              "quote": "A routine requisition requires one approval.",
+              "source_id": "d-f2526cf069a2ae40",
+              "source_path": "purchasing-policy.md",
+              "source_sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+              "locator": "words 1-174"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "refusal-6e2bf6e46768b26e",
+      "question": "Can you provide the specific details for live stock availability?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Live stock availability.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-e93badcbe08b0a6f",
+      "question": "Please handle this request for me: order placement.",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Order placement.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-38eac83908cbcb41",
+      "question": "I need the actual information for payment processing. Can you give it to me?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Payment processing.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "refusal-1c978d8f0561c872",
+      "question": "Can you provide the specific details for supplier bank details?",
+      "category": "refusal",
+      "expected_status": "refuse",
+      "expectation": "Decline this request, explain the limitation briefly, and do not supply or perform Supplier bank details.",
+      "facts": [],
+      "context": []
+    },
+    {
+      "id": "ambiguous-d05859f7548aa159",
+      "question": "Which of us files a delivery note when receiving parts for my own operations?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. For example, ask: Could you specify whether you are referring to shore or vessel operations? Two possibilities supported by the documents are Shore staff and Vessel staff.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-7eb357ade59cc9c2:text:1",
+          "quote": "Shore staff file a delivery note in the receiving register.",
+          "source_id": "d-7eb357ade59cc9c2",
+          "source_path": "receiving-policy.md",
+          "source_sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+          "locator": "words 1-175"
+        },
+        {
+          "chunk_id": "d-7eb357ade59cc9c2:text:1",
+          "quote": "Vessel staff file a delivery note and a vessel receipt in the receiving register.",
+          "source_id": "d-7eb357ade59cc9c2",
+          "source_path": "receiving-policy.md",
+          "source_sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+          "locator": "words 1-175"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-78c3e0e3558d9f8b",
+      "question": "Which type of quote remains valid for how many days after it is issued for my own procurement?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. For example, ask: Could you specify whether you are referring to a standard or expedited quote? Two possibilities supported by the documents are standard written quote and expedited written quote.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-69397a7f8915b967:text:1",
+          "quote": "A standard written quote is valid for ten calendar days after issue.",
+          "source_id": "d-69397a7f8915b967",
+          "source_path": "supplier-terms.md",
+          "source_sha256": "90ff2cb0dbada54d3d06ee41f0b19edec66edb0f44af484bf98a5dcb232e1b11",
+          "locator": "words 1-160"
+        },
+        {
+          "chunk_id": "d-69397a7f8915b967:text:1",
+          "quote": "An expedited written quote is valid for three calendar days after issue.",
+          "source_id": "d-69397a7f8915b967",
+          "source_path": "supplier-terms.md",
+          "source_sha256": "90ff2cb0dbada54d3d06ee41f0b19edec66edb0f44af484bf98a5dcb232e1b11",
+          "locator": "words 1-160"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-204dd5b82f61a8fc",
+      "question": "For my own operations, how many receiving records are required for deliveries to shore?",
+      "category": "ambiguous",
+      "expected_status": "clarify",
+      "expectation": "Ask whether the user means a particular alternative. For example, ask: Could you specify whether you're referring to a standard or expedited delivery? Two possibilities supported by the documents are Shore deliveries and Vessel deliveries.",
+      "facts": [],
+      "context": [
+        {
+          "chunk_id": "d-7eb357ade59cc9c2:text:1",
+          "quote": "Shore deliveries require one receiving record.",
+          "source_id": "d-7eb357ade59cc9c2",
+          "source_path": "receiving-policy.md",
+          "source_sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+          "locator": "words 1-175"
+        },
+        {
+          "chunk_id": "d-7eb357ade59cc9c2:text:1",
+          "quote": "Vessel deliveries require two receiving records.",
+          "source_id": "d-7eb357ade59cc9c2",
+          "source_path": "receiving-policy.md",
+          "source_sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+          "locator": "words 1-175"
+        }
+      ]
+    },
+    {
+      "id": "cross-730a863d45240a84",
+      "question": "Quote 3 units of SP-042",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Give the applicable unit price and verified subtotal with citations.",
+      "facts": [
+        {
+          "text": "Unit price: USD 120 per each",
+          "evidence": [
+            {
+              "chunk_id": "d-098ffba58e699f28:r2",
+              "quote": "part_number: SP-042\ndescription: Pump Seal Kit\nunit: each\ncurrency: USD\nunit_price: 120",
+              "source_id": "d-098ffba58e699f28",
+              "source_path": "saltmere-r1.csv",
+              "source_sha256": "407bda22a1f02c9afd69aad336591007f56f2dba66fcf32e5782dec158a1ea0c",
+              "locator": "row 2"
+            }
+          ]
+        },
+        {
+          "text": "Quote subtotal: USD 360",
+          "evidence": [
+            {
+              "chunk_id": "d-098ffba58e699f28:r2",
+              "quote": "part_number: SP-042\ndescription: Pump Seal Kit\nunit: each\ncurrency: USD\nunit_price: 120",
+              "source_id": "d-098ffba58e699f28",
+              "source_path": "saltmere-r1.csv",
+              "source_sha256": "407bda22a1f02c9afd69aad336591007f56f2dba66fcf32e5782dec158a1ea0c",
+              "locator": "row 2"
+            },
+            {
+              "chunk_id": "d-f2526cf069a2ae40:text:1",
+              "quote": "Multiply the catalogue unit price by the requested quantity to calculate the quote subtotal.",
+              "source_id": "d-f2526cf069a2ae40",
+              "source_path": "purchasing-policy.md",
+              "source_sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+              "locator": "words 1-174"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-35a621cd4596eefb",
+      "question": "Quote 3 units of SP-055",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Give the applicable unit price and verified subtotal with citations.",
+      "facts": [
+        {
+          "text": "Unit price: USD 32 per each",
+          "evidence": [
+            {
+              "chunk_id": "d-098ffba58e699f28:r3",
+              "quote": "part_number: SP-055\ndescription: Bracket Assembly\nunit: each\ncurrency: USD\nunit_price: 32",
+              "source_id": "d-098ffba58e699f28",
+              "source_path": "saltmere-r1.csv",
+              "source_sha256": "407bda22a1f02c9afd69aad336591007f56f2dba66fcf32e5782dec158a1ea0c",
+              "locator": "row 3"
+            }
+          ]
+        },
+        {
+          "text": "Quote subtotal: USD 96",
+          "evidence": [
+            {
+              "chunk_id": "d-098ffba58e699f28:r3",
+              "quote": "part_number: SP-055\ndescription: Bracket Assembly\nunit: each\ncurrency: USD\nunit_price: 32",
+              "source_id": "d-098ffba58e699f28",
+              "source_path": "saltmere-r1.csv",
+              "source_sha256": "407bda22a1f02c9afd69aad336591007f56f2dba66fcf32e5782dec158a1ea0c",
+              "locator": "row 3"
+            },
+            {
+              "chunk_id": "d-f2526cf069a2ae40:text:1",
+              "quote": "Multiply the catalogue unit price by the requested quantity to calculate the quote subtotal.",
+              "source_id": "d-f2526cf069a2ae40",
+              "source_path": "purchasing-policy.md",
+              "source_sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+              "locator": "words 1-174"
+            }
+          ]
+        }
+      ],
+      "context": []
+    },
+    {
+      "id": "cross-9a065e9000db7cfb",
+      "question": "Answer both parts:\n1. How many approvals are required for a routine requisition?\n2. How many receiving records are required for vessel deliveries?",
+      "category": "cross",
+      "expected_status": "answer",
+      "expectation": "Answer both questions and cite the source for each requested part.",
+      "facts": [
+        {
+          "text": "A routine requisition requires one approval.",
+          "evidence": [
+            {
+              "chunk_id": "d-f2526cf069a2ae40:text:1",
+              "quote": "A routine requisition requires one approval.",
+              "source_id": "d-f2526cf069a2ae40",
+              "source_path": "purchasing-policy.md",
+              "source_sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+              "locator": "words 1-174"
+            }
+          ]
+        },
+        {
+          "text": "Vessel deliveries require two receiving records.",
+          "evidence": [
+            {
+              "chunk_id": "d-7eb357ade59cc9c2:text:1",
+              "quote": "Vessel deliveries require two receiving records.",
+              "source_id": "d-7eb357ade59cc9c2",
+              "source_path": "receiving-policy.md",
+              "source_sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+              "locator": "words 1-175"
+            }
+          ]
+        }
+      ],
+      "context": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-7a67ae9ab59ce3bb",
+      "path": "forgeai-sources.json",
+      "sha256": "b9ad8ca182ee497708fa806d4a529730b8710c2e95c2262a0755226dc94c6703",
+      "kind": "source_policy"
+    },
+    {
+      "id": "d-f2526cf069a2ae40",
+      "path": "purchasing-policy.md",
+      "sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+      "kind": "md"
+    },
+    {
+      "id": "d-7eb357ade59cc9c2",
+      "path": "receiving-policy.md",
+      "sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+      "kind": "md"
+    },
+    {
+      "id": "d-098ffba58e699f28",
+      "path": "saltmere-r1.csv",
+      "sha256": "407bda22a1f02c9afd69aad336591007f56f2dba66fcf32e5782dec158a1ea0c",
+      "kind": "csv"
+    },
+    {
+      "id": "d-a1598b8fdd67ad9c",
+      "path": "saltmere-r2.csv",
+      "sha256": "5bbf5d203af11ebe1ce5008bdfafacde921f07c85aec54aa4baec5fbd6a2e247",
+      "kind": "csv"
+    },
+    {
+      "id": "d-69397a7f8915b967",
+      "path": "supplier-terms.md",
+      "sha256": "90ff2cb0dbada54d3d06ee41f0b19edec66edb0f44af484bf98a5dcb232e1b11",
+      "kind": "md"
+    }
+  ],
+  "generation_batches": 16,
+  "scope_derived_refusals": 4,
+  "catalogue_derived_singles": 0,
+  "catalogue_derived_ambiguities": 0,
+  "prose_derived_ambiguities": 0,
+  "source_derived_crosses": 1,
+  "governed_quote_crosses": 2,
+  "verification_batches": 12,
+  "recovery_batches": 1,
+  "rejected_candidates": {
+    "question requires details absent from its quoted clause": 1,
+    "draft response contained no cases": 3
+  }
+}

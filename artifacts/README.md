@@ -26,6 +26,8 @@ The [itemized chat check](rental/itemized-chat-check.json) exercises the saved r
 
 The [live tool registry check](tool-registry-live.json) records a time-zone-aware current date and a two-day Open-Meteo forecast through ForgeAI's validated tool contracts.
 
+The [ship-spares rehearsal](ship-spares/AUDIT.md) used one frozen suite across the original approved catalogue, overlapping revisions, and the approved replacement. The three-unit quote moved from USD 360 to a clarification with zero tool calls, then to USD 405. The regression reports identify the stale expectations and retain the original verdicts.
+
 `judge-calibration.json` records a live Granite judge test on four authored calibration fixtures outside the generated suites. The same fact passed in a concise answer and a verbose answer with reordered context. A wrong number and an invented citation failed. The judge receives one answer at a time without the agent version, and the runtime checks quote boundaries and citation IDs in code.
 
 `budget-stop.json` records a real CLI build with a one-token budget. ForgeAI held back the first model request and saved the stop reason and usage.

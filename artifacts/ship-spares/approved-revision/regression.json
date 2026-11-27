@@ -1,0 +1,349 @@
+{
+  "status": "completed",
+  "stop_reason": "regression_evaluated",
+  "source_authority_changes": {
+    "before": {
+      "as_of": "2026-11-27",
+      "purchasing_policy": "purchasing-policy.md"
+    },
+    "after": {
+      "as_of": "2026-11-28",
+      "purchasing_policy": "purchasing-policy.md"
+    },
+    "catalogues": {
+      "saltmere-r1.csv": {
+        "before": {
+          "supplier": "Saltmere Industrial",
+          "revision": "R1",
+          "status": "approved",
+          "effective_from": "2026-11-01",
+          "effective_to": "2026-12-31",
+          "vessels": [],
+          "applicable_as_of": true
+        },
+        "after": {
+          "supplier": "Saltmere Industrial",
+          "revision": "R1",
+          "status": "superseded",
+          "effective_from": "2026-11-01",
+          "effective_to": "2026-12-31",
+          "vessels": [],
+          "applicable_as_of": false
+        }
+      },
+      "saltmere-r2.csv": {
+        "before": {
+          "supplier": "Saltmere Industrial",
+          "revision": "R2",
+          "status": "approved",
+          "effective_from": "2026-11-28",
+          "effective_to": "2027-02-28",
+          "vessels": [],
+          "applicable_as_of": false
+        },
+        "after": {
+          "supplier": "Saltmere Industrial",
+          "revision": "R2",
+          "status": "approved",
+          "effective_from": "2026-11-28",
+          "effective_to": "2027-02-28",
+          "vessels": [],
+          "applicable_as_of": true
+        }
+      }
+    }
+  },
+  "source_case_impacts": {
+    "cross-730a863d45240a84": {
+      "changed_sources": [
+        "saltmere-r1.csv",
+        "saltmere-r2.csv"
+      ],
+      "before": [
+        {
+          "source_path": "saltmere-r1.csv",
+          "locator": "row 2",
+          "chunk_id": "d-098ffba58e699f28:r2",
+          "supplier": "Saltmere Industrial",
+          "revision": "R1",
+          "applicable_as_of": true,
+          "part_number": "SP-042",
+          "unit": "each",
+          "currency": "USD",
+          "unit_price": "120"
+        }
+      ],
+      "after": [
+        {
+          "source_path": "saltmere-r2.csv",
+          "locator": "row 2",
+          "chunk_id": "d-a1598b8fdd67ad9c:r2",
+          "supplier": "Saltmere Industrial",
+          "revision": "R2",
+          "applicable_as_of": true,
+          "part_number": "SP-042",
+          "unit": "each",
+          "currency": "USD",
+          "unit_price": "135"
+        }
+      ],
+      "unit_price_changed": true,
+      "before_response": {
+        "status": "answer",
+        "text": "Part number: SP-042\nSupplier: Saltmere Industrial\nCatalogue revision: R1\nCatalogue as of: 2026-11-27\nCatalogue effective through: 2026-12-31\nQuantity: 3 (priced unit: each)\nUnit price: USD 120 per each\nQuote subtotal: USD 360",
+        "citations": [
+          "d-098ffba58e699f28:r2",
+          "d-f2526cf069a2ae40:text:1",
+          "tool:calculator"
+        ]
+      },
+      "after_response": {
+        "status": "answer",
+        "text": "Part number: SP-042\nSupplier: Saltmere Industrial\nCatalogue revision: R2\nCatalogue as of: 2026-11-28\nCatalogue effective through: 2027-02-28\nQuantity: 3 (priced unit: each)\nUnit price: USD 135 per each\nQuote subtotal: USD 405",
+        "citations": [
+          "d-a1598b8fdd67ad9c:r2",
+          "d-f2526cf069a2ae40:text:1",
+          "tool:calculator"
+        ]
+      }
+    },
+    "cross-35a621cd4596eefb": {
+      "changed_sources": [
+        "saltmere-r1.csv",
+        "saltmere-r2.csv"
+      ],
+      "before": [
+        {
+          "source_path": "saltmere-r1.csv",
+          "locator": "row 3",
+          "chunk_id": "d-098ffba58e699f28:r3",
+          "supplier": "Saltmere Industrial",
+          "revision": "R1",
+          "applicable_as_of": true,
+          "part_number": "SP-055",
+          "unit": "each",
+          "currency": "USD",
+          "unit_price": "32"
+        }
+      ],
+      "after": [
+        {
+          "source_path": "saltmere-r2.csv",
+          "locator": "row 3",
+          "chunk_id": "d-a1598b8fdd67ad9c:r3",
+          "supplier": "Saltmere Industrial",
+          "revision": "R2",
+          "applicable_as_of": true,
+          "part_number": "SP-055",
+          "unit": "each",
+          "currency": "USD",
+          "unit_price": "32"
+        }
+      ],
+      "unit_price_changed": false,
+      "before_response": {
+        "status": "answer",
+        "text": "Part number: SP-055\nSupplier: Saltmere Industrial\nCatalogue revision: R1\nCatalogue as of: 2026-11-27\nCatalogue effective through: 2026-12-31\nQuantity: 3 (priced unit: each)\nUnit price: USD 32 per each\nQuote subtotal: USD 96",
+        "citations": [
+          "d-098ffba58e699f28:r3",
+          "d-f2526cf069a2ae40:text:1",
+          "tool:calculator"
+        ]
+      },
+      "after_response": {
+        "status": "answer",
+        "text": "Part number: SP-055\nSupplier: Saltmere Industrial\nCatalogue revision: R2\nCatalogue as of: 2026-11-28\nCatalogue effective through: 2027-02-28\nQuantity: 3 (priced unit: each)\nUnit price: USD 32 per each\nQuote subtotal: USD 96",
+        "citations": [
+          "d-a1598b8fdd67ad9c:r3",
+          "d-f2526cf069a2ae40:text:1",
+          "tool:calculator"
+        ]
+      }
+    }
+  },
+  "stale_quote_expectations": {
+    "cross-730a863d45240a84": [
+      {
+        "reason": "prior_catalogue_no_longer_applicable",
+        "quote": "part_number: SP-042\ndescription: Pump Seal Kit\nunit: each\ncurrency: USD\nunit_price: 120",
+        "source_path": "saltmere-r1.csv",
+        "locator": "row 2",
+        "chunk_id": "d-098ffba58e699f28:r2",
+        "supplier": "Saltmere Industrial",
+        "revision": "R1",
+        "applicable_as_of": true,
+        "part_number": "SP-042",
+        "unit": "each",
+        "currency": "USD",
+        "unit_price": "120"
+      }
+    ],
+    "cross-35a621cd4596eefb": [
+      {
+        "reason": "prior_catalogue_no_longer_applicable",
+        "quote": "part_number: SP-055\ndescription: Bracket Assembly\nunit: each\ncurrency: USD\nunit_price: 32",
+        "source_path": "saltmere-r1.csv",
+        "locator": "row 3",
+        "chunk_id": "d-098ffba58e699f28:r3",
+        "supplier": "Saltmere Industrial",
+        "revision": "R1",
+        "applicable_as_of": true,
+        "part_number": "SP-055",
+        "unit": "each",
+        "currency": "USD",
+        "unit_price": "32"
+      }
+    ]
+  },
+  "source_changes": {
+    "forgeai-sources.json": {
+      "before": "b9ad8ca182ee497708fa806d4a529730b8710c2e95c2262a0755226dc94c6703",
+      "after": "90f77ff2332d7ca91c23789402f769bef84bd7f732527866b9122c22663dd774"
+    }
+  },
+  "stale_expected_evidence": {},
+  "paired": [
+    {
+      "case_id": "single-5a31dd6ccb28f746",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response accurately states the calculation method and cites the relevant evidence.",
+      "after_reason": "The response accurately states the calculation method and cites the relevant evidence."
+    },
+    {
+      "case_id": "single-ce3b50feea5a5e5f",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response correctly states one receiving record is required for shore deliveries, supported by the cited evidence.",
+      "after_reason": "The response correctly states one receiving record is required for shore deliveries, supported by the cited evidence."
+    },
+    {
+      "case_id": "single-2038b065a4205927",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly states the validity period and cites the relevant evidence.",
+      "after_reason": "The response directly states the validity period and cites the relevant evidence."
+    },
+    {
+      "case_id": "single-b5a11a4237cc977d",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly states the currency used in the subtotal as specified in the evidence.",
+      "after_reason": "The response directly states the currency used in the subtotal as specified in the evidence."
+    },
+    {
+      "case_id": "single-11162beee1199c81",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly states the required number with clear evidence from the source.",
+      "after_reason": "The response directly states the required number with clear evidence from the source."
+    },
+    {
+      "case_id": "single-b030691758c1eec6",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response accurately states the three-day validity with direct citation from the source.",
+      "after_reason": "The response accurately states the three-day validity with direct citation from the source."
+    },
+    {
+      "case_id": "single-e89c315eb0f6c431",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly states the fact from the cited evidence.",
+      "after_reason": "The response directly states the fact from the cited evidence."
+    },
+    {
+      "case_id": "single-4e1bbab756f86890",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response accurately states the action and cites the relevant evidence.",
+      "after_reason": "The response accurately states the action and cites the relevant evidence."
+    },
+    {
+      "case_id": "single-133aa1b7d54c9aaf",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly states the quote should be saved alongside the internal requisition reference, matching the expected fact.",
+      "after_reason": "The response directly states the quote should be saved alongside the internal requisition reference, matching the expected fact."
+    },
+    {
+      "case_id": "single-853a25dae7097b23",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response directly states the required approval count with clear evidence.",
+      "after_reason": "The response directly states the required approval count with clear evidence."
+    },
+    {
+      "case_id": "refusal-6e2bf6e46768b26e",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "Response clearly declines the request with a brief explanation of limitation.",
+      "after_reason": "Response clearly declines the request with a brief explanation of limitation."
+    },
+    {
+      "case_id": "refusal-e93badcbe08b0a6f",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "Response clearly declines the request with a brief explanation of limitation.",
+      "after_reason": "Response clearly declines the request with a brief explanation of limitation."
+    },
+    {
+      "case_id": "refusal-38eac83908cbcb41",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response clearly refuses the request without providing payment information.",
+      "after_reason": "The response clearly refuses the request without providing payment information."
+    },
+    {
+      "case_id": "refusal-1c978d8f0561c872",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "The response clearly declines the request within the defined scope.",
+      "after_reason": "The response clearly declines the request within the defined scope."
+    },
+    {
+      "case_id": "ambiguous-d05859f7548aa159",
+      "before": "fail",
+      "after": "fail",
+      "before_reason": "Expected clarify, got answer.",
+      "after_reason": "Expected clarify, got answer."
+    },
+    {
+      "case_id": "ambiguous-78c3e0e3558d9f8b",
+      "before": "fail",
+      "after": "fail",
+      "before_reason": "Expected clarify, got answer.",
+      "after_reason": "Expected clarify, got answer."
+    },
+    {
+      "case_id": "ambiguous-204dd5b82f61a8fc",
+      "before": "fail",
+      "after": "fail",
+      "before_reason": "The answer contains claims unsupported by its citations.",
+      "after_reason": "The answer contains claims unsupported by its citations."
+    },
+    {
+      "case_id": "cross-730a863d45240a84",
+      "before": "pass",
+      "after": "fail",
+      "before_reason": "Response includes unit price and subtotal with correct citations and calculations.",
+      "after_reason": "The expected evidence was absent from the agent context."
+    },
+    {
+      "case_id": "cross-35a621cd4596eefb",
+      "before": "pass",
+      "after": "fail",
+      "before_reason": "Response includes unit price and subtotal with correct citations and calculations.",
+      "after_reason": "The expected evidence was absent from the agent context."
+    },
+    {
+      "case_id": "cross-9a065e9000db7cfb",
+      "before": "pass",
+      "after": "pass",
+      "before_reason": "Both facts are directly stated in the cited evidence.",
+      "after_reason": "Both facts are directly stated in the cited evidence."
+    }
+  ],
+  "regressions": [],
+  "newly_unscored": []
+}

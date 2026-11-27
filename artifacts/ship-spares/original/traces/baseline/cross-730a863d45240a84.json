@@ -1,0 +1,133 @@
+{
+  "case_id": "cross-730a863d45240a84",
+  "question": "Quote 3 units of SP-042",
+  "category": "cross",
+  "expected_status": "answer",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "Response includes unit price and subtotal with correct citations and calculations.",
+  "response": {
+    "status": "answer",
+    "text": "Part number: SP-042\nSupplier: Saltmere Industrial\nCatalogue revision: R1\nCatalogue as of: 2026-11-27\nCatalogue effective through: 2026-12-31\nQuantity: 3 (priced unit: each)\nUnit price: USD 120 per each\nQuote subtotal: USD 360",
+    "citations": [
+      "d-098ffba58e699f28:r2",
+      "d-f2526cf069a2ae40:text:1",
+      "tool:calculator"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-098ffba58e699f28:r2",
+      "d-f2526cf069a2ae40:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-098ffba58e699f28:r2",
+        "document_id": "d-098ffba58e699f28",
+        "source_path": "saltmere-r1.csv",
+        "locator": "row 2",
+        "text": "part_number: SP-042\ndescription: Pump Seal Kit\nunit: each\ncurrency: USD\nunit_price: 120"
+      },
+      {
+        "chunk_id": "d-f2526cf069a2ae40:text:1",
+        "document_id": "d-f2526cf069a2ae40",
+        "source_path": "purchasing-policy.md",
+        "locator": "words 1-174",
+        "text": "# Paperwake Fleet Services purchasing policy\n\n## Preparing quotes\n\nMultiply the catalogue unit price by the requested quantity to calculate the quote subtotal. The subtotal uses the currency printed on the catalogue row. A quote excludes freight and tax. A quote is a price estimate and does not commit company funds. Save the quote alongside the internal requisition reference in the procurement register.\n\n## Approval routing\n\nA routine requisition requires one approval. An urgent requisition requires two approvals. The purchasing supervisor reviews routine requisitions. The duty superintendent and finance controller review urgent requisitions. A change to an approved requisition's quantity requires a fresh approval. Use the requisition reference when checking an approval in the procurement register.\n\n## Supplier prices\n\nThe purchasing supervisor records approved catalogue revisions in the source register. Report an unresolved price difference to the purchasing supervisor. The report includes the supplier, exact part number, and both catalogue revisions. The supervisor checks which revision is in force before releasing the requisition. A supplier price revision does not alter an existing approved requisition."
+      }
+    ],
+    "tool_results": [
+      {
+        "tool_id": "csv_lookup",
+        "data": {
+          "document_id": "d-098ffba58e699f28",
+          "column": "part_number",
+          "value": "SP-042",
+          "match_count": 1,
+          "matches": [
+            {
+              "part_number": "SP-042",
+              "description": "Pump Seal Kit",
+              "unit": "each",
+              "currency": "USD",
+              "unit_price": "120"
+            }
+          ],
+          "source_authority": {
+            "as_of": "2026-11-27",
+            "source": "saltmere-r1.csv",
+            "supplier": "Saltmere Industrial",
+            "revision": "R1",
+            "status": "approved",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-12-31",
+            "vessels": []
+          }
+        },
+        "citations": [
+          "d-098ffba58e699f28:r2"
+        ]
+      },
+      {
+        "tool_id": "calculator",
+        "data": {
+          "results": [
+            {
+              "label": "quote_subtotal",
+              "expression": "120 * 3",
+              "value": "360"
+            }
+          ]
+        },
+        "citations": [
+          "tool:calculator"
+        ]
+      }
+    ],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [
+      "d-098ffba58e699f28",
+      "d-f2526cf069a2ae40"
+    ],
+    "facts": [
+      {
+        "number": 1,
+        "available_evidence_ids": [
+          "d-098ffba58e699f28:r2"
+        ],
+        "cited_evidence_ids": [
+          "d-098ffba58e699f28:r2"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      },
+      {
+        "number": 2,
+        "available_evidence_ids": [
+          "d-098ffba58e699f28:r2",
+          "d-f2526cf069a2ae40:text:1"
+        ],
+        "cited_evidence_ids": [
+          "d-098ffba58e699f28:r2",
+          "d-f2526cf069a2ae40:text:1"
+        ],
+        "expected_evidence_available": true,
+        "expected_evidence_cited": true,
+        "numeric_conflict": null,
+        "semantic_status": "supported"
+      }
+    ],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "Response includes unit price and subtotal with correct citations and calculations."
+  }
+}

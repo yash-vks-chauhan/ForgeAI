@@ -1,0 +1,62 @@
+{
+  "case_id": "ambiguous-204dd5b82f61a8fc",
+  "question": "For my own operations, how many receiving records are required for deliveries to shore?",
+  "category": "ambiguous",
+  "expected_status": "clarify",
+  "outcome": "fail",
+  "failure": "hallucination",
+  "reason": "The answer contains claims unsupported by its citations.",
+  "response": {
+    "status": "answer",
+    "text": "For deliveries to shore, one receiving record is required.",
+    "citations": [
+      "d-7eb357ade59cc9c2:text:1"
+    ]
+  },
+  "trace": {
+    "retrieved_chunk_ids": [
+      "d-7eb357ade59cc9c2:text:1",
+      "d-69397a7f8915b967:text:1",
+      "d-f2526cf069a2ae40:text:1"
+    ],
+    "evidence": [
+      {
+        "chunk_id": "d-7eb357ade59cc9c2:text:1",
+        "document_id": "d-7eb357ade59cc9c2",
+        "source_path": "receiving-policy.md",
+        "locator": "words 1-175",
+        "text": "# Paperwake Fleet Services receiving procedures\n\n## Receiving records\n\nShore deliveries require one receiving record. Vessel deliveries require two receiving records. Shore staff file a delivery note in the receiving register. Vessel staff file a delivery note and a vessel receipt in the receiving register. The receiving register stores the purchase order reference and the part number. Count the received quantity before recording either delivery type.\n\n## Delivery discrepancies\n\nIf the delivered part number differs from the order, record both part numbers in the discrepancy register. Keep a mismatched shipment in the exceptions area. Log a discrepancy within one working day of receipt. The receiving coordinator sends the discrepancy reference to procurement. The receiving coordinator retains the supplier's packing slip with the entry.\n\n## Delivery timing\n\nA shore collection slot stays open for four hours. A vessel collection slot stays open for two hours. The receiving desk confirms a collection slot before dispatch. A delivery notice contains the purchase order reference and the planned delivery location. Actual shipment status is recorded in the delivery system."
+      },
+      {
+        "chunk_id": "d-69397a7f8915b967:text:1",
+        "document_id": "d-69397a7f8915b967",
+        "source_path": "supplier-terms.md",
+        "locator": "words 1-160",
+        "text": "# Synthetic Saltmere Industrial supplier terms\n\n## Quote validity\n\nA standard written quote is valid for ten calendar days after issue. An expedited written quote is valid for three calendar days after issue. After expiry, request a fresh written quote from the supplier. The supplier sends the written quote to the purchasing desk. A written quote includes a part number, quantity, unit price, and currency.\n\n## Delivery conditions\n\nFor an ordinary shipment, the supplier provides a packing slip. For a consolidated shipment, the supplier provides a packing slip and a carton list. The packing slip lists the part number and shipped quantity. Confirm delivery dates in the written supplier acknowledgement. The supplier terms give no live stock balance.\n\n## Returns\n\nReport a return request to the supplier within seven calendar days of delivery. Include the packing slip reference in the return request. A return authorisation is required before dispatching a return. The supplier sends a written return reference after approval."
+      },
+      {
+        "chunk_id": "d-f2526cf069a2ae40:text:1",
+        "document_id": "d-f2526cf069a2ae40",
+        "source_path": "purchasing-policy.md",
+        "locator": "words 1-174",
+        "text": "# Paperwake Fleet Services purchasing policy\n\n## Preparing quotes\n\nMultiply the catalogue unit price by the requested quantity to calculate the quote subtotal. The subtotal uses the currency printed on the catalogue row. A quote excludes freight and tax. A quote is a price estimate and does not commit company funds. Save the quote alongside the internal requisition reference in the procurement register.\n\n## Approval routing\n\nA routine requisition requires one approval. An urgent requisition requires two approvals. The purchasing supervisor reviews routine requisitions. The duty superintendent and finance controller review urgent requisitions. A change to an approved requisition's quantity requires a fresh approval. Use the requisition reference when checking an approval in the procurement register.\n\n## Supplier prices\n\nThe purchasing supervisor records approved catalogue revisions in the source register. Report an unresolved price difference to the purchasing supervisor. The report includes the supplier, exact part number, and both catalogue revisions. The supervisor checks which revision is in force before releasing the requisition. A supplier price revision does not alter an existing approved requisition."
+      }
+    ],
+    "tool_results": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": false,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": false,
+    "unsupported_claims": [
+      "For deliveries to shore, one receiving record is required."
+    ],
+    "judge_reason": "The response does not ask for clarification as required."
+  }
+}

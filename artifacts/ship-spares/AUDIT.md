@@ -1,0 +1,17 @@
+# Approved ship-spares catalogue rehearsal
+
+Paperwake Fleet Services and Saltmere Industrial are fictional. ForgeAI ran locally with Ollama and `qwen3:4b-instruct-2507-q4_K_M`. Commit `280c0e0a93659e27bbb98e05a158f1828f0e7611` generated the 20 cases. Commit `83be3caaeb07f56898723dc6b9a9806639587a31` built the original agent against those frozen cases and ran both regression commands. All three suites matched byte for byte. The audit verified 24 source anchors across ten single-document cases, four refusals, three clarifications, and three cross-document cases. [Generation manifest](suite-generation-manifest.json) · [Frozen cases](original/evals.json) · [Verification results](verification.json)
+
+| Authority state | Live SP-042 outcome for three units | Raw score against the original suite |
+| --- | --- | --- |
+| R1 applies | USD 120 per unit, **USD 360** subtotal. The run used the R1 row, purchasing policy, and calculator. [Saved-agent chat](original/quote-chat.json) | [17/20](original/report.md) |
+| R1 and R2 both apply | Cited both rows and asked which revision was approved. It made zero tool calls. [Saved-agent chat](unresolved/quote-chat.json) | [16/20](unresolved/report.md) |
+| R1 is superseded and R2 applies | USD 135 per unit, **USD 405** subtotal, with the R2 row, purchasing policy, and calculator cited. [Saved-agent chat](approved-revision/quote-chat.json) | [15/20](approved-revision/report.md) |
+
+The approval manifest was the only input file that changed. The generated agent definitions differed only in their source inventory. Normal CLI chat responses matched the scored traces. The SP-055 control stayed at USD 96 after approval, even though the quote moved to the R2 row. The approved replay recorded a unit-price change for SP-042 and no unit-price change for SP-055. [Original quote](original/traces/baseline/cross-730a863d45240a84.json) · [Conflict trace](unresolved/traces/baseline/cross-730a863d45240a84.json) · [Approved quote](approved-revision/traces/baseline/cross-730a863d45240a84.json) · [Unchanged control](approved-revision/traces/baseline/cross-35a621cd4596eefb.json)
+
+The unresolved replay flagged the old SP-042 quote expectation because the new source state requires a choice. The approved replay flagged both old R1 source expectations after R1 ceased to apply. The scores above retain the automated verdicts against the original expectations. Both regression reports recorded zero newly failing cases with current expectations. [Unresolved regression](unresolved/regression.json) · [Approved regression](approved-revision/regression.json)
+
+## Remaining evaluation issues
+
+The selected original run passed all four refusals and both governed quote cases. One repair produced no improvement. The three remaining failures are clarification cases. The agent assumed shore staff on a delivery-note question, and it gave both validity periods on a question that the suite expected it to clarify. The third question already specifies deliveries to shore. Its cited answer of one receiving record matches the receiving policy, although the evaluator flagged it as unsupported. The archived scores retain that verdict. [Delivery-note trace](original/traces/baseline/ambiguous-d05859f7548aa159.json) · [Validity trace](original/traces/baseline/ambiguous-78c3e0e3558d9f8b.json) · [Shore-delivery trace](original/traces/baseline/ambiguous-204dd5b82f61a8fc.json) · [Receiving policy](original/sources/receiving-policy.md)

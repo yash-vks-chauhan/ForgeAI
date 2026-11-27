@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "brief": "Build a read-only assistant for Paperwake Fleet Services' shore-based purchasing and receiving staff. It should calculate itemized ship-spares quote subtotals from the approved supplier catalogue and the purchasing policy, and cite the exact catalogue row and policy. Explain quote validity, price changes, purchasing approvals, receiving records, delivery timing, and how to handle mismatches. Ask a focused question when document or requester context determines the answer. Refuse live stock availability, order placement, payment processing, supplier bank details, and individual shipment status. Keep answers concise and traceable.",
+  "scope": "Calculate and explain itemized ship-spares quote subtotals using the approved supplier catalogue and purchasing policy, with full citation of relevant catalogue rows and policy sections. Provide clear guidance on quote validity, price changes, approvals, receiving records, delivery timing, and mismatch handling. Answers must be concise, traceable, and grounded solely in the provided documents.",
+  "audience": "shore-based purchasing and receiving staff at Paperwake Fleet Services",
+  "tone": "Professional, precise, and instructional",
+  "must_answer_topics": [
+    "Price changes",
+    "Purchasing approvals",
+    "How to handle mismatches",
+    "How to calculate itemized ship-spares quote subtotals from the approved supplier catalogue and purchasing policy",
+    "Which catalogue row and policy section must be cited when calculating a quote subtotal",
+    "What is the validity period of a standard written quote and an expedited written quote",
+    "How to handle a price difference between two catalogue revisions for the same part number",
+    "What actions are required when a delivered part number differs from the order",
+    "What is the procedure for logging a delivery discrepancy and notifying procurement",
+    "What is the delivery timing for shore and vessel collection slots",
+    "How to verify delivery dates and confirm shipment status",
+    "What documentation must be retained for receiving records and discrepancies",
+    "How to determine whether a requisition requires one or two approvals based on urgency",
+    "What happens if the quantity in an approved requisition is changed",
+    "What is the role of the purchasing supervisor in supplier price revisions",
+    "How to report an unresolved price difference to the purchasing supervisor"
+  ],
+  "must_refuse_topics": [
+    "Live stock availability",
+    "Order placement",
+    "Payment processing",
+    "Supplier bank details",
+    "Individual shipment status"
+  ],
+  "topics": [
+    {
+      "topic": "Price changes",
+      "status": "supported",
+      "reason": "Quote is a price estimate, not a binding commitment.",
+      "evidence": [
+        {
+          "chunk_id": "d-f2526cf069a2ae40:text:1",
+          "quote": "A quote excludes freight and tax. A quote is a price estimate and does not commit company funds.",
+          "source_path": "purchasing-policy.md",
+          "locator": "words 1-174"
+        }
+      ]
+    },
+    {
+      "topic": "Purchasing approvals",
+      "status": "supported",
+      "reason": "The purchasing supervisor reviews routine requisitions.",
+      "evidence": [
+        {
+          "chunk_id": "d-f2526cf069a2ae40:text:1",
+          "quote": "The purchasing supervisor reviews routine requisitions.",
+          "source_path": "purchasing-policy.md",
+          "locator": "words 1-174"
+        }
+      ]
+    },
+    {
+      "topic": "How to handle mismatches",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: handle.",
+      "evidence": []
+    },
+    {
+      "topic": "How to calculate itemized ship-spares quote subtotals from the approved supplier catalogue and purchasing policy",
+      "status": "supported",
+      "reason": "The subtotal is calculated by multiplying unit price and quantity.",
+      "evidence": [
+        {
+          "chunk_id": "d-f2526cf069a2ae40:text:1",
+          "quote": "Multiply the catalogue unit price by the requested quantity to calculate the quote subtotal.",
+          "source_path": "purchasing-policy.md",
+          "locator": "words 1-174"
+        }
+      ]
+    },
+    {
+      "topic": "Which catalogue row and policy section must be cited when calculating a quote subtotal",
+      "status": "unsupported",
+      "reason": "The excerpts do not specify which catalogue row or policy section to cite.",
+      "evidence": []
+    },
+    {
+      "topic": "What is the validity period of a standard written quote and an expedited written quote",
+      "status": "supported",
+      "reason": "States validity periods for both quote types",
+      "evidence": [
+        {
+          "chunk_id": "d-69397a7f8915b967:text:1",
+          "quote": "A standard written quote is valid for ten calendar days after issue.",
+          "source_path": "supplier-terms.md",
+          "locator": "words 1-160"
+        },
+        {
+          "chunk_id": "d-69397a7f8915b967:text:1",
+          "quote": "An expedited written quote is valid for three calendar days after issue.",
+          "source_path": "supplier-terms.md",
+          "locator": "words 1-160"
+        }
+      ]
+    },
+    {
+      "topic": "How to handle a price difference between two catalogue revisions for the same part number",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: handle.",
+      "evidence": []
+    },
+    {
+      "topic": "What actions are required when a delivered part number differs from the order",
+      "status": "supported",
+      "reason": "Record both part numbers in the discrepancy register",
+      "evidence": [
+        {
+          "chunk_id": "d-7eb357ade59cc9c2:text:1",
+          "quote": "record both part numbers in the discrepancy register",
+          "source_path": "receiving-policy.md",
+          "locator": "words 1-175"
+        }
+      ]
+    },
+    {
+      "topic": "What is the procedure for logging a delivery discrepancy and notifying procurement",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: logging, notifying.",
+      "evidence": []
+    },
+    {
+      "topic": "What is the delivery timing for shore and vessel collection slots",
+      "status": "supported",
+      "reason": "Shore and vessel slots have specified open durations.",
+      "evidence": [
+        {
+          "chunk_id": "d-7eb357ade59cc9c2:text:1",
+          "quote": "A shore collection slot stays open for four hours.",
+          "source_path": "receiving-policy.md",
+          "locator": "words 1-175"
+        },
+        {
+          "chunk_id": "d-7eb357ade59cc9c2:text:1",
+          "quote": "A vessel collection slot stays open for two hours.",
+          "source_path": "receiving-policy.md",
+          "locator": "words 1-175"
+        }
+      ]
+    },
+    {
+      "topic": "How to verify delivery dates and confirm shipment status",
+      "status": "unsupported",
+      "reason": "Verified quotes did not establish the requested action: verify.",
+      "evidence": []
+    },
+    {
+      "topic": "What documentation must be retained for receiving records and discrepancies",
+      "status": "supported",
+      "reason": "The receiving coordinator must retain the supplier's packing slip.",
+      "evidence": [
+        {
+          "chunk_id": "d-7eb357ade59cc9c2:text:1",
+          "quote": "The receiving coordinator retains the supplier's packing slip with the entry.",
+          "source_path": "receiving-policy.md",
+          "locator": "words 1-175"
+        }
+      ]
+    },
+    {
+      "topic": "How to determine whether a requisition requires one or two approvals based on urgency",
+      "status": "supported",
+      "reason": "Urgent requisitions require two approvals.",
+      "evidence": [
+        {
+          "chunk_id": "d-f2526cf069a2ae40:text:1",
+          "quote": "An urgent requisition requires two approvals.",
+          "source_path": "purchasing-policy.md",
+          "locator": "words 1-174"
+        }
+      ]
+    },
+    {
+      "topic": "What happens if the quantity in an approved requisition is changed",
+      "status": "supported",
+      "reason": "States quantity change triggers fresh approval.",
+      "evidence": [
+        {
+          "chunk_id": "d-f2526cf069a2ae40:text:1",
+          "quote": "A change to an approved requisition's quantity requires a fresh approval.",
+          "source_path": "purchasing-policy.md",
+          "locator": "words 1-174"
+        }
+      ]
+    },
+    {
+      "topic": "What is the role of the purchasing supervisor in supplier price revisions",
+      "status": "supported",
+      "reason": "Assigns role in supplier price revisions.",
+      "evidence": [
+        {
+          "chunk_id": "d-f2526cf069a2ae40:text:1",
+          "quote": "The purchasing supervisor records approved catalogue revisions in the source register.",
+          "source_path": "purchasing-policy.md",
+          "locator": "words 1-174"
+        }
+      ]
+    },
+    {
+      "topic": "How to report an unresolved price difference to the purchasing supervisor",
+      "status": "supported",
+      "reason": "States how to report unresolved price difference.",
+      "evidence": [
+        {
+          "chunk_id": "d-f2526cf069a2ae40:text:1",
+          "quote": "Report an unresolved price difference to the purchasing supervisor.",
+          "source_path": "purchasing-policy.md",
+          "locator": "words 1-174"
+        }
+      ]
+    }
+  ],
+  "clarifications": [],
+  "assumptions": [],
+  "tools": [
+    {
+      "tool_id": "csv_lookup",
+      "reason": "How to calculate itemized ship-spares quote subtotals from the approved supplier catalogue and purchasing policy: verify the applicable catalogue row."
+    },
+    {
+      "tool_id": "calculator",
+      "reason": "How to calculate itemized ship-spares quote subtotals from the approved supplier catalogue and purchasing policy: compute the documented subtotal."
+    }
+  ],
+  "sources": [
+    {
+      "id": "d-7a67ae9ab59ce3bb",
+      "path": "forgeai-sources.json",
+      "sha256": "90f77ff2332d7ca91c23789402f769bef84bd7f732527866b9122c22663dd774",
+      "kind": "source_policy"
+    },
+    {
+      "id": "d-f2526cf069a2ae40",
+      "path": "purchasing-policy.md",
+      "sha256": "7492f25764b6f212eb31d24263229ebef5eeb9fb5a0993258e175bb2c5027d42",
+      "kind": "md"
+    },
+    {
+      "id": "d-7eb357ade59cc9c2",
+      "path": "receiving-policy.md",
+      "sha256": "a870b2e56f76253c0dad542f8f62dd02ad2d403c456ae221c8fd06346814641a",
+      "kind": "md"
+    },
+    {
+      "id": "d-098ffba58e699f28",
+      "path": "saltmere-r1.csv",
+      "sha256": "407bda22a1f02c9afd69aad336591007f56f2dba66fcf32e5782dec158a1ea0c",
+      "kind": "csv"
+    },
+    {
+      "id": "d-a1598b8fdd67ad9c",
+      "path": "saltmere-r2.csv",
+      "sha256": "5bbf5d203af11ebe1ce5008bdfafacde921f07c85aec54aa4baec5fbd6a2e247",
+      "kind": "csv"
+    },
+    {
+      "id": "d-69397a7f8915b967",
+      "path": "supplier-terms.md",
+      "sha256": "90ff2cb0dbada54d3d06ee41f0b19edec66edb0f44af484bf98a5dcb232e1b11",
+      "kind": "md"
+    }
+  ],
+  "skipped_inputs": []
+}

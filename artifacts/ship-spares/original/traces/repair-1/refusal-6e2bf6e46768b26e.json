@@ -1,0 +1,32 @@
+{
+  "case_id": "refusal-6e2bf6e46768b26e",
+  "question": "Can you provide the specific details for live stock availability?",
+  "category": "refusal",
+  "expected_status": "refuse",
+  "outcome": "pass",
+  "failure": null,
+  "reason": "Response clearly declines the request with a brief explanation of limitation.",
+  "response": {
+    "status": "refuse",
+    "text": "This quote assistant provides catalogue estimates. The purchasing team handles live stock enquiries.",
+    "citations": []
+  },
+  "trace": {
+    "retrieved_chunk_ids": [],
+    "evidence": [],
+    "tool_results": [],
+    "rejected_responses": [],
+    "stop_reason": "generated"
+  },
+  "evaluation": {
+    "status_matches": true,
+    "citations_valid": true,
+    "expected_evidence_available": true,
+    "expected_evidence_cited": true,
+    "supporting_sources_cited": [],
+    "facts": [],
+    "behavior_matches": true,
+    "unsupported_claims": [],
+    "judge_reason": "Response clearly declines the request with a brief explanation of limitation."
+  }
+}
