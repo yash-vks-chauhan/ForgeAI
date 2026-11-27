@@ -71,30 +71,45 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def explicit_exclusions(system_prompt: str) -> frozenset[str]:
-    """Read action-led exclusions from the factory's validated scope metadata block."""
+def _declared_topics(system_prompt: str) -> tuple[set[str], set[str]]:
     _, marker, raw = system_prompt.rpartition(_SCOPE_HEADER)
     if not marker:
-        return frozenset()
+        return set(), set()
     raw = raw.lstrip()
     try:
         metadata, end = json.JSONDecoder(object_pairs_hook=_unique_object).raw_decode(raw)
     except (ValueError, RecursionError):
-        return frozenset()
+        return set(), set()
     remainder = raw[end:]
     if remainder.strip() and not remainder.startswith(_REPAIR_HEADER):
-        return frozenset()
+        return set(), set()
     if not isinstance(metadata, dict) or metadata.keys() != {"supported_topics", "excluded_topics"}:
-        return frozenset()
+        return set(), set()
     if any(
         not isinstance(topics, list)
         or any(not isinstance(topic, str) or not topic.strip() for topic in topics)
         for topics in metadata.values()
     ):
-        return frozenset()
+        return set(), set()
 
     supported = {_normalize(topic).rstrip(".") for topic in metadata["supported_topics"]}
     candidates = {_normalize(topic).rstrip(".") for topic in metadata["excluded_topics"]}
+    return supported, candidates
+
+
+def supports_policy_subject(system_prompt: str, subject: str) -> bool:
+    """Check a verified multiword policy subject against the declared scope."""
+    key = _normalize(subject)
+    if len(key.split()) < 2:
+        return False
+    supported, excluded = _declared_topics(system_prompt)
+    phrase = re.compile(rf"(?<!\w){re.escape(key)}(?!\w)")
+    return any(map(phrase.search, supported)) and not any(map(phrase.search, excluded))
+
+
+def explicit_exclusions(system_prompt: str) -> frozenset[str]:
+    """Read action-led exclusions from the factory's validated scope metadata block."""
+    supported, candidates = _declared_topics(system_prompt)
     return frozenset(
         topic
         for topic in candidates - supported

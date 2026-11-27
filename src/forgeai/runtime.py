@@ -15,9 +15,13 @@ from forgeai.contracts import ChatResponse, Contract
 from forgeai.model import read_prompt
 from forgeai.policy_availability import try_policy_availability
 from forgeai.policy_permissions import try_policy_permission
-from forgeai.prose_clarification import try_prose_clarification
+from forgeai.prose_clarification import ProseClarification, try_prose_clarification
 from forgeai.purchase_quote import prepare_purchase_quote
-from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
+from forgeai.scope_guards import (
+    explicit_exclusions,
+    requests_excluded_action,
+    supports_policy_subject,
+)
 from forgeai.tools import (
     TOOL_DESCRIPTIONS,
     ToolArgumentsError,
@@ -386,7 +390,15 @@ class AgentRuntime:
         candidate = clarification or policy_answer or quote
         if candidate is not None:
             proposed = clarification.response.text if clarification else None
-            if not self._in_scope(question, proposed):
+            subject = (
+                clarification.policy_subject
+                if isinstance(clarification, ProseClarification)
+                else None
+            )
+            declared = subject is not None and supports_policy_subject(
+                self.definition.system_prompt, subject
+            )
+            if not declared and not self._in_scope(question, proposed):
                 return _scope_refusal(trace)
             cited_chunks = {chunk.id: chunk for chunk in [*chunks, *candidate.evidence]}
             trace.evidence = self._trace_evidence(list(cited_chunks.values()))

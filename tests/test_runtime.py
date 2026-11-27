@@ -81,6 +81,30 @@ def test_receiving_record_count_clarifies_only_when_delivery_type_is_missing(tmp
     )
 
 
+@pytest.mark.parametrize("excluded", [[], ["Inspection forms for deliveries are excluded"]])
+def test_verified_count_clarification_respects_declared_scope(tmp_path, excluded):
+    (tmp_path / "policy.txt").write_text(
+        "Branch deliveries require one inspection form. Partner deliveries require two inspection forms.",
+        encoding="utf-8",
+    )
+    definition = _definition()
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {"supported_topics": ["Required inspection forms"], "excluded_topics": excluded}
+    )
+    model = ScriptedModel({"in_scope": False})
+    runtime = AgentRuntime(definition, load_corpus(tmp_path), model)
+
+    response = runtime.answer("How many inspection forms are required for deliveries?")
+
+    if excluded:
+        assert response.status == "refuse"
+        assert [call[0] for call in model.calls] == [ScopeDecision]
+    else:
+        assert response.status == "clarify"
+        assert response.text == "Do you mean Branch deliveries or Partner deliveries?"
+        assert not model.calls
+
+
 def test_numbered_questions_retrieve_and_cite_each_part(tmp_path):
     (tmp_path / "loan.txt").write_text("Paper loans last fourteen days.")
     (tmp_path / "doors.txt").write_text("East entrance doors close at six.")

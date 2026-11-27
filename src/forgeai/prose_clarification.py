@@ -88,6 +88,7 @@ _HEADING = re.compile(r"#{1,6}\s+(.+?)\s*#*")
 class ProseClarification:
     response: ChatResponse
     evidence: tuple[Chunk, ...]
+    policy_subject: str | None = None
 
 
 def _paragraphs(chunk: Chunk):
@@ -394,4 +395,5 @@ def try_prose_clarification(
     return ProseClarification(
         ChatResponse(status="clarify", text=f"Do you mean {choices}?", citations=[chunk.id]),
         (chunk,),
+        policy_subject=required_count["object"] if required_count is not None else None,
     )
