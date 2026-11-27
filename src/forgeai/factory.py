@@ -10,7 +10,7 @@ from pydantic import ConfigDict, Field
 
 from forgeai.ambiguity import question_tokens
 from forgeai.branch_clarification import requests_branch_details
-from forgeai.catalogue_quote import _pricing_columns, rental_pricing_rules
+from forgeai.catalogue_quote import _pricing_columns, rental_pickup_procedure, rental_pricing_rules
 from forgeai.contracts import (
     AgentDefinition,
     AgentDraft,
@@ -83,6 +83,12 @@ _RENTAL_DEPOSIT_CALCULATION = re.compile(
     r"(?: for (?:the |a )?(?:requested |rented |named )?(?:item|sku))?"
     r" (?:based on|using|from) (?:the )?(?:per[- ]unit )?(?:refundable )?(?:security )?deposit"
     r"(?: amount)? and (?:the )?(?:requested |rental )?quantity[?.]?",
+    re.IGNORECASE,
+)
+_RENTAL_PICKUP_PROCEDURE = re.compile(
+    r"(?:explain|describe|state) (?:the )?(?:rental )?pick[- ]?up (?:process|procedure)"
+    r"(?:,? including| with) (?:the )?required (?:id|identification)"
+    r" and (?:written )?quote validity[?.]?",
     re.IGNORECASE,
 )
 _SKU_LIST_SOURCE = r"(?:the )?(?:rate[- ]card|catalog(?:ue)?)(?:\.csv)?"
@@ -550,6 +556,20 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
                 supported = True
                 reason = "The supplied CSV pairs listed SKUs with their item names."
                 verified = catalogue
+            elif _RENTAL_PICKUP_PROCEDURE.fullmatch(topic.strip()) and (
+                procedure := rental_pickup_procedure(corpus)
+            ):
+                supported = True
+                reason = "The rental terms document pickup identification, inspection, and quote validity."
+                verified = [
+                    VerifiedExcerpt(
+                        chunk_id=chunk.id,
+                        quote=clause,
+                        source_path=paths[chunk.document_id],
+                        locator=chunk.locator,
+                    )
+                    for chunk, clause in procedure
+                ]
             elif (
                 _RENTAL_DEPOSIT_CALCULATION.fullmatch(topic.strip())
                 and any(

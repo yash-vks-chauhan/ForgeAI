@@ -380,6 +380,38 @@ def rental_policy_clause(
     return None
 
 
+_PICKUP_PROCEDURE = (
+    re.compile(
+        r"bring (?:government[- ]issued )?photo (?:id|identification) "
+        r"and (?:the|your) confirmation number to (?:the )?(?:pickup )?counter[.!]?"
+    ),
+    re.compile(
+        r"(?:counter )?staff and the renter (?:check|inspect) and record "
+        r"(?:the )?equipment condition before (?:the )?equipment leaves[.!]?"
+    ),
+    re.compile(
+        r"(?:an?|the) written quote is valid for [0-9]+ (?:hours?|days?) from issue"
+        r"(?: and does not reserve stock)?[.!]?"
+    ),
+)
+
+
+def rental_pickup_procedure(corpus: Corpus) -> tuple[tuple[Chunk, str], ...]:
+    """Return the pickup, inspection, and quote validity clauses from one rental policy."""
+    pricing = rental_pricing_rules(corpus)
+    if not pricing or corpus.source_policy is not None:
+        return ()
+    policy_id = pricing[0][0].document_id
+    chunks = tuple(chunk for chunk in corpus.chunks if chunk.document_id == policy_id)
+    rules = []
+    for pattern in _PICKUP_PROCEDURE:
+        match = rental_policy_clause(chunks, pattern)
+        if match is None:
+            return ()
+        rules.append(match)
+    return tuple(rules)
+
+
 def _expanded_dates(text: str, corpus: Corpus) -> tuple[str, Chunk | None]:
     windows = list(_DATE_RANGE.finditer(text))
     if len(windows) != 1 or _count(text, _DAYS) is not None:
@@ -528,17 +560,17 @@ _EXTRAS = (
 
 def try_rental_policy(
     question: str, corpus: Corpus
-) -> tuple[ChatResponse, tuple[Chunk, ...], str] | None:
+) -> tuple[ChatResponse, tuple[Chunk, ...], tuple[str, ...]] | None:
     """Apply narrow rules for rental questions backed by an explicit policy clause."""
     if corpus.source_policy is not None:
         return None
     text = " ".join(question.casefold().split())
     prose = {document.id for document in corpus.documents if document.kind != "csv"}
     chunks = tuple(chunk for chunk in corpus.chunks if chunk.document_id in prose)
-    subject, status = "", "answer"
+    status = "answer"
     if _BOOK_ACTION.match(text) and (rule := rental_policy_clause(chunks, _NO_RESERVATION)):
         answer = "I can’t make or confirm a reservation. A pickup quote does not reserve stock."
-        subject, status = "reservations", "refuse"
+        subjects, status = ("reservations",), "refuse"
     elif (
         _PRICE_ACTION.search(text)
         and any(term.search(text) for term, _ in _EXTRAS)
@@ -556,7 +588,7 @@ def try_rental_policy(
         if not subject:
             return None
         answer = f"The supplied terms and rate card provide no information for pricing {subject}. I can quote the documented pickup charges."
-        status = "refuse"
+        subjects, status = (subject,), "refuse"
     elif (
         re.search(r"\b(?:how (?:do|does|should|is|are|to)|what (?:must|should) be done)\b", text)
         and re.search(r"\b(?:several|multiple) (?:skus|items)\b", text)
@@ -564,7 +596,7 @@ def try_rental_policy(
         and (rule := rental_policy_clause(chunks, _SEPARATE_LINES))
     ):
         answer = rule[1]
-        subject = "pickup quotes"
+        subjects = ("pickup quotes", "rental quotes")
     elif (
         re.search(r"\bextension\b", text)
         and re.search(r"\b(?:ask(?:ed|ing)?|request(?:ed|ing)?|pending|unconfirmed)\b", text)
@@ -575,7 +607,7 @@ def try_rental_policy(
         and rental_policy_clause((rule[0],), _EXTENSION_CONFIRMED)
     ):
         answer = "An extension request alone leaves the original return deadline in place. Only a confirmed extension changes it."
-        subject = "extensions"
+        subjects = ("extension requests", "rental extensions", "extensions")
     else:
         return None
-    return ChatResponse(status=status, text=answer, citations=[rule[0].id]), (rule[0],), subject
+    return ChatResponse(status=status, text=answer, citations=[rule[0].id]), (rule[0],), subjects

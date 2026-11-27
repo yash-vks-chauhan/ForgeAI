@@ -376,13 +376,17 @@ class AgentRuntime:
     def _structured_response(self, question: str, trace: AnswerTrace) -> ChatResponse | None:
         rental = try_rental_policy(question, self.corpus)
         if rental is not None:
-            response, evidence, subject = rental
+            response, evidence, subjects = rental
             if response.status == "answer":
-                if excludes_policy_subjects(self.definition.system_prompt, subject):
+                if excludes_policy_subjects(self.definition.system_prompt, *subjects):
                     return _scope_refusal(trace)
-                if not supports_policy_subject(
-                    self.definition.system_prompt, subject, include_summary=True
-                ) and not self._in_scope(question, response.text):
+                declared = any(
+                    supports_policy_subject(
+                        self.definition.system_prompt, subject, include_summary=True
+                    )
+                    for subject in subjects
+                )
+                if not declared and not self._in_scope(question, response.text):
                     return _scope_refusal(trace)
             return self._source_reply(response, evidence, trace)
         if requests_excluded_action(question, self._explicit_exclusions):

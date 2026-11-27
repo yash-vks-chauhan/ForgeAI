@@ -707,6 +707,28 @@ def test_verified_rental_formula_recovers_deposit_coverage():
     assert verified.evidence[0].quote.startswith("Multiply the deposit by the quantity")
 
 
+def test_documented_rental_pickup_requirements_recover_missed_coverage():
+    corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples" / "rental" / "docs")
+
+    class MissedCoverage:
+        def generate(self, schema_type, *, system, user):
+            return coverage_reply(
+                schema_type,
+                json.loads(user),
+                lambda _: {"supported": False, "reason": "Coverage was missed.", "evidence": []},
+            )
+
+    topic = "Explain pickup process, including required identification and quote validity"
+    covered, unsupported = _assess_topics([topic, topic + " and taxes"], corpus, MissedCoverage())
+    assert (covered.status, unsupported.status) == ("supported", "unsupported")
+    assert all(item.source_path == "rental-terms.md" for item in covered.evidence)
+    assert [item.quote for item in covered.evidence] == [
+        "Bring government-issued photo identification and the confirmation number to the counter.",
+        "Staff and the renter check and record equipment condition before the equipment leaves.",
+        "A written quote is valid for 48 hours from issue and does not reserve stock.",
+    ]
+
+
 def test_verified_rate_card_recovers_only_sku_and_item_listing_coverage():
     corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples" / "rental" / "docs")
     topics = [

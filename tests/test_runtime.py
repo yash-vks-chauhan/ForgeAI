@@ -503,6 +503,28 @@ def test_catalogue_clarification_resolves_only_a_supported_item_choice():
     assert runtime.answer(question).text.endswith("Pickup total: INR 8,100")
 
 
+@pytest.mark.parametrize(
+    ("excluded", "status"), [([], "answer"), (["Explain extensions"], "refuse")]
+)
+def test_extension_policy_respects_the_declared_rental_scope(excluded, status):
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    definition = _definition("csv_lookup", "calculator")
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {
+            "supported_topics": [
+                "Explain return process, including late fees and extension requests"
+            ],
+            "excluded_topics": excluded,
+        }
+    )
+    model = ScriptedModel()
+    answer = AgentRuntime(definition, load_corpus(docs), model).answer(
+        "A renter asked for an extension before the confirmed return time. Has their deadline changed already?"
+    )
+    assert answer.status == status
+    assert not model.calls
+
+
 def test_standalone_bare_reference_asks_for_clarification(records):
     model = ScriptedModel()
     result = AgentRuntime(_definition(), records, model).answer("Can I extend it?")
