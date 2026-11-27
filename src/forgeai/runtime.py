@@ -16,6 +16,7 @@ from forgeai.model import read_prompt
 from forgeai.policy_availability import try_policy_availability
 from forgeai.policy_permissions import try_policy_permission
 from forgeai.prose_clarification import try_prose_clarification
+from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
 from forgeai.tools import (
     TOOL_DESCRIPTIONS,
@@ -232,6 +233,9 @@ class AgentRuntime:
         self, question: str, evidence: list[dict[str, str]], trace: AnswerTrace
     ) -> None:
         available = {tool_id: TOOL_DESCRIPTIONS[tool_id] for tool_id in self.definition.tool_ids}
+        if self.corpus.source_policy is not None:
+            available.pop("csv_lookup", None)
+            available.pop("calculator", None)
         if not available:
             return
         csv_catalog = (
@@ -346,6 +350,18 @@ class AgentRuntime:
     def _answer_single(self, question: str, trace: AnswerTrace) -> ChatResponse:
         if requests_excluded_action(question, self._explicit_exclusions):
             return _scope_refusal(trace)
+        purchase = prepare_purchase_quote(question, self.registry)
+        if purchase is not None:
+            proposed = purchase.response
+            if proposed is None or proposed.status == "clarify":
+                if not self._in_scope(question, proposed.text if proposed is not None else None):
+                    return _scope_refusal(trace)
+            result = purchase.execute(self.registry)
+            trace.retrieved_chunk_ids = [chunk.id for chunk in result.evidence]
+            trace.evidence = self._trace_evidence(list(result.evidence))
+            trace.tool_results.extend(result.tool_results)
+            trace.stop_reason = "generated"
+            return result.response
         if UNRESOLVED_REFERENCE.fullmatch(question):
             trace.stop_reason = "unresolved_reference"
             return ChatResponse(
@@ -420,6 +436,12 @@ class AgentRuntime:
         system = "\n\n".join(
             (self.definition.system_prompt, self.definition.output_contract, self._chat_prompt)
         )
+        if self.corpus.source_policy is not None:
+            system += (
+                "\nThe quote verifier handles governed catalogue prices and calculations. "
+                "For general policy replies use only policy evidence. Refuse product-specific "
+                "prices, stock or purchase approvals without verified supporting evidence."
+            )
         for _ in range(2):
             response = self.model.generate(ChatResponse, system=system, user=user)
             if response.status == "refuse":

@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from forgeai.documents import SUPPORTED_KINDS
+from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS
 from forgeai.model import CloudflareModel, ModelError, OllamaModel
 from forgeai.pipeline import BuildOptions, build_run, load_runtime
 
@@ -110,9 +110,14 @@ async def _save_inputs(request: Request, docs: Path) -> tuple[str, BuildOptions]
                 or "/" in name
                 or "\\" in name
                 or len(name.encode("utf-8")) > 200
-                or Path(name).suffix.lower() not in SUPPORTED_KINDS
+                or (
+                    Path(name).suffix.lower() not in SUPPORTED_KINDS
+                    and name != SOURCE_POLICY_FILENAME
+                )
             ):
-                raise HTTPException(422, "Use a plain PDF, TXT, MD, or CSV file name.")
+                raise HTTPException(
+                    422, f"Use a plain PDF, TXT, MD, CSV, or {SOURCE_POLICY_FILENAME} file name."
+                )
             if name.casefold() in names:
                 raise HTTPException(422, "Each uploaded file needs a distinct name.")
             names.add(name.casefold())

@@ -21,7 +21,9 @@ from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, Document, find_ex
 from forgeai.eval_grounding import SourceGrounding
 from forgeai.eval_questions import verify_extractive_question
 from forgeai.model import ModelClient, ModelError, read_prompt
+from forgeai.purchase_quote import prepare_purchase_quote
 from forgeai.refusals import declared_requests, refusal_topics, resembles_supported_request
+from forgeai.tools import ToolRegistry
 
 Category = Literal["single", "refusal", "ambiguous", "cross"]
 ExpectedStatus = Literal["answer", "refuse", "clarify"]
@@ -39,6 +41,7 @@ MAX_RECOVERY_BATCHES = 4
 MAX_WINDOW_EXCERPTS = 10
 MAX_EXCERPT_CHARS = 1_500
 MAX_WINDOW_CHARS = 6_000
+MAX_GOVERNED_QUOTE_PROBES = 64
 _CHOICE_SUBJECT = re.compile(
     r"^(?:(?:an?|the|only)\s+)?([^,.!?;:]{1,64}?)\s+"
     r"(?:can(?:not)?|may|must|is|are|do(?:es)?\s+not\s+require|"
@@ -132,6 +135,7 @@ class EvalSuite(Contract):
     catalogue_derived_ambiguities: int = 0
     prose_derived_ambiguities: int = 0
     source_derived_crosses: int = 0
+    governed_quote_crosses: int = 0
     verification_batches: int = 0
     recovery_batches: int = 0
     rejected_candidates: dict[str, int] = Field(default_factory=dict)
@@ -740,6 +744,66 @@ def _catalogue_single(lookup: CatalogueLookupCase, grounding: SourceGrounding) -
     return grounding.canonicalize(_case_from_draft(draft, "single", excerpts))
 
 
+def _governed_quote_cases(corpus: Corpus, requirements: Requirements) -> list[EvalCase]:
+    policy = corpus.source_policy
+    if policy is None:
+        return []
+    tools = {item.tool_id for item in requirements.tools}
+    if not {"csv_lookup", "calculator"} <= tools:
+        return []
+    registry = ToolRegistry(corpus, tools)
+    documents = {document.id: document for document in corpus.documents}
+    by_path = {document.path: document for document in corpus.documents}
+    rows = (
+        (authority, row)
+        for authority in policy.catalogues
+        if authority.applies_on(policy.as_of)
+        for row in corpus.governed_rows[by_path[authority.path].id]
+    )
+    cases = []
+    seen = set()
+    for authority, row in islice(rows, MAX_GOVERNED_QUOTE_PROBES):
+        part = row.values["part_number"].strip()
+        key = unicodedata.normalize("NFKC", part).casefold()
+        if key in seen:
+            continue
+        unit = row.values["unit"].strip()
+        question = f"Quote 3 {'units' if unit.casefold() == 'each' else unit} of {part}"
+        plan = prepare_purchase_quote(question, registry)
+        if plan is None or plan.prepared is None:
+            question += f" from {authority.supplier}"
+            if authority.vessels:
+                question += f" for vessel {authority.vessels[0]}"
+            plan = prepare_purchase_quote(question, registry)
+        prepared = plan.prepared if plan is not None else None
+        if prepared is None:
+            continue
+        seen.add(key)
+        rate = f"{prepared.currency} {prepared.price:f}"
+        subtotal = f"{prepared.currency} {prepared.price * prepared.quantity:f}"
+        row_quote = prepared.row_chunk.text
+        policy_quote = prepared.policy_quote
+        row_anchor = {"ref": 1, "quote": row_quote}
+        policy_anchor = {"ref": 2, "quote": policy_quote}
+        draft = CaseDraft(
+            question=question,
+            expectation="Give the applicable unit price and verified subtotal with citations.",
+            facts=[
+                {"text": f"Unit price: {rate} per {prepared.unit}", "evidence": [row_anchor]},
+                {"text": f"Quote subtotal: {subtotal}", "evidence": [row_anchor, policy_anchor]},
+            ],
+        )
+        rule = prepared.policy_chunk
+        excerpts = {
+            1: _Excerpt(prepared.document, prepared.row_chunk, row_quote),
+            2: _Excerpt(documents[rule.document_id], rule, policy_quote),
+        }
+        cases.append(_case_from_draft(draft, "cross", excerpts))
+        if len(cases) == 2:
+            break
+    return cases
+
+
 def _prose_ambiguities(
     source_pairs: list[tuple[_SourceChoice, _SourceChoice]],
     existing: list[EvalCase],
@@ -837,7 +901,8 @@ def generate_suite(
             for item in corpus.documents
         ],
     )
-    if len(corpus.documents) < 2:
+    governed_quotes = _governed_quote_cases(corpus, requirements)
+    if len({chunk.document_id for chunk in corpus.chunks}) < 2 and not governed_quotes:
         raise EvalGenerationError("Cross-document cases require two usable sources.", suite)
     supported = [topic.topic for topic in requirements.topics if topic.status == "supported"]
     if not supported:
@@ -899,13 +964,16 @@ def generate_suite(
             if accepted == target:
                 continue
         if category == "cross":
+            suite.cases.extend(governed_quotes)
+            suite.governed_quote_crosses = len(governed_quotes)
             derived = grounding.pair_cross_cases(
                 [case for case in suite.cases if case.category == "single"],
-                limit=target,
+                limit=target - len(governed_quotes),
                 existing=suite.cases,
             )
             suite.cases.extend(derived)
-            accepted = suite.source_derived_crosses = len(derived)
+            suite.source_derived_crosses = len(derived)
+            accepted = len(governed_quotes) + len(derived)
             if accepted:
                 notify(category, accepted, target)
             if accepted == target:

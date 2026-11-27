@@ -2,6 +2,7 @@ import io
 import json
 import time
 import zipfile
+from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 
@@ -170,6 +171,28 @@ def test_rejected_uploads_leave_no_files(monkeypatch):
         monkeypatch.setattr(api, "MAX_UPLOAD_BYTES", 100)
         assert submit(client).status_code == 413
         assert list(client.app.state.workspace.iterdir()) == []
+
+
+def test_upload_passes_only_the_reserved_json_sidecar_to_the_factory(monkeypatch):
+    sample = Path(__file__).resolve().parents[1] / "examples" / "ship-spares" / "docs"
+    sidecar = (sample / api.SOURCE_POLICY_FILENAME).read_bytes()
+
+    def fake_build(brief, docs, out, model, *, options, progress):
+        assert (docs / api.SOURCE_POLICY_FILENAME).read_bytes() == sidecar
+        return SimpleNamespace(status="completed", stop_reason="tested")
+
+    monkeypatch.setenv("FORGEAI_PROVIDER", "ollama")
+    monkeypatch.delenv("FORGEAI_REVIEWER_TOKEN", raising=False)
+    monkeypatch.setattr(api, "build_run", fake_build)
+    with TestClient(api.create_app()) as client:
+        assert submit(client, name="settings.json", contents=sidecar).status_code == 422
+        response = client.post(
+            "/api/jobs",
+            data={"brief": "Calculate approved catalogue quote subtotals."},
+            files=[("files", (path.name, path.read_bytes())) for path in sample.iterdir()],
+        )
+        assert response.status_code == 202
+        assert wait_for_job(client, response.json()["id"])["run_status"] == "completed"
 
 
 @pytest.mark.parametrize("serve_web", [False, True])

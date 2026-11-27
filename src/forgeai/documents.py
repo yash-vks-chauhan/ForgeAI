@@ -9,13 +9,23 @@ import os
 import re
 import sqlite3
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
+from forgeai.source_policy import (
+    CATALOGUE_FIELDS,
+    SOURCE_POLICY_FILENAME,
+    SourcePolicy,
+    parse_source_policy,
+)
+
 SUPPORTED_KINDS = {".pdf": "pdf", ".txt": "txt", ".md": "md", ".csv": "csv"}
+_CURRENCY_CODE = re.compile(r"[a-zA-Z]{3}")
+_UNIT_PRICE = re.compile(r"[0-9]{1,10}(?:\.[0-9]{1,8})?")
 QUERY_STOP_WORDS = frozenset(
     "a an and are as at be been but by can could do does for from had has have how "
     "i if in is it of on or should that the their them these they this to was what "
@@ -72,6 +82,9 @@ class Corpus:
     chunks: list[Chunk]
     issues: list[InputIssue]
     csv_rows: dict[str, list[CsvRow]]
+    source_policy: SourcePolicy | None = None
+    governed_rows: dict[str, list[CsvRow]] = field(default_factory=dict)
+    governed_chunks: list[Chunk] = field(default_factory=list)
 
     def search(self, query: str, top_k: int = 4) -> list[Chunk]:
         """Return BM25-ranked chunks for the query's literal terms."""
@@ -118,8 +131,44 @@ def load_corpus(root: Path, chunk_words: int = 220, overlap_words: int = 30) -> 
         raise NotADirectoryError(root)
 
     corpus = Corpus(documents=[], chunks=[], issues=[], csv_rows={})
-    for source in _discover_sources(root, corpus.issues):
-        path = source.relative_to(root).as_posix()
+    sources = _discover_sources(root, corpus.issues)
+    authority_file = root / SOURCE_POLICY_FILENAME
+    if authority_file.is_symlink() or (authority_file.exists() and not authority_file.is_file()):
+        raise ValueError(f"{SOURCE_POLICY_FILENAME} must be a regular file at the document root.")
+
+    names = [source.relative_to(root).as_posix() for source in sources]
+    for name in [*names, *(issue.path for issue in corpus.issues)]:
+        if Path(name).name.casefold() == SOURCE_POLICY_FILENAME and name != SOURCE_POLICY_FILENAME:
+            raise ValueError(
+                f"Use the exact filename {SOURCE_POLICY_FILENAME} at the document root."
+            )
+    if authority_file.is_file() and SOURCE_POLICY_FILENAME not in names:
+        raise ValueError(f"Cannot read {SOURCE_POLICY_FILENAME} in the document folder.")
+
+    authority_data = authority_file.read_bytes() if SOURCE_POLICY_FILENAME in names else None
+    governed_paths = set()
+    if authority_data is not None:
+        corpus.source_policy = parse_source_policy(authority_data)
+        governed_paths = {entry.path for entry in corpus.source_policy.catalogues}
+        csv_paths = {name for name in names if Path(name).suffix.lower() == ".csv"}
+        if governed_paths != csv_paths:
+            undeclared = sorted(csv_paths - governed_paths)
+            missing = sorted(governed_paths - csv_paths)
+            if undeclared:
+                raise ValueError(
+                    f"Undeclared CSV catalogues in {SOURCE_POLICY_FILENAME}: {undeclared}."
+                )
+            raise ValueError(f"Missing CSV catalogues in {SOURCE_POLICY_FILENAME}: {missing}.")
+
+    pricing_path = corpus.source_policy.purchasing_policy if corpus.source_policy else None
+    for source, path in zip(sources, names, strict=True):
+        path_hash = hashlib.sha256(path.encode("utf-8", errors="surrogateescape")).hexdigest()
+        document_id = f"d-{path_hash[:16]}"
+        if path == SOURCE_POLICY_FILENAME:
+            assert authority_data is not None
+            digest = hashlib.sha256(authority_data).hexdigest()
+            corpus.documents.append(Document(document_id, path, digest, "source_policy"))
+            continue
         kind = SUPPORTED_KINDS.get(source.suffix.lower())
         if kind is None:
             corpus.issues.append(InputIssue(path, "unsupported file type"))
@@ -133,21 +182,19 @@ def load_corpus(root: Path, chunk_words: int = 220, overlap_words: int = 30) -> 
             )
             continue
 
-        path_hash = hashlib.sha256(path.encode("utf-8", errors="surrogateescape")).hexdigest()
-        document_id = f"d-{path_hash[:16]}"
         content_hash = hashlib.sha256(data).hexdigest()
         columns: tuple[str, ...] = ()
         rows: list[CsvRow] = []
+        # The governed formula and its citation must survive any generated retrieval settings.
+        words, overlap = (220, 60) if path == pricing_path else (chunk_words, overlap_words)
         try:
             if kind == "pdf":
-                chunks = _pdf_chunks(
-                    data, document_id, path, chunk_words, overlap_words, corpus.issues
-                )
+                chunks = _pdf_chunks(data, document_id, path, words, overlap, corpus.issues)
             elif kind == "csv":
                 columns, rows, chunks = _csv_chunks(data, document_id, path, corpus.issues)
             else:
                 text = data.decode("utf-8-sig")
-                chunks = _text_chunks(text, document_id, "text", "", chunk_words, overlap_words)
+                chunks = _text_chunks(text, document_id, "text", "", words, overlap)
         except UnicodeDecodeError:
             corpus.issues.append(InputIssue(path, "file is not valid UTF-8"))
             continue
@@ -163,12 +210,68 @@ def load_corpus(root: Path, chunk_words: int = 220, overlap_words: int = 30) -> 
             corpus.issues.append(InputIssue(path, reason))
             continue
         corpus.documents.append(Document(document_id, path, content_hash, kind, columns))
-        corpus.chunks.extend(chunks)
-        if kind == "csv":
-            corpus.csv_rows[document_id] = rows
+        if path in governed_paths:
+            _validate_governed_catalogue(path, columns, rows, chunks)
+            corpus.governed_rows[document_id] = rows
+            corpus.governed_chunks.extend(chunks)
+        else:
+            corpus.chunks.extend(chunks)
+            if kind == "csv":
+                corpus.csv_rows[document_id] = rows
 
+    if corpus.source_policy is not None:
+        policy_path = corpus.source_policy.purchasing_policy
+        if not any(
+            doc.path == policy_path and doc.kind in {"pdf", "md", "txt"} for doc in corpus.documents
+        ):
+            raise ValueError(
+                f"Purchasing policy {policy_path!r} must be a readable PDF, MD, or TXT file."
+            )
+        relevant_paths = governed_paths | {policy_path}
+        for issue in corpus.issues:
+            if issue.path in relevant_paths:
+                raise ValueError(f"Invalid governed input {issue.path!r}: {issue.reason}.")
     corpus.issues.sort(key=lambda issue: (issue.path, issue.reason))
     return corpus
+
+
+def _validate_governed_catalogue(
+    path: str, columns: tuple[str, ...], rows: list[CsvRow], chunks: list[Chunk]
+) -> None:
+    missing = CATALOGUE_FIELDS.difference(columns)
+    if missing:
+        raise ValueError(
+            f"Governed catalogue {path!r} is missing columns: {', '.join(sorted(missing))}."
+        )
+
+    identifiers = set()
+    for row, chunk in zip(rows, chunks, strict=True):
+        problem = _governed_row_issue(row, identifiers)
+        if problem:
+            raise ValueError(f"Invalid governed catalogue {path!r}, {chunk.locator}: {problem}.")
+        identifiers.add(row.values["part_number"].strip().casefold())
+
+
+def _governed_row_issue(row: CsvRow, identifiers: set[str]) -> str | None:
+    fields = {key: row.values[key].strip() for key in CATALOGUE_FIELDS}
+    limits = {"part_number": 128, "description": 512, "unit": 80, "currency": 3, "unit_price": 19}
+    for key, limit in limits.items():
+        value = fields[key]
+        if not value or not value.isprintable() or len(value) > limit:
+            return f"{key} must contain between 1 and {limit} printable characters"
+    part = fields["part_number"]
+    if any(character.isspace() for character in part) or not any(
+        character.isalnum() for character in part
+    ):
+        return "part_number must be a single identifier"
+    if part.casefold() in identifiers:
+        return "duplicate part_number"
+    if not _CURRENCY_CODE.fullmatch(fields["currency"]):
+        return "currency must be a three-letter code"
+    price = fields["unit_price"]
+    if not _UNIT_PRICE.fullmatch(price) or Decimal(price) > 10**9:
+        return "unit_price must be a nonnegative decimal up to 1000000000"
+    return None
 
 
 def _discover_sources(root: Path, issues: list[InputIssue]) -> list[Path]:

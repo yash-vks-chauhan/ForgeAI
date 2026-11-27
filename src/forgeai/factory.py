@@ -28,6 +28,7 @@ from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, find_exact_excerp
 from forgeai.intake_scope import preserve_explicit_topics
 from forgeai.model import ModelClient, ModelError, read_prompt
 from forgeai.policy_actions import documented_operation_clause
+from forgeai.purchase_quote import purchase_pricing_evidence
 
 MAX_EVIDENCE_CHARS = 12_000
 COVERAGE_BATCH_SIZE = 4
@@ -66,6 +67,11 @@ _MISSING_RULE = re.compile(
     r"\b(?:not (?:covered|documented|specified|stated|required)|"
     r"no (?:procedure|instructions?|rules?)|(?:does|do) not (?:describe|specify|state))\b",
     re.IGNORECASE,
+)
+_PURCHASE_QUOTE_TASK = re.compile(
+    r"\b(?:calculat\w*|comput\w*|prepar\w*|generat\w*|produc\w*|return\w*|verif\w*)"
+    r"\b[^.!?\n]{0,70}\b(?:quotes?|subtotals?)\b|\bquote (?:totals?|subtotals?)\b",
+    re.I,
 )
 
 
@@ -455,6 +461,22 @@ def _select_tools(
                 reason=f"{supported[tool.topic_number - 1]}: {tool.reason}",
             ),
         )
+    policy = corpus.source_policy
+    purchase_topic = next(
+        (topic for topic in supported if _PURCHASE_QUOTE_TASK.search(topic)), None
+    )
+    if (
+        policy is not None
+        and purchase_topic is not None
+        and _PURCHASE_QUOTE_TASK.search(brief)
+        and purchase_pricing_evidence(corpus) is not None
+    ):
+        tools["csv_lookup"] = ToolNeed(
+            tool_id="csv_lookup", reason=f"{purchase_topic}: verify the applicable catalogue row."
+        )
+        tools["calculator"] = ToolNeed(
+            tool_id="calculator", reason=f"{purchase_topic}: compute the documented subtotal."
+        )
     return list(tools.values())
 
 
@@ -484,6 +506,7 @@ def collect_requirements(
         "documents": [
             {"id": doc.id, "path": doc.path, "kind": doc.kind, "columns": list(doc.columns)}
             for doc in corpus.documents
+            if doc.kind != "source_policy"
         ],
         "excerpts": _evidence(_survey(corpus, brief)),
     }

@@ -84,21 +84,19 @@ def _build(args: argparse.Namespace) -> int:
 def _chat(args: argparse.Namespace) -> int:
     model = OllamaModel(args.model) if args.model else None
     runtime = load_runtime(args.definition, model=model)
-    corpus = runtime.corpus
-    paths = {source.id: source.path for source in corpus.documents}
-    citations = {
-        chunk.id: f"{paths[chunk.document_id]}, {chunk.locator}" for chunk in corpus.chunks
-    }
 
     def respond(question: str) -> None:
         if not question.strip():
             raise ValueError("The question is empty.")
-        answer = runtime.answer(question)
+        answer, trace = runtime.answer_with_trace(question)
         if args.json_output:
             print(answer.model_dump_json())
         else:
             print(answer.text)
             if answer.citations:
+                citations = {
+                    item.chunk_id: f"{item.source_path}, {item.locator}" for item in trace.evidence
+                }
                 print("Sources:")
                 for citation in answer.citations:
                     print(f"  - {citations.get(citation, citation)}")

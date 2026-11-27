@@ -140,7 +140,9 @@ def load_runtime(definition_path: Path, model: ModelClient | None = None) -> Age
     if not docs.is_relative_to(path.parent):
         raise ValueError("The definition's document path must be within its run folder.")
     corpus = load_corpus(docs, definition.retrieval.chunk_words, definition.retrieval.overlap_words)
-    if definition.sources and source_manifest(corpus) != definition.sources:
+    if (definition.sources or corpus.source_policy is not None) and (
+        source_manifest(corpus) != definition.sources
+    ):
         raise ValueError(
             "The agent's document snapshot changed. Rebuild the agent from the new inputs."
         )

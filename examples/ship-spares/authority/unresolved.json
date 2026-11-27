@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-11-28",
+  "purchasing_policy": "purchasing-policy.md",
+  "catalogues": [
+    {
+      "path": "saltmere-r1.csv",
+      "supplier": "Saltmere Industrial",
+      "revision": "R1",
+      "status": "approved",
+      "effective_from": "2026-11-01",
+      "effective_to": "2026-12-31"
+    },
+    {
+      "path": "saltmere-r2.csv",
+      "supplier": "Saltmere Industrial",
+      "revision": "R2",
+      "status": "approved",
+      "effective_from": "2026-11-28",
+      "effective_to": "2027-02-28"
+    }
+  ]
+}
