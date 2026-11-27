@@ -191,6 +191,23 @@ def test_comparison_does_not_pick_another_item_or_ignore_conflicting_context(tmp
     assert try_loan_schedule(question, _corpus(tmp_path)) is None
 
 
+def test_named_item_scope_authorizes_a_verified_checkout_counter_comparison(tmp_path):
+    scope = {
+        "supported_topics": ["Due time", "Checkout counter", "Where is the foam grip available?"],
+        "excluded_topics": [],
+    }
+    definition = AgentDefinition(
+        system_prompt="Use policy.\n\nScope restrictions from intake:\n" + json.dumps(scope)
+    )
+
+    class NoModel:
+        def generate(self, *args, **kwargs):
+            pytest.fail("Each field is supported by the declared scope and verified source rules")
+
+    response = AgentRuntime(definition, _corpus(tmp_path), NoModel()).answer(COMPARISON)
+    assert response.status == "answer" and "10:55 local time" in response.text
+
+
 def test_missing_slot_clarifies_and_explicit_slot_answers(tmp_path):
     corpus = _corpus(tmp_path)
     unspecified = try_loan_schedule(

@@ -397,7 +397,9 @@ class AgentRuntime:
                 return _scope_refusal(trace)
             declared = all(
                 any(
-                    supports_policy_subject(self.definition.system_prompt, subject)
+                    supports_policy_subject(
+                        self.definition.system_prompt, subject, include_summary=True
+                    )
                     for subject in group
                 )
                 for group in schedule.policy_subjects

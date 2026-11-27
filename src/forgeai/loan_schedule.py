@@ -578,6 +578,6 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
         text,
         [*evidence, return_place, item_chunk],
         (item, place, slot.desk, *labels),
-        _ITEM_SCOPE,
+        (*_ITEM_SCOPE, f"{item} available"),
         _RETURN_PLACE_SCOPE,
     )
