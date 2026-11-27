@@ -115,6 +115,32 @@ def test_supported_paraphrase_uses_current_chunk_and_blind_judge(corpus):
     assert result.trace.stop_reason == "generated"
 
 
+@pytest.mark.parametrize("starts_with_question", [True, False])
+def test_judge_accepts_a_clarifying_question_before_grounded_branch_details(
+    corpus, starts_with_question
+):
+    case = EvalCase(
+        id="ambiguity-multi-option",
+        question="How long do my book loans last?",
+        category="ambiguous",
+        expected_status="clarify",
+        expectation="Ask the loan type and state the relevant rules for both possibilities.",
+    )
+    clarification = "Which type of loan applies?\n\n" if starts_with_question else ""
+    _, citation = _fact(corpus, "general.txt", "Standard book loans last 14 days.")
+    model = ScriptedModel(
+        {
+            "status": "clarify",
+            "text": clarification + "Standard book loans last 14 days.",
+            "citations": [citation],
+        },
+        {"in_scope": True},
+        _verdict(),
+    )
+    [result] = evaluate_suite(_definition(), corpus, model, EvalSuite(cases=[case])).results
+    assert result.outcome == ("pass" if starts_with_question else "fail")
+
+
 def test_hallucinated_citation_is_a_critical_failure(corpus):
     case, _ = _single(corpus)
     bad = {"status": "answer", "text": "14 days.", "citations": ["made-up"]}

@@ -3,6 +3,7 @@ import pytest
 from forgeai.documents import Chunk
 from forgeai.policy_limits import (
     try_documented_action_refusal,
+    try_documented_authorization,
     try_named_pickup_location,
     try_unlisted_loan_variant,
 )
@@ -27,6 +28,17 @@ def test_direct_request_refuses_both_documented_operations_and_cites_the_rule():
     assert result.response.citations == [guide.id]
 
 
+def test_then_before_second_action_does_not_hide_that_operation():
+    guide = _chunk(
+        "The public handbook does not authorize changing or confirming individual bookings."
+    )
+    result = try_documented_action_refusal(
+        "Please move my booking to Sunday and then confirm it.", [guide]
+    )
+    assert result is not None
+    assert result.response.text == "I can’t change or confirm individual bookings."
+
+
 @pytest.mark.parametrize(
     "question",
     [
@@ -40,6 +52,23 @@ def test_policy_questions_and_unrelated_actions_do_not_use_the_denial(question):
         "The public handbook does not authorize changing or confirming individual bookings."
     )
     assert try_documented_action_refusal(question, [guide]) is None
+
+
+def test_authority_yes_no_question_reports_explicit_restriction_without_performing_action():
+    guide = _chunk(
+        "The permit office does not authorize creating or confirming individual bookings."
+    )
+    result = try_documented_authorization(
+        "Can the permit office authorize individual bookings?", [guide]
+    )
+    assert result is not None
+    assert result.response.status == "answer"
+    assert result.response.text == "No. " + guide.text
+    assert result.response.citations == [guide.id]
+    assert (
+        try_documented_authorization("Can the field office authorize individual bookings?", [guide])
+        is None
+    )
 
 
 def test_partially_known_loan_inventory_states_the_confirmed_item_and_missing_size():
@@ -80,6 +109,19 @@ def test_lending_clause_and_compound_item_name_support_the_confirmed_fact(questi
     assert result.response.text.startswith("The safety room lends face shields.")
     assert "do not list sizes" in result.response.text
     assert result.response.citations == [guide.id]
+
+
+def test_unknown_item_feature_preserves_the_general_loan_policy():
+    guide = _chunk("The safety room lends protective jackets.")
+    question = "Can I get a long-sleeved protective jacket in the safety room?"
+    result = try_unlisted_loan_variant(question, [guide])
+    assert result is not None
+    assert result.response.text == (
+        "The safety room lends protective jackets. The supplied documents do not say whether a "
+        "long-sleeved option is available."
+    )
+    exact = _chunk("Protective jackets with long sleeves are available at reception.", "annex")
+    assert try_unlisted_loan_variant(question, [guide, exact]) is None
 
 
 def test_example_inventory_and_denial_do_not_become_operating_policies():

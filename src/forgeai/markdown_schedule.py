@@ -11,6 +11,7 @@ from itertools import groupby
 from forgeai.ambiguity import question_tokens
 from forgeai.documents import Chunk, Corpus, Document
 from forgeai.eval_grounding import _source_passages
+from forgeai.policy_deadlines import _policy_sections
 
 _SLOT_HEADERS = {"slot", "slot id", "slot code"}
 _VENUE_HEADERS = {"venue", "location"}
@@ -36,6 +37,7 @@ class MarkdownScheduleCase:
     options: tuple[MarkdownScheduleOption, MarkdownScheduleOption]
     expectation: str
     clarification: str
+    venue: str
 
     def matches(self, question: str) -> bool:
         """Match the derived question without interpreting added slot details."""
@@ -89,8 +91,11 @@ def _venue_cases(
             if "|" in line:
                 anchors.setdefault(line.strip(), chunk)
 
-    for passage in _source_passages(chunks):
-        for headers, table in _schedule_tables(passage):
+    sections = (
+        section for passage in _source_passages(chunks) for section in _policy_sections(passage)
+    )
+    for section in sections:
+        for headers, table in _schedule_tables(section):
             matches = [
                 [index for index, name in enumerate(headers) if name in accepted]
                 for accepted in (_SLOT_HEADERS, _VENUE_HEADERS, _OPEN_HEADERS, _CLOSE_HEADERS)
@@ -157,6 +162,7 @@ def _schedule_case(
         (first, second),
         f"Ask for the user's slot at {site}. The listed options are {first.label} and {second.label}.",
         f"Which slot at {site} are you assigned to, {first.label} or {second.label}?",
+        site,
     )
 
 

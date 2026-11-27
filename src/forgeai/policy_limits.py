@@ -60,27 +60,33 @@ _COMMAND = re.compile(
     re.IGNORECASE,
 )
 _FOLLOWUP = re.compile(
-    rf"\band (?:please )?(?:(?P<verb>{_VERBS})\b|tell me (?:it(?:['’]s| is)|it was) "
+    rf"\band (?:then )?(?:please )?(?:(?P<verb>{_VERBS})\b|tell me (?:it(?:['’]s| is)|it was) "
     r"(?P<confirmation>confirmed|verified))",
     re.IGNORECASE,
 )
 _DENIAL = re.compile(
-    rf"{_NOUN} does not (?:authori[sz]e|allow|permit) "
+    rf"(?P<issuer>{_NOUN}?) does not (?:authori[sz]e|allow|permit) "
     rf"(?P<actions>(?:{_RULE_VERBS})(?:\s*(?:,?\s+or|,)\s+(?:{_RULE_VERBS}))*) "
     rf"(?P<object>{_NOUN})\.",
     re.IGNORECASE,
 )
+_AUTHORIZATION_QUERY = re.compile(
+    r"(?:can|does) [^?]+ (?:authori[sz]e|allow|permit) [^?]+\?", re.IGNORECASE
+)
 _ITEM_FAMILY = r"(?:loan|loaner|borrowable) "
 _SIZE = r"(?:extra[- ](?:small|large)|small|medium|large|xxs|xs|xl|xxl|2xl|3xl)"
+_SIZE_VARIANT = rf"(?:(?:adult|child|junior|youth) )?{_SIZE}"
+_FEATURE_VARIANT = r"(?:[a-z]+[- ](?:sleeved|handled|lined|coated|sized)|sleeveless|waterproof)"
+_VARIANT_ADJECTIVE = rf"(?:{_SIZE_VARIANT}|{_FEATURE_VARIANT})"
 _VARIANT = re.compile(
     rf"^does (?P<location>{_NOUN}?) (?:have|lend|offer|provide|stock) "
-    rf"(?:size )?(?P<variant>(?:(?:adult|child|junior|youth) )?{_SIZE}) (?P<item>{_NOUN}?)"
+    rf"(?:an? )?(?:size )?(?P<variant>{_VARIANT_ADJECTIVE}) (?P<item>{_NOUN}?)"
     r"(?: (?:that (?:i|we) can borrow|to borrow|for (?:my|our) [\w-]+)){0,2}\?$",
     re.IGNORECASE,
 )
 _BORROW_VARIANT = re.compile(
-    rf"^(?:can|may) (?:i|we) borrow (?:size )?(?P<variant>(?:(?:adult|child|junior|youth) )?{_SIZE}) "
-    rf"(?P<item>{_NOUN}?) (?:at|from) (?P<location>{_NOUN})\?$",
+    rf"^(?:can|may) (?:i|we) (?:borrow|get|collect|pick up) (?:an? )?(?:size )?"
+    rf"(?P<variant>{_VARIANT_ADJECTIVE}) (?P<item>{_NOUN}?) (?:at|from|in) (?P<location>{_NOUN})\?$",
     re.IGNORECASE,
 )
 _STOCK = re.compile(
@@ -174,21 +180,23 @@ def try_documented_action_refusal(question: str, chunks: list[Chunk]) -> ScopedP
 
 
 def try_unlisted_loan_variant(question: str, chunks: list[Chunk]) -> ScopedPolicyReply | None:
-    """Confirm the loan item and mark the requested size undocumented when its sources are silent."""
+    """Confirm the loan item and mark a requested variant undocumented when sources are silent."""
     normalized = " ".join(question.split())
     request = _VARIANT.fullmatch(normalized) or _BORROW_VARIANT.fullmatch(normalized)
     if request is None:
         return None
     item_forms = choice_forms(request["item"].casefold())
+    variant = request["variant"].casefold()
+    size = re.fullmatch(_SIZE_VARIANT, variant) is not None
     match = None
     for chunk in chunks:
-        if chunk.locator.startswith("row ") and _VARIANT_WORDS.search(chunk.text):
+        if chunk.locator.startswith("row ") and _mentions_variant(chunk.text, variant, size):
             if any(_phrase_in(item, chunk.text) for item in item_forms):
                 return None
     for chunk, heading, clause in _phrases(chunks):
         if not any(_phrase_in(item, clause) for item in item_forms):
             continue
-        if _VARIANT_WORDS.search(clause):
+        if _mentions_variant(clause, variant, size):
             return None
         stock = _STOCK.fullmatch(clause)
         if stock is not None and stock["location"].casefold() == request["location"].casefold():
@@ -199,10 +207,11 @@ def try_unlisted_loan_variant(question: str, chunks: list[Chunk]) -> ScopedPolic
     chunk, heading, stock = match
     verb = stock["stock"] or stock["lend"]
     confirmed = f"{stock['location']} {verb} {stock['family'] or ''}{stock['item']}"
-    text = (
-        f"{confirmed[0].upper()}{confirmed[1:]}. The supplied documents do not list sizes for "
-        f"{request['item'].casefold()}, so I can’t confirm availability in {request['variant']}."
-    )
+    if size:
+        gap = f"do not list sizes for {request['item'].casefold()}, so I can’t confirm availability in {variant}."
+    else:
+        gap = f"do not say whether a {variant} option is available."
+    text = f"{confirmed[0].upper()}{confirmed[1:]}. The supplied documents {gap}"
     subjects = [f"loan {stock['item']}", f"lend {stock['item']}", f"borrow {stock['item']}"]
     if group := _LOAN_GROUP.search(heading):
         subjects.append(f"loan {group[1]}")
@@ -211,8 +220,25 @@ def try_unlisted_loan_variant(question: str, chunks: list[Chunk]) -> ScopedPolic
         ChatResponse(status="answer", text=text, citations=[chunk.id]),
         (chunk,),
         policy_subjects=tuple(subjects),
-        policy_entities=(request["item"], request["location"], request["variant"], "size", "stock"),
+        policy_entities=(
+            request["item"],
+            request["location"],
+            variant,
+            "size" if size else "style",
+            "stock",
+        ),
     )
+
+
+def _mentions_variant(text: str, variant: str, size: bool) -> bool:
+    if size:
+        return _VARIANT_WORDS.search(text) is not None
+    phrase = variant.replace("-", " ")
+    options = {phrase}
+    if phrase.endswith("ed"):
+        options.update(choice_forms(phrase[:-1]))
+    flattened = text.replace("-", " ")
+    return any(_phrase_in(value, flattened) for value in options)
 
 
 def try_named_pickup_location(question: str, chunks: list[Chunk]) -> ScopedPolicyReply | None:
@@ -232,6 +258,33 @@ def try_named_pickup_location(question: str, chunks: list[Chunk]) -> ScopedPolic
     return ScopedPolicyReply(
         ChatResponse(status="answer", text=clause, citations=[chunk.id]),
         (chunk,),
-        policy_subjects=(f"available at each {place_kind}", f"{name} availability"),
+        policy_subjects=(
+            f"available at each {place_kind}",
+            f"{name} availability",
+            f"{place_kind} usage",
+        ),
         policy_entities=(name, rule["place"], "pickup location", "collection location"),
     )
+
+
+def try_documented_authorization(question: str, chunks: list[Chunk]) -> ScopedPolicyReply | None:
+    """Answer a policy question about a named issuer's explicit restriction."""
+    normalized = " ".join(question.casefold().split())
+    if not _AUTHORIZATION_QUERY.fullmatch(normalized):
+        return None
+    for chunk, _, clause in _phrases(chunks):
+        rule = _DENIAL.fullmatch(clause)
+        if rule is None:
+            continue
+        issuer = re.escape(rule["issuer"].casefold())
+        item = re.escape(rule["object"].casefold())
+        if re.fullmatch(
+            rf"(?:can|does) {issuer} (?:authori[sz]e|allow|permit) {item}\?", normalized
+        ):
+            return ScopedPolicyReply(
+                ChatResponse(status="answer", text=f"No. {clause}", citations=[chunk.id]),
+                (chunk,),
+                policy_subjects=(f"authorize {rule['object']}", f"allow {rule['object']}"),
+                policy_entities=(rule["issuer"], f"policy on {rule['object']}"),
+            )
+    return None

@@ -76,20 +76,32 @@ _RETURN_LOCATION = re.compile(
     re.I,
 )
 _AGGREGATE = re.compile(
-    rf"how many (?P<unit>{_UNIT}) (?:are|will be) (?:approved for release|released) "
-    rf"across all (?P<day>{_DAY}) slots,? and (?:what(?:'s| is) the )?latest "
-    rf"(?P<item>{_UNIT}) return time (?:that day|(?:on )?(?P=day))\?",
+    rf"(?:how many (?P<unit>{_UNIT}) (?:are|will be) |"
+    rf"what(?:'s| is) the (?:total )?number of (?P<total_unit>{_UNIT}) )"
+    r"(?:approved for release|released)"
+    rf"(?: across (?:all )?(?P<slot_day>{_DAY}) slots| (?:on|for) (?P<count_day>{_DAY}))?"
+    r",? and (?:what(?:'s| is) the )?latest "
+    rf"(?:(?P<item>{_UNIT}) )?return time(?: that day| (?:on |for )?(?P<return_day>{_DAY}))?\?",
     re.I,
 )
+_COLLECT = r"(?:collect|get|pick up)"
+_DESK = r"(?:desk|counter|location)"
 _ITEM_AND_RETURN = re.compile(
-    rf"can (?:i|we) (?:collect|get|pick up) (?:an? |the )?(?P<item>{_PLACE}) "
-    rf"at the same (?:desk|counter|location) as (?:my|our|the) (?P<unit>{_UNIT})\? "
-    r"where should (?:i|we) (?:return |bring )(?:my|our|the) (?P=unit)(?: back)?,? and when\?",
+    rf"can (?:i|we) {_COLLECT} (?:an? |the )?(?P<item>{_PLACE}) "
+    rf"(?:at the same {_DESK} as|where (?:i|we) {_COLLECT}) (?:my|our|the) (?P<unit>{_UNIT})\? "
+    r"(?:where should (?:i|we) (?:return|bring) (?:my|our|the) (?P=unit)(?: back)?,? and when|"
+    rf"(?:at which {_DESK} and by what time|by what time and at which {_DESK}) "
+    r"should (?:i|we) return (?:my|our|the) (?P=unit))\?",
     re.I,
 )
 _DUE_QUERY = re.compile(
-    rf"(?:when is (?:my|our|the) (?P<unit>{_UNIT}) due(?: back)?|"
+    rf"(?:(?:when|(?:at )?what time) is (?:my|our|the) (?P<unit>{_UNIT}) due(?: back)?|"
     rf"when (?:should|do|must) (?:i|we) return (?:my|our|the) (?P<return_unit>{_UNIT}))\?",
+    re.I,
+)
+_CALENDAR_CONTEXT = re.compile(
+    rf"(?P<context>(?:for|on) {_DAY}(?: at (?P<day_location>{_PLACE}))?|"
+    rf"(?:for|at) (?P<location_day>{_PLACE}) on {_DAY}), ",
     re.I,
 )
 _LOAN_CONTEXT = re.compile(
@@ -101,6 +113,7 @@ _DUE_SCOPE = ("due time", "return time", "return deadline")
 _RELEASE_SCOPE = (
     "are released",
     "approved for release",
+    "approved release",
     "release counts",
     "released quantities",
     "release quantities",
@@ -328,10 +341,13 @@ def _revise(
     )
 
 
-def _read_policies(sources: list[tuple[list[Chunk], str]], unit: str):
+def _read_policies(
+    sources: list[tuple[list[Chunk], str]], schedule_unit: str, requested_unit: str | None
+):
     durations: dict[str, dict[int, Chunk]] = defaultdict(dict)
     items: dict[str, dict[str, tuple[str, Chunk]]] = defaultdict(dict)
-    destination = None
+    destinations = {}
+    observed_units = set()
     for chunks, passage in sources:
         for section in _policy_sections(passage):
             for quote in _clauses(section):
@@ -340,17 +356,24 @@ def _read_policies(sources: list[tuple[list[Chunk], str]], unit: str):
                 if chunk is None:
                     continue
                 if deadline := _RETURN.fullmatch(normalized):
-                    if _key(deadline["unit"]) == _key(unit):
+                    unit = deadline["unit"].casefold()
+                    if (requested_unit is None or unit == requested_unit) and _matches_unit(
+                        schedule_unit, unit
+                    ):
                         minutes = int(deadline["minutes"])
                         if minutes < 24 * 60:
+                            observed_units.add(unit)
                             durations[_key(deadline["desk"])][minutes] = chunk
                 if availability := _AVAILABLE.fullmatch(normalized):
                     place = availability["place"]
                     items[_key(availability["label"])][_key(place)] = (place, chunk)
                 if return_place := _RETURN_LOCATION.fullmatch(normalized):
-                    if _key(return_place["unit"] or return_place["returned"]) == _key(unit):
-                        destination = chunk
-    return durations, items, destination
+                    name = return_place["unit"] or return_place["returned"]
+                    destinations[name.casefold()] = chunk
+    if len(observed_units) != 1:
+        return None
+    (unit,) = observed_units
+    return unit, durations, items, destinations.get(unit)
 
 
 def _matches_unit(plural: str, singular: str) -> bool:
@@ -364,11 +387,16 @@ def _day_slots(slots: tuple[_LoanSlot, ...], day: str) -> list[_LoanSlot]:
     return possibilities if len({_key(slot.day_ref) for slot in possibilities}) == 1 else []
 
 
+def _weekdays(text: str) -> set[str]:
+    words = set(question_tokens(text))
+    return {day for day in _WEEKDAYS if day.casefold() in words}
+
+
 def _named_slots(slots: tuple[_LoanSlot, ...], context: str) -> list[_LoanSlot]:
     query = f" {_key(context)} "
     explicit = [slot for slot in slots if f" {_key(slot.label)} " in query]
     venue_keys = {_key(slot.venue) for slot in slots if f" {_key(slot.venue)} " in query}
-    days = [day for day in _WEEKDAYS if f" {day.casefold()} " in query]
+    days = _weekdays(context)
     if len(explicit) > 1 or len(days) > 1 or len(venue_keys) > 1:
         return []
     if not explicit and not venue_keys:
@@ -377,8 +405,8 @@ def _named_slots(slots: tuple[_LoanSlot, ...], context: str) -> list[_LoanSlot]:
     if venue_keys:
         selected = [slot for slot in selected if _key(slot.venue) in venue_keys]
     if days:
-        allowed = _day_slots(tuple(selected), days[0])
-        selected = [slot for slot in selected if slot in allowed]
+        (day,) = days
+        selected = _day_slots(tuple(selected), day)
     if len(selected) > 1:
         segments = {part for part in ("morning", "afternoon", "evening") if f" {part} " in query}
         if segments:
@@ -411,14 +439,28 @@ def _result(
 def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | None:
     """Resolve a concrete slot question only when every necessary policy is evidenced."""
     query = " ".join(question.replace("’", "'").split())
-    context = _LOAN_CONTEXT.match(query)
-    if context:
-        query = query[context.end() :]
+    calendar = _CALENDAR_CONTEXT.match(query)
+    context_match = calendar or _LOAN_CONTEXT.match(query)
+    context = context_match["context"] if context_match else ""
+    if context_match:
+        query = query[context_match.end() :]
     aggregate = _AGGREGATE.fullmatch(query)
     item_query = _ITEM_AND_RETURN.fullmatch(query)
     due_query = _DUE_QUERY.fullmatch(query)
     if not aggregate and (not context or not (item_query or due_query)):
         return None
+    if aggregate:
+        if calendar and (calendar["day_location"] or calendar["location_day"]):
+            return None
+        days = _weekdays(context)
+        days.update(
+            aggregate[key].title()
+            for key in ("slot_day", "count_day", "return_day")
+            if aggregate[key]
+        )
+        if len(days) != 1:
+            return None
+        (aggregate_day,) = days
 
     chunks_by_doc: dict[str, list[Chunk]] = defaultdict(list)
     for chunk in corpus.chunks:
@@ -432,12 +474,24 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
     if len(schedules) != 1:
         return None
     schedule = schedules[0]
-    unit = aggregate["item"] if aggregate else (item_query or due_query).group("unit")
-    if unit is None and due_query is not None:
-        unit = due_query["return_unit"]
-    if unit is None or not _matches_unit(schedule.unit, unit.casefold()):
-        return None
-    if aggregate and _key(aggregate["unit"]) != _key(schedule.unit):
+    if aggregate:
+        context_words = f" {_key(context)} "
+        if any(
+            f" {_key(label)} " in context_words
+            for slot in schedule.slots
+            for label in (slot.venue, slot.label)
+        ):
+            return None
+        count_unit = aggregate["unit"] or aggregate["total_unit"]
+        if _key(count_unit) != _key(schedule.unit):
+            return None
+        requested_unit = aggregate["item"]
+    elif item_query:
+        requested_unit = item_query["unit"]
+    else:
+        assert due_query is not None
+        requested_unit = due_query["unit"] or due_query["return_unit"]
+    if requested_unit and not _matches_unit(schedule.unit, requested_unit.casefold()):
         return None
     sources = [
         (chunks_by_doc[doc.id], section)
@@ -449,13 +503,18 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
     if revised is None:
         return None
     slots = (
-        _day_slots(revised.slots, aggregate["day"])
+        _day_slots(revised.slots, aggregate_day)
         if aggregate
-        else _named_slots(revised.slots, context["context"])
+        else _named_slots(revised.slots, context)
     )
     if not slots:
         return None
-    durations, items, return_place = _read_policies(sources, unit)
+    policies = _read_policies(
+        sources, schedule.unit, requested_unit.casefold() if requested_unit else None
+    )
+    if policies is None:
+        return None
+    unit, durations, items, return_place = policies
     evidence = []
     returns = []
     for slot in slots:
@@ -485,7 +544,7 @@ def try_loan_schedule(question: str, corpus: Corpus) -> LoanScheduleResult | Non
             text,
             evidence,
             (f"{unit} count", f"{unit} return", *labels, *(slot.desk for slot in leaders)),
-            _RELEASE_SCOPE,
+            (*_RELEASE_SCOPE, f"planned {unit} count"),
             _RETURN_PLACE_SCOPE,
         )
 

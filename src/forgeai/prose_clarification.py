@@ -304,6 +304,9 @@ def try_prose_clarification(
                     citations=[chunk.id for chunk in evidence],
                 ),
                 evidence,
+                policy_subject="loan windows",
+                policy_entities=(schedule.venue, *(option.label for option in schedule.options)),
+                scope_alternatives=("opening time", "closing time", "slot timing"),
             )
     if normalized.startswith(("how long after ", "how long before ")):
         deadlines = {}
@@ -316,6 +319,9 @@ def try_prose_clarification(
             return ProseClarification(
                 ChatResponse(status="clarify", text=contrast.clarification, citations=[chunk.id]),
                 (chunk,),
+                policy_subject="due time",
+                policy_entities=tuple(option.label for option in contrast.options),
+                scope_alternatives=("return deadline", "return time"),
             )
     if normalized.startswith(("where ", "which desk ", "which location ")):
         aliases = {}

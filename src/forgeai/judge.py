@@ -283,7 +283,9 @@ def _failure(
             return "prompt_defect", "The response changed a numeric value in an expected fact."
         if any(fact.semantic_status != "supported" for fact in details.facts):
             return "prompt_defect", "The answer missed or contradicted one or more expected facts."
-    if response.status == "clarify" and not response.text.rstrip().endswith(("?", "？")):
+    if response.status == "clarify" and not any(
+        line.rstrip().endswith(("?", "？")) for line in response.text.splitlines()
+    ):
         return "prompt_defect", "The clarification did not ask a question."
     if not details.behavior_matches:
         category = "wrong_refusal" if case.expected_status == "refuse" else "prompt_defect"

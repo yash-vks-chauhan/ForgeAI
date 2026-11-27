@@ -18,6 +18,7 @@ from forgeai.model import read_prompt
 from forgeai.policy_availability import try_policy_availability
 from forgeai.policy_limits import (
     try_documented_action_refusal,
+    try_documented_authorization,
     try_named_pickup_location,
     try_unlisted_loan_variant,
 )
@@ -440,9 +441,11 @@ class AgentRuntime:
         denied = try_documented_action_refusal(question, self.corpus.chunks)
         if denied is not None:
             return self._source_reply(denied.response, denied.evidence, trace)
-        policy_detail = try_unlisted_loan_variant(
-            question, self.corpus.chunks
-        ) or try_named_pickup_location(question, self.corpus.chunks)
+        policy_detail = (
+            try_unlisted_loan_variant(question, self.corpus.chunks)
+            or try_named_pickup_location(question, self.corpus.chunks)
+            or try_documented_authorization(question, self.corpus.chunks)
+        )
         if policy_detail is not None:
             scope_terms = (*policy_detail.policy_entities, *policy_detail.policy_subjects)
             if excludes_policy_subjects(self.definition.system_prompt, *scope_terms):

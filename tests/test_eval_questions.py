@@ -361,6 +361,31 @@ def test_relative_remainder_requires_a_named_set_for_standalone_question():
     )
 
 
+def test_direction_to_ask_for_identity_is_not_an_answer_key_for_identity():
+    assert not verify_extractive_question(
+        make_case(
+            "What item is the visitor asking about when they use the shared name?",
+            "Ask which item the visitor wants when they use the shared name.",
+        )
+    )
+
+
+@pytest.mark.parametrize("category", ["single", "cross"])
+def test_every_expected_fact_must_relate_to_the_question(category):
+    desk = make_case(
+        "Can the service desk authorize individual bookings?",
+        "The service desk does not authorize individual bookings.",
+    )
+    unrelated = make_case(
+        "Where are spare cables stored?",
+        "Spare cables are stored at reception.",
+    )
+    with_unrelated_fact = desk.model_copy(
+        update={"category": category, "facts": [*desk.facts, *unrelated.facts]}
+    )
+    assert not verify_extractive_question(with_unrelated_fact)
+
+
 @pytest.mark.parametrize(
     ("question", "quote", "valid"),
     [

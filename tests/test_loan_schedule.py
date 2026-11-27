@@ -58,7 +58,39 @@ def test_release_totals_use_revisions_and_include_unchanged_slots(tmp_path):
     assert set(result.response.citations) == {c.id for c in corpus.chunks}
     due, release, location = result.policy_subjects
     assert "due time" in due and "are released" in release and "checkout desk" in location
+    assert "planned kit count" in release and "approved release" in release
     assert {"A-1", "kit count", "Main Counter"} <= set(result.policy_entities)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "For Monday, what is the total number of kits approved for release, and what is the latest return time?",
+        "On Monday, how many kits are released and what's the latest kit return time?",
+        "How many kits are approved for release on Monday, and what is the latest return time that day?",
+        "I'm helping with the Monday loans. What is the total number of kits released, and what is the latest return time?",
+    ],
+)
+def test_aggregate_accepts_one_explicit_weekday_and_an_unnamed_return_item(tmp_path, question):
+    result = try_loan_schedule(question, _corpus(tmp_path))
+    assert result is not None and result.response.status == "answer"
+    assert "11 kits are approved" in result.response.text
+    assert "16:45 local time at Main Counter" in result.response.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the total number of kits approved for release, and what is the latest return time?",
+        "For Monday, what is the total number of kits released, and what is the latest return time on Tuesday?",
+        "For Monday, what is the total number of kits released across all Tuesday slots, and what is the latest return time?",
+        "For Monday, what is the total number of kits approved for release, and what is the latest tool return time?",
+        "For Monday at Birch Studio, what is the total number of kits released, and what is the latest return time?",
+        "I'm helping with the Birch Studio loans on Monday. How many kits are released, and what is the latest return time?",
+    ],
+)
+def test_aggregate_defers_conflicting_and_scoped_weekdays(tmp_path, question):
+    assert try_loan_schedule(question, _corpus(tmp_path)) is None
 
 
 @pytest.mark.parametrize("schedule_name", ["instrument-plan", "Neighborhood instrument lending"])
@@ -124,6 +156,41 @@ def test_taking_an_item_to_a_location_does_not_alone_establish_return_policy(tmp
     assert try_loan_schedule(COMPARISON, _corpus(tmp_path, guide=guide)) is None
 
 
+@pytest.mark.parametrize(
+    ("context", "return_question"),
+    [
+        (
+            "For Tuesday at Birch Studio",
+            "At which counter and by what time should I return the kit?",
+        ),
+        (
+            "For Birch Studio on Tuesday",
+            "By what time and at which counter should I return the kit?",
+        ),
+    ],
+)
+def test_comparison_accepts_calendar_context_and_a_separate_where_and_when_question(
+    tmp_path, context, return_question
+):
+    question = f"{context}, can I collect a foam grip where I get the kit? {return_question}"
+    result = try_loan_schedule(question, _corpus(tmp_path))
+    assert result is not None and result.response.status == "answer"
+    assert result.response.text.startswith("No.")
+    assert "Return it to Store Counter by 10:55 local time" in result.response.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "For Tuesday at Birch Studio, can I collect a foam grip where I get the kit? At which counter and by what time should I return the gloves?",
+        "For Tuesday at Birch Studio on Monday, can I collect a foam grip where I get the kit? At which counter and by what time should I return the kit?",
+        "For Orchid Hall on Tuesday, can I collect a foam grip where I get the kit? At which counter and by what time should I return the kit?",
+    ],
+)
+def test_comparison_does_not_pick_another_item_or_ignore_conflicting_context(tmp_path, question):
+    assert try_loan_schedule(question, _corpus(tmp_path)) is None
+
+
 def test_missing_slot_clarifies_and_explicit_slot_answers(tmp_path):
     corpus = _corpus(tmp_path)
     unspecified = try_loan_schedule(
@@ -142,10 +209,22 @@ def test_missing_slot_clarifies_and_explicit_slot_answers(tmp_path):
     assert {"Orchard Hall", "A-1", "A-2"} <= set(unspecified.policy_entities)
 
 
+def test_due_time_with_calendar_context_clarifies_without_releasing_times(tmp_path):
+    result = try_loan_schedule(
+        "I'm coming to Orchard Hall on Monday. What time is my kit due back?", _corpus(tmp_path)
+    )
+    assert result is not None and result.response.status == "clarify"
+    assert (
+        result.response.text
+        == "Which Orchard Hall slot are you using, Monday morning (A-1) or Monday afternoon (A-2)?"
+    )
+
+
 @pytest.mark.parametrize(
     ("question", "excluded"),
     [
         (AGGREGATE, "Approved release quantities are outside scope."),
+        (AGGREGATE, "Approved release is outside scope."),
         (COMPARISON, "Do not disclose foam grip locations."),
     ],
 )
@@ -175,6 +254,26 @@ def test_explicitly_excluded_schedule_field_cannot_be_approved_by_model(
     assert response.status == "refuse"
     assert not response.citations
     assert trace.stop_reason == "out_of_scope"
+
+
+def test_verified_amendment_carries_forward_count_with_declared_field_scope(tmp_path):
+    scope = {
+        "supported_topics": ["Due time", "Default checkout counter", "Planned kit count"],
+        "excluded_topics": [],
+    }
+    definition = AgentDefinition(
+        system_prompt="Use policy.\n\nScope restrictions from intake:\n" + json.dumps(scope)
+    )
+
+    class NoModel:
+        def generate(self, *args, **kwargs):
+            pytest.fail(
+                "The verified policy and declared field scopes should resolve the aggregate"
+            )
+
+    response = AgentRuntime(definition, _corpus(tmp_path), NoModel()).answer(AGGREGATE)
+    assert response.status == "answer"
+    assert "11 kits are approved" in response.text
 
 
 @pytest.mark.parametrize(

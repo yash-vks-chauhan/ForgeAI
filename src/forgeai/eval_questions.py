@@ -40,6 +40,12 @@ _RELATIVE_REMAINDER = re.compile(
     r"(?:the status of )?(?P<group>the (?:other|remaining) [^?]+)\?$"
 )
 _REMAINDER_QUALIFIER = re.compile(r"\b(?:after|at|before|during|for|from|in|on|of|under)\b")
+_IDENTITY_QUESTION = re.compile(
+    r"^(?:what|which) (?:item|option|slot|type) (?:is|are|did|do|does)\b"
+)
+_REQUESTS_IDENTITY = re.compile(
+    r"^(?:please )?(?:ask|clarify|check) (?:which|what) (?:item|option|slot|type)\b"
+)
 _CONDITION = re.compile(
     r"(?!^when\b)\b(?:if|when|unless|assuming(?: that)?|given that)\s+([^?;,\n]+)"
 )
@@ -528,8 +534,8 @@ def verify_extractive_question(
     *,
     source_contains: Callable[[str, str], bool] | None = None,
 ) -> bool:
-    """Check a prose single against its quote and optionally verify document-level names."""
-    if case.category != "single" or case.expected_status != "answer":
+    """Check that each expected fact helps answer the requested information."""
+    if case.category not in {"single", "cross"} or case.expected_status != "answer":
         return True
 
     anchors = [ref for fact in case.facts for ref in fact.evidence]
@@ -537,6 +543,12 @@ def verify_extractive_question(
         return True
     if not anchors:
         return False
+    if len(case.facts) > 1:
+        focus = set(_words(case.question)) - _QUESTION_GENERIC
+        if any(not focus.intersection(_words(fact.text)) for fact in case.facts):
+            return False
+    if case.category == "cross":
+        return True
 
     original_question = unicodedata.normalize("NFKC", case.question)
     contextual, missing = _named_context(original_question, anchors, source_contains)
@@ -550,6 +562,10 @@ def verify_extractive_question(
         relative is not None
         and not _REMAINDER_QUALIFIER.search(relative["group"])
         and all(re.match(r"^the (?:other|remaining)\b", clause) for clause in clauses)
+    ):
+        return False
+    if _IDENTITY_QUESTION.match(question) and all(
+        _REQUESTS_IDENTITY.match(clause) for clause in clauses
     ):
         return False
     if re.search(
