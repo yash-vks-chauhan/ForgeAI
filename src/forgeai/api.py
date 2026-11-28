@@ -25,22 +25,33 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
 from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.catalogue_clarification import CatalogueFollowUp
+from forgeai.comparisons import regression
 from forgeai.contracts import Requirements
 from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS, load_corpus
 from forgeai.evalset import EvalSuite
 from forgeai.model import CloudflareModel, ModelError, OllamaModel
 from forgeai.pipeline import BuildOptions, build_run, load_runtime
+from forgeai.saved_agent import (
+    MAX_ARCHIVE_BYTES,
+    MAX_ARCHIVE_FILES,
+    MAX_SNAPSHOT_BYTES,
+    SnapshotMetadata,
+    make_snapshot,
+    read_snapshot,
+    signing_key,
+    unpack_snapshot,
+)
 from forgeai.suggested_questions import SUGGESTION_RESERVE_TARGET, generate_suggested_questions
 
 MAX_FILES = 12
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
-MAX_ARCHIVE_BYTES = 40 * 1024 * 1024
 MAX_BRIEF_CHARS = 4_000
 MAX_QUESTION_CHARS = 2_000
 JOB_TTL_SECONDS = 60 * 60
@@ -80,6 +91,7 @@ class Job:
     clarifications: dict[str, CatalogueFollowUp] = field(default_factory=dict)
     additional_suggestions: list[dict] = field(default_factory=list)
     suggestion_refills: int = 0
+    being_revised: bool = False
 
     @property
     def output(self) -> Path:
@@ -89,10 +101,29 @@ class Job:
     def archive(self) -> Path:
         return self.home / "artifacts.zip"
 
+    @property
+    def can_revise(self) -> bool:
+        if self.status != "completed" or self.run_status != "completed":
+            return False
+        files = ("agent.json", "brief.md", "evals.json", "requirements.json", "scorecards.json")
+        if not (self.output / "sources").is_dir() or not all(
+            (self.output / name).is_file() for name in files
+        ):
+            return False
+        review = _read_json(self.output / "regression.json")
+        return review is None or review.get("approval_eligible") is True
 
-async def _save_inputs(request: Request, docs: Path) -> tuple[str, BuildOptions]:
+
+async def _save_inputs(
+    request: Request, docs: Path, *, revision: bool = False
+) -> tuple[str, BuildOptions]:
     if request.headers.get("content-type", "").split(";", 1)[0] != "multipart/form-data":
-        raise HTTPException(415, "Upload the brief and documents as form data.")
+        message = (
+            "Upload revised source files as form data."
+            if revision
+            else ("Upload the brief and documents as form data.")
+        )
+        raise HTTPException(415, message)
 
     async def capped_stream():
         total = 0
@@ -103,7 +134,11 @@ async def _save_inputs(request: Request, docs: Path) -> tuple[str, BuildOptions]
             yield chunk
 
     parser = MultiPartParser(
-        request.headers, capped_stream(), max_files=MAX_FILES, max_fields=2, max_part_size=16_000
+        request.headers,
+        capped_stream(),
+        max_files=MAX_FILES,
+        max_fields=0 if revision else 2,
+        max_part_size=16_000,
     )
     try:
         form = await parser.parse()
@@ -113,8 +148,10 @@ async def _save_inputs(request: Request, docs: Path) -> tuple[str, BuildOptions]
         raise HTTPException(400, error.message) from error
 
     try:
-        brief = form.get("brief")
-        if not isinstance(brief, str) or not brief.strip() or len(brief) > MAX_BRIEF_CHARS:
+        brief = "" if revision else form.get("brief")
+        if not revision and (
+            not isinstance(brief, str) or not brief.strip() or len(brief) > MAX_BRIEF_CHARS
+        ):
             raise HTTPException(422, "Enter a brief of 1 to 4,000 characters.")
         tournament = form.get("tournament", "false")
         if tournament not in ("true", "false"):
@@ -157,11 +194,39 @@ async def _save_inputs(request: Request, docs: Path) -> tuple[str, BuildOptions]
         await form.close()
 
 
+def _keep_prior_sources(previous: Path, docs: Path) -> None:
+    retained = list(previous.iterdir())
+    uploaded = {file.name.casefold(): file for file in docs.iterdir()}
+    changed = set(uploaded)
+    for file in retained:
+        if file.is_symlink() or not file.is_file():
+            raise HTTPException(409, "This agent's source layout cannot be revised in the browser.")
+        incoming = uploaded.get(file.name.casefold())
+        if incoming is None:
+            shutil.copyfile(file, docs / file.name)
+        else:
+            if incoming.read_bytes() == file.read_bytes():
+                changed.remove(file.name.casefold())
+            if incoming.name != file.name:
+                # Case-only upload names should preserve existing evidence anchors.
+                incoming.rename(docs / file.name)
+    if not changed:
+        raise HTTPException(409, "The uploaded files already match this agent's sources.")
+    combined = list(docs.iterdir())
+    if len(combined) > MAX_FILES:
+        raise HTTPException(413, "The revised agent may contain up to 12 source files.")
+    if sum(file.stat().st_size for file in combined) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "The revised source set exceeds 12 MB.")
+
+
 def _write_archive(job: Job) -> None:
     files = [
         path for path in sorted(job.output.rglob("*")) if path.is_file() and not path.is_symlink()
     ]
-    if sum(path.stat().st_size for path in files) > MAX_ARCHIVE_BYTES:
+    if (
+        len(files) > MAX_ARCHIVE_FILES
+        or sum(path.stat().st_size for path in files) > MAX_ARCHIVE_BYTES
+    ):
         return
     with zipfile.ZipFile(job.archive, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in files:
@@ -220,7 +285,9 @@ def create_app() -> FastAPI:
             expired = [
                 key
                 for key, job in jobs.items()
-                if job.finished_at is not None and now - job.finished_at >= JOB_TTL_SECONDS
+                if job.finished_at is not None
+                and not job.being_revised
+                and now - job.finished_at >= JOB_TTL_SECONDS
             ]
             for key in expired:
                 shutil.rmtree(jobs.pop(key).home, ignore_errors=True)
@@ -258,7 +325,9 @@ def create_app() -> FastAPI:
             raise HTTPException(404, "The run was not found or has expired.")
         return job
 
-    def run_job(job: Job, brief: str, docs: Path, model, options: BuildOptions) -> None:
+    def run_job(
+        job: Job, brief: str, docs: Path, model, options: BuildOptions, parent: Job | None
+    ) -> None:
         def progress(message: str) -> None:
             with jobs_lock:
                 job.events.append(message[:500])
@@ -266,7 +335,21 @@ def create_app() -> FastAPI:
         result = None
         error_message = None
         try:
-            result = build_run(brief, docs, job.output, model, options=options, progress=progress)
+            if parent is None:
+                built = build_run(
+                    brief, docs, job.output, model, options=options, progress=progress
+                )
+                result = {"status": built.status, "stop_reason": built.stop_reason}
+            else:
+                result = regression(
+                    parent.output,
+                    docs,
+                    job.output,
+                    options=options,
+                    model=model,
+                    progress=progress,
+                    review_update=True,
+                )
             _write_archive(job)
         except ModelError as error:
             error_message = str(error)
@@ -279,9 +362,11 @@ def create_app() -> FastAPI:
                 job.status = "failed" if error_message else "completed"
                 job.error = error_message
                 if result is not None:
-                    job.run_status = result.status
-                    job.stop_reason = result.stop_reason
+                    job.run_status = result["status"]
+                    job.stop_reason = result["stop_reason"]
                 job.finished_at = time.monotonic()
+                if parent is not None:
+                    parent.being_revised = False
             inference_lock.release()
 
     application = FastAPI(title="ForgeAI", lifespan=lifespan)
@@ -301,8 +386,7 @@ def create_app() -> FastAPI:
             "reviewer_token_required": bool(reviewer_token),
         }
 
-    @application.post("/api/jobs", dependencies=[Depends(authenticate)], status_code=202)
-    async def start_job(request: Request) -> dict:
+    async def start_browser_job(request: Request, parent_id: str | None = None) -> dict:
         prune_jobs()
         if not inference_lock.acquire(blocking=False):
             raise HTTPException(409, "The server is busy with another build or chat request.")
@@ -310,32 +394,58 @@ def create_app() -> FastAPI:
         home = application.state.workspace / job_id
         docs = home / "inputs"
         started = False
+        parent = None
         try:
             with jobs_lock:
+                if parent_id is not None:
+                    prior = job_for(parent_id)
+                    if not prior.can_revise:
+                        raise HTTPException(
+                            409,
+                            "An agent with a completed evaluation is needed to test revised sources.",
+                        )
+                    parent = prior
+                    parent.being_revised = True
                 if len(jobs) >= MAX_JOBS:
                     raise HTTPException(
                         429, "The server has too many recent runs. Try again later."
                     )
             docs.mkdir(parents=True)
-            brief, options = await _save_inputs(request, docs)
+            brief, options = await _save_inputs(request, docs, revision=parent is not None)
+            if parent is not None:
+                await run_in_threadpool(_keep_prior_sources, parent.output / "sources", docs)
             options = replace(options, budget_seconds=budget_seconds)
             try:
                 model = configured_model()
             except ModelError as error:
                 raise HTTPException(503, str(error)) from error
             job = Job(home)
-            job.events.append("Inputs accepted.")
+            job.events.append(
+                "Revised sources accepted." if parent is not None else "Inputs accepted."
+            )
             with jobs_lock:
                 jobs[job_id] = job
-            application.state.executor.submit(run_job, job, brief, docs, model, options)
+            application.state.executor.submit(run_job, job, brief, docs, model, options, parent)
             started = True
             return {"id": job_id, "status": "running"}
         finally:
             if not started:
                 with jobs_lock:
                     jobs.pop(job_id, None)
+                    if parent is not None:
+                        parent.being_revised = False
                 shutil.rmtree(home, ignore_errors=True)
                 inference_lock.release()
+
+    @application.post("/api/jobs", dependencies=[Depends(authenticate)], status_code=202)
+    async def start_job(request: Request) -> dict:
+        return await start_browser_job(request)
+
+    @application.post(
+        "/api/jobs/{job_id}/revisions", dependencies=[Depends(authenticate)], status_code=202
+    )
+    async def start_revision(job_id: str, request: Request) -> dict:
+        return await start_browser_job(request, job_id)
 
     @application.get("/api/jobs/{job_id}", dependencies=[Depends(authenticate)])
     def job_status(job_id: str) -> dict:
@@ -358,9 +468,112 @@ def create_app() -> FastAPI:
                     requirements=_read_json(job.output / "requirements.json"),
                     report=_read_json(job.output / "report.json"),
                     scorecards=_read_json(job.output / "scorecards.json"),
+                    can_revise=job.can_revise,
+                    revision=_read_json(job.output / "regression.json"),
                     **_suggestion_state(job),
                 )
             return result
+
+    snapshot_secret = os.environ.get("FORGEAI_SNAPSHOT_SECRET", "").strip()
+    if not snapshot_secret and provider == "cloudflare":
+        snapshot_secret = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+    snapshot_restore_lock = Lock()
+
+    def snapshot_key() -> bytes:
+        try:
+            return signing_key(snapshot_secret)
+        except OSError as error:
+            LOGGER.exception("ForgeAI's snapshot signing key is unavailable")
+            raise HTTPException(503, "The server cannot save or open agents right now.") from error
+
+    @application.get("/api/jobs/{job_id}/snapshot", dependencies=[Depends(authenticate)])
+    def save_agent(job_id: str) -> Response:
+        prune_jobs()
+        with jobs_lock:
+            job = job_for(job_id)
+            if job.status != "completed" or not (job.output / "agent.json").is_file():
+                raise HTTPException(409, "This run has no generated agent to save.")
+            if not job.archive.is_file():
+                raise HTTPException(413, "This run is too large to save in this browser.")
+            metadata = SnapshotMetadata(
+                id=job_id,
+                run_status=job.run_status,
+                stop_reason=job.stop_reason,
+                events=list(job.events),
+                additional_suggestions=job.additional_suggestions,
+                suggestion_refills=job.suggestion_refills,
+            )
+            archive = job.archive.read_bytes()
+        try:
+            snapshot = make_snapshot(metadata, archive, snapshot_key())
+        except ValueError as error:
+            raise HTTPException(413, str(error)) from error
+        return Response(
+            snapshot, media_type="application/octet-stream", headers={"Cache-Control": "no-store"}
+        )
+
+    def restore_snapshot(body: bytearray) -> dict:
+        try:
+            metadata, archive = read_snapshot(body, snapshot_key())
+        except ValueError as error:
+            raise HTTPException(
+                422, "The saved agent is invalid or belongs to a different deployment."
+            ) from error
+        prune_jobs()
+        with jobs_lock:
+            if (running := jobs.get(metadata.id)) is not None:
+                return {"id": metadata.id, "status": running.status, "restored": False}
+            if len(jobs) >= MAX_JOBS:
+                raise HTTPException(429, "The server has too many recent runs. Try again later.")
+
+        workspace = application.state.workspace
+        home = workspace / metadata.id
+        with TemporaryDirectory(prefix="restore-", dir=workspace) as staged:
+            incoming = Job(Path(staged))
+            incoming.archive.write_bytes(archive)
+            try:
+                unpack_snapshot(incoming.archive, incoming.output)
+            except ValueError as error:
+                raise HTTPException(
+                    422, "The saved agent's artifacts could not be opened."
+                ) from error
+            with jobs_lock:
+                if (running := jobs.get(metadata.id)) is not None:
+                    return {"id": metadata.id, "status": running.status, "restored": False}
+                if len(jobs) >= MAX_JOBS:
+                    raise HTTPException(
+                        429, "The server has too many recent runs. Try again later."
+                    )
+                incoming.home.replace(home)
+                jobs[metadata.id] = Job(
+                    home,
+                    status="completed",
+                    events=deque(metadata.events, maxlen=60),
+                    finished_at=time.monotonic(),
+                    run_status=metadata.run_status,
+                    stop_reason=metadata.stop_reason,
+                    additional_suggestions=[
+                        item.model_dump(mode="json") for item in metadata.additional_suggestions
+                    ],
+                    suggestion_refills=metadata.suggestion_refills,
+                )
+        return {"id": metadata.id, "status": "completed", "restored": True}
+
+    @application.post("/api/jobs/restore", dependencies=[Depends(authenticate)])
+    async def open_saved_agent(request: Request) -> dict:
+        if request.headers.get("content-type", "").split(";", 1)[0] != "application/octet-stream":
+            raise HTTPException(415, "Open a saved ForgeAI agent snapshot.")
+        if not snapshot_restore_lock.acquire(blocking=False):
+            raise HTTPException(409, "Another saved agent is opening. Try again shortly.")
+        try:
+            body = bytearray()
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > MAX_SNAPSHOT_BYTES:
+                    raise HTTPException(413, "The saved agent exceeds the browser snapshot limit.")
+                body.extend(chunk)
+            return await run_in_threadpool(restore_snapshot, body)
+        finally:
+            snapshot_restore_lock.release()
 
     @application.post("/api/jobs/{job_id}/suggestions", dependencies=[Depends(authenticate)])
     def refill_suggestions(job_id: str, payload: SuggestionRefill) -> dict:

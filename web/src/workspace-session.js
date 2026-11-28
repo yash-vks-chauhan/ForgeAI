@@ -3,12 +3,14 @@ const previousRunKey = 'forgeai.activeRun'
 const statuses = new Set(['saved', 'running', 'completed', 'failed', 'expired'])
 const validId = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value)
 
-function emptyWorkspace() {
-  return { agents: [], active: null }
+export const emptyWorkspace = { agents: [], active: null }
+
+export function findAgent(workspace, runId) {
+  return workspace.agents.find((agent) => agent.versions.some((version) => version.id === runId))
 }
 
-function cleanChat(chat) {
-  if (!chat || !validId(chat.id) || !Array.isArray(chat.turns)) return null
+function cleanChat(chat, runId) {
+  if (!validId(chat?.id) || !Array.isArray(chat.turns)) return null
   const turns = chat.turns.flatMap((turn) => {
     if (typeof turn?.question !== 'string' || typeof turn.answer?.text !== 'string') return []
     const { answer } = turn
@@ -26,45 +28,67 @@ function cleanChat(chat) {
       },
     }]
   })
-  return { id: chat.id, turns }
+  return { id: chat.id, runId, turns }
+}
+
+function cleanVersion(version) {
+  if (!validId(version?.id)) return null
+  return {
+    id: version.id,
+    status: statuses.has(version.status) ? version.status : 'saved',
+    hasAgent: version.hasAgent === true,
+    stored: version.stored === true,
+    kind: version.kind === 'revision' ? 'revision' : 'initial',
+    parentId: validId(version.parentId) ? version.parentId : null,
+    approved: version.approved === true,
+  }
+}
+
+export function cleanWorkspace(data) {
+  const agents = (Array.isArray(data?.agents) ? data.agents : []).flatMap((agent) => {
+    if (!validId(agent?.id) || !Array.isArray(agent.chats)) return []
+    const versions = Array.isArray(agent.versions)
+      ? agent.versions.map(cleanVersion).filter(Boolean)
+      : [cleanVersion({ ...agent, approved: true })]
+    if (!versions.length) return []
+    const chats = agent.chats.flatMap((candidate) => {
+      const runId = candidate?.runId ?? agent.id
+      const chat = versions.some((version) => version.id === runId) && cleanChat(candidate, runId)
+      return chat ? [chat] : []
+    })
+    const currentId = versions.some((version) => version.id === agent.currentId)
+      ? agent.currentId : versions[0].id
+    return [{
+      id: agent.id,
+      title: typeof agent.title === 'string' && agent.title.trim() ? agent.title : 'Saved agent',
+      currentId,
+      versions,
+      chats,
+    }]
+  })
+  const active = data?.active
+  const owner = findAgent({ agents }, active?.runId)
+  const chat = owner?.chats.find((item) => item.id === active?.chatId && item.runId === active?.runId)
+  return {
+    agents,
+    active: chat ? { runId: active.runId, chatId: chat.id, view: active.view === 'chat' ? 'chat' : 'overview' } : null,
+  }
 }
 
 export function readWorkspace(storage) {
   try {
     const raw = storage.getItem(workspaceKey)
-    if (raw) {
-      const data = JSON.parse(raw)
-      const agents = (Array.isArray(data?.agents) ? data.agents : []).flatMap((agent) => {
-        if (!validId(agent?.id) || !Array.isArray(agent.chats)) return []
-        const chats = agent.chats.map(cleanChat).filter(Boolean)
-        if (!chats.length) return []
-        return [{
-          id: agent.id,
-          title: typeof agent.title === 'string' && agent.title.trim() ? agent.title : 'Saved agent',
-          status: statuses.has(agent.status) ? agent.status : 'saved',
-          hasAgent: agent.hasAgent === true,
-          chats,
-        }]
-      })
-      const active = agents.find((agent) => agent.id === data?.active?.runId)
-        ?.chats.some((chat) => chat.id === data.active.chatId) ? data.active : null
-      return {
-        agents,
-        active: active && {
-          runId: active.runId,
-          chatId: active.chatId,
-          view: active.view === 'chat' ? 'chat' : 'overview',
-        },
-      }
-    }
+    if (raw) return cleanWorkspace(JSON.parse(raw))
     const previous = storage.getItem(previousRunKey)
     if (validId(previous)) {
-      return addAgent(emptyWorkspace(), { id: previous, title: 'Previous agent', status: 'saved', chatId: previous })
+      return workspaceReducer(emptyWorkspace, {
+        type: 'add-agent', id: previous, title: 'Previous agent', status: 'saved', chatId: previous,
+      })
     }
   } catch {
     // A damaged or unavailable browser session leaves the builder usable.
   }
-  return emptyWorkspace()
+  return emptyWorkspace
 }
 
 export function writeWorkspace(storage, workspace) {
@@ -90,59 +114,109 @@ function shortTitle(text, maxLength) {
 }
 
 export function chatTitle(chat) {
-  return chat.turns.length ? shortTitle(chat.turns[0].question, 55) : 'New chat'
+  return chat.turns.length ? shortTitle(chat.turns[0].question, 55) : 'Untitled chat'
 }
 
-function addAgent(workspace, { id, title, status, chatId }) {
-  const agent = { id, title, status, hasAgent: false, chats: [{ id: chatId, turns: [] }] }
-  return { agents: [agent, ...workspace.agents], active: { runId: id, chatId, view: 'overview' } }
-}
-
-function updateAgent(workspace, runId, update) {
-  const agent = workspace.agents.find((item) => item.id === runId)
+function updateAgent(workspace, agent, update) {
   if (!agent) return workspace
   const updated = update(agent)
   return updated === agent ? workspace : {
     ...workspace,
-    agents: workspace.agents.map((item) => item.id === runId ? updated : item),
+    agents: workspace.agents.map((item) => item.id === agent.id ? updated : item),
   }
 }
 
+function addChat(workspace, agent, runId, chatId) {
+  return updateAgent(workspace, agent, (item) => ({
+    ...item,
+    chats: [{ id: chatId, runId, turns: [] }, ...item.chats],
+  }))
+}
+
+function selectVersion(workspace, agent, action, reuseEmpty = false) {
+  if (!agent) return workspace
+  const existing = agent.chats.find((chat) => chat.runId === action.runId && (!reuseEmpty || !chat.turns.length))
+  const chatId = existing?.id || action.chatId
+  const next = existing ? workspace : addChat(workspace, agent, action.runId, chatId)
+  return { ...next, active: { runId: action.runId, chatId, view: action.view || 'overview' } }
+}
+
 export function workspaceReducer(workspace, action) {
+  const agent = findAgent(workspace, action.runId)
+  const version = agent?.versions.find((item) => item.id === action.runId)
   switch (action.type) {
     case 'build':
       return workspace.active ? { ...workspace, active: null } : workspace
-    case 'add-agent':
-      return addAgent(workspace, action)
-    case 'select-chat':
-      return {
-        ...workspace,
-        active: { runId: action.runId, chatId: action.chatId, view: action.view || 'chat' },
+    case 'add-agent': {
+      if (findAgent(workspace, action.id)) return workspace
+      const next = {
+        id: action.id, title: action.title, currentId: action.id,
+        versions: [cleanVersion({ ...action, approved: true })],
+        chats: [{ id: action.chatId, runId: action.id, turns: [] }],
       }
+      return {
+        agents: [next, ...workspace.agents],
+        active: { runId: action.id, chatId: action.chatId, view: 'overview' },
+      }
+    }
+    case 'add-revision': {
+      if (!agent || findAgent(workspace, action.id)) return workspace
+      const candidate = cleanVersion({ ...action, kind: 'revision', parentId: action.runId })
+      const next = updateAgent(workspace, agent, (item) => ({
+        ...item, versions: [...item.versions, candidate],
+      }))
+      return selectVersion(next, findAgent(next, candidate.id), {
+        runId: candidate.id, chatId: action.chatId, view: 'overview',
+      })
+    }
+    case 'select-chat':
+      return agent?.chats.some((item) => item.id === action.chatId && item.runId === action.runId)
+        ? { ...workspace, active: { runId: action.runId, chatId: action.chatId, view: action.view || 'chat' } }
+        : workspace
+    case 'select-version':
+      return selectVersion(workspace, agent, action)
     case 'show':
       return workspace.active
         ? { ...workspace, active: { ...workspace.active, view: action.view } } : workspace
-    case 'new-chat': {
-      const agent = workspace.agents.find((item) => item.id === action.runId)
-      if (!agent || !agent.hasAgent || agent.status !== 'completed') return workspace
-      const empty = agent.chats.find((chat) => !chat.turns.length)
-      const chatId = empty?.id || action.chatId
-      const next = empty ? workspace : updateAgent(workspace, agent.id, (item) => ({
+    case 'new-chat':
+      return version?.hasAgent && version.status === 'completed'
+        ? selectVersion(workspace, agent, { ...action, view: 'chat' }, true) : workspace
+    case 'status': {
+      const hasAgent = action.hasAgent ?? version?.hasAgent
+      if (!version || (version.status === action.status && version.hasAgent === hasAgent)) return workspace
+      return updateAgent(workspace, agent, (item) => ({
         ...item,
-        chats: [{ id: chatId, turns: [] }, ...item.chats],
+        versions: item.versions.map((entry) => entry.id === action.runId
+          ? { ...entry, status: action.status, hasAgent } : entry),
       }))
-      return { ...next, active: { runId: agent.id, chatId, view: 'chat' } }
     }
-    case 'status':
-      return updateAgent(workspace, action.runId, (agent) => {
-        const hasAgent = action.hasAgent ?? agent.hasAgent
-        return agent.status === action.status && agent.hasAgent === hasAgent
-          ? agent : { ...agent, status: action.status, hasAgent }
-      })
+    case 'stored':
+      if (!version || version.stored) return workspace
+      return updateAgent(workspace, agent, (item) => ({
+        ...item,
+        versions: item.versions.map((entry) => entry.id === action.runId ? { ...entry, stored: true } : entry),
+      }))
+    case 'approve':
+      return version?.kind === 'revision' && version.parentId === agent.currentId &&
+        version.status === 'completed' && action.eligible === true
+        ? updateAgent(workspace, agent, (item) => ({
+          ...item, currentId: version.id,
+          versions: item.versions.map((entry) => entry.id === version.id ? { ...entry, approved: true } : entry),
+        })) : workspace
+    case 'restored':
+      return updateAgent(workspace, agent, (item) => ({
+        ...item,
+        versions: item.versions.map((entry) => entry.id === action.runId ? { ...entry, status: 'completed' } : entry),
+        chats: item.chats.map((chat) => chat.runId === action.runId
+          ? { ...chat, turns: chat.turns.map((turn) => {
+            const { clarification_id: _expiredId, ...answer } = turn.answer
+            return { ...turn, answer }
+          }) } : chat),
+      }))
     case 'add-turn':
-      return updateAgent(workspace, action.runId, (agent) => ({
-        ...agent,
-        chats: agent.chats.map((chat) => chat.id === action.chatId
+      return updateAgent(workspace, agent, (item) => ({
+        ...item,
+        chats: item.chats.map((chat) => chat.id === action.chatId
           ? { ...chat, turns: [...chat.turns, action.turn] } : chat),
       }))
     default:

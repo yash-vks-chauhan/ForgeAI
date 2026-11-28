@@ -21,6 +21,7 @@ from forgeai.factory import (
     collect_requirements,
     generate_definition,
     recheck_requirements,
+    refresh_source_requirements,
     source_manifest,
     with_intake_scope,
 )
@@ -523,6 +524,8 @@ def build_run(
     checkpoint: Callable[[Requirements], Requirements | None] | None = None,
     frozen_suite: EvalSuite | None = None,
     reuse_evals: Path | None = None,
+    revision_requirements: Requirements | None = None,
+    budget: RunBudget | None = None,
 ) -> RunResult:
     brief = brief.strip()
     if not brief:
@@ -532,7 +535,7 @@ def build_run(
     docs, out = docs.resolve(strict=True), out.absolute()
     if out.resolve().is_relative_to(docs):
         raise ValueError("Use an output directory outside the input document folder.")
-    budget = RunBudget(options.budget_seconds, options.token_budget)
+    budget = budget or RunBudget(options.budget_seconds, options.token_budget)
     out.mkdir(parents=True, exist_ok=False)
     notify = progress or (lambda _: None)
     info = _model_metadata(model)
@@ -594,7 +597,10 @@ def build_run(
         recovered = (
             _reusable_suite(reuse_evals, brief, source_manifest(corpus)) if reuse_evals else None
         )
-        requirements = collect_requirements(brief, corpus, model, ask=ask)
+        if revision_requirements is None:
+            requirements = collect_requirements(brief, corpus, model, ask=ask)
+        else:
+            requirements = refresh_source_requirements(revision_requirements, corpus, model)
         write_json(out / "requirements.json", requirements)
         readiness = document_readiness(corpus, requirements)
         write_json(out / "document-readiness.json", readiness)
@@ -720,7 +726,11 @@ def build_run(
         active_repair["interrupted"] = True
     if selected is not None and (out / selected.docs_path).is_dir():
         write_json(out / "agent.json", selected)
-        if requirements is not None and stop_reason not in {"interrupted", "build_error"}:
+        if (
+            revision_requirements is None
+            and requirements is not None
+            and stop_reason not in {"interrupted", "build_error"}
+        ):
             _save_suggested_questions(out, requirements, corpus, model, budget, suite, notify)
     else:
         revision = None
@@ -782,5 +792,6 @@ def build_run(
     write_json(out / "report.json", report)
     out.joinpath("report.md").write_text(_render_report(report), encoding="utf-8")
     write_json(out / "run_status.json", {"status": status, "stop_reason": stop_reason, **info})
-    notify(f"Run finished ({stop_reason})")
+    phase = "Frozen replay" if revision_requirements is not None else "Run"
+    notify(f"{phase} finished ({stop_reason})")
     return RunResult(out, status, stop_reason, report)

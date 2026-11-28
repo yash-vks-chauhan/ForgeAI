@@ -1,9 +1,12 @@
-import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 import { AgentChat } from './AgentChat.jsx'
 import { WorkspaceSidebar } from './WorkspaceSidebar.jsx'
-import { agentTitle, readWorkspace, workspaceReducer, writeWorkspace } from './workspace-session.js'
+import { agentTitle, findAgent } from './workspace-session.js'
+import { useWorkspace } from './workspace-storage.js'
+import { PublicSample } from './PublicSample.jsx'
+import { RevisionPanel } from './RevisionPanel.jsx'
 import './styles.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
@@ -175,13 +178,19 @@ function BuildForm({ onSubmit, disabled, submitting, running }) {
       <h2 id="build-heading">Build an agent</h2>
       <form onSubmit={onSubmit}>
         <label htmlFor="brief">Brief</label>
-        <textarea id="brief" name="brief" rows="5" maxLength="4000" required />
+        <textarea
+          id="brief" name="brief" rows="5" maxLength="4000" required
+          placeholder="Who will use this agent and what should it help them do?"
+        />
         <label htmlFor="documents">Source documents</label>
         <input id="documents" name="files" type="file" accept=".pdf,.txt,.md,.csv,.json" multiple required aria-describedby="upload-limits" />
         <small id="upload-limits">PDF, TXT, MD or CSV. Add forgeai-sources.json for governed catalogues. Up to 12 files, 5 MB each and 12 MB total.</small>
-        <label className="checkbox">
-          <input type="checkbox" name="tournament" /> Compare two candidate prompts
-        </label>
+        <details>
+          <summary>Advanced build options</summary>
+          <label className="checkbox">
+            <input type="checkbox" name="tournament" /> Compare two candidate prompts
+          </label>
+        </details>
         <button disabled={disabled}>{submitting ? 'Uploading…' : running ? 'Building…' : 'Build agent'}</button>
       </form>
     </section>
@@ -207,18 +216,14 @@ function RunProgress({ job, error }) {
 }
 
 function App() {
-  const [workspace, dispatch] = useReducer(workspaceReducer, null, () => {
-    try {
-      return readWorkspace(window.sessionStorage)
-    } catch {
-      return readWorkspace(null)
-    }
-  })
-  const [storageAvailable, setStorageAvailable] = useState(true)
+  const {
+    workspace, ready, durable, dispatch, readSnapshot, writeSnapshot,
+  } = useWorkspace()
+  const [page, setPage] = useState('initial')
   const [health, setHealth] = useState(null)
   const [token, setToken] = useState('')
   const [verifiedToken, setVerifiedToken] = useState(null)
-  const [snapshots, setSnapshots] = useState({})
+  const [jobs, setJobs] = useState({})
   const [drafts, setDrafts] = useState({})
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [resuming, setResuming] = useState(false)
@@ -228,36 +233,35 @@ function App() {
   const [refilling, setRefilling] = useState([])
   const [error, setError] = useState('')
   const [pollError, setPollError] = useState(null)
+  const [saveErrors, setSaveErrors] = useState({})
+  const [reopenNeeded, setReopenNeeded] = useState(null)
   const questionInput = useRef(null)
   const content = useRef(null)
   const active = workspace.active
+  const activeId = active?.runId
   const selected = useRef(active)
   selected.current = active
+  const savingRuns = useRef(new Set())
   const refillRuns = useRef(new Set())
   const initialRefills = useRef(new Set())
 
-  const agent = workspace.agents.find((item) => item.id === active?.runId)
+  const agent = findAgent(workspace, activeId)
+  const version = agent?.versions.find((item) => item.id === activeId)
   const chat = agent?.chats.find((item) => item.id === active.chatId)
-  const job = snapshots[agent?.id]
+  const job = jobs[activeId]
   const turns = chat?.turns || []
   const draft = drafts[chat?.id] || emptyDraft
-  const runningId = workspace.agents.find((item) => item.status === 'running')?.id
-  const expired = agent?.status === 'expired'
-  const checkSelected = Boolean(agent && !expired && agent.status !== 'running')
+  const runningId = workspace.agents.flatMap((item) => item.versions).find((item) => item.status === 'running')?.id
+  const expired = version?.status === 'expired'
+  const checkSelected = Boolean(version && version.status !== 'running' && (!expired || version.stored))
   const reviewerRequired = health?.reviewer_token_required
-  const authorized = Boolean(health && (!reviewerRequired || (token.trim() && token.trim() === verifiedToken)))
+  const authorized = Boolean(ready && health && (!reviewerRequired || (token.trim() && token.trim() === verifiedToken)))
   const historyLocked = workspace.agents.length > 0 && !authorized
-  const canStartChat = authorized && !expired && Boolean(job?.has_agent)
-  const showChat = expired || (active?.view === 'chat' && agent?.hasAgent)
+  const sampleOpen = page === 'sample' || (page === 'initial' && ready && workspace.agents.length === 0)
+  const canStartChat = !sampleOpen && authorized && !expired && Boolean(job?.has_agent)
+  const showChat = expired || (active?.view === 'chat' && version?.hasAgent)
   const busy = Boolean(runningId || answeringChat || submitting || downloading)
-
-  useEffect(() => {
-    try {
-      setStorageAvailable(writeWorkspace(window.sessionStorage, workspace))
-    } catch {
-      setStorageAvailable(false)
-    }
-  }, [workspace])
+  const isCurrent = activeId === agent?.currentId
 
   useEffect(() => {
     let timeout
@@ -275,17 +279,73 @@ function App() {
   }, [])
 
   const observe = useCallback((runId, snapshot) => {
-    setSnapshots((previous) => ({ ...previous, [runId]: snapshot }))
+    setJobs((previous) => ({ ...previous, [runId]: snapshot }))
     dispatch({ type: 'status', runId, status: snapshot.status, hasAgent: snapshot.has_agent })
-  }, [])
+  }, [dispatch])
 
   const expire = useCallback((runId) => {
     dispatch({ type: 'status', runId, status: 'expired' })
-    setSnapshots((previous) => {
+    setJobs((previous) => {
       const { [runId]: _expired, ...remaining } = previous
       return remaining
     })
-  }, [])
+  }, [dispatch])
+
+  const restoreRun = useCallback(async (runId, accessToken, signal) => {
+    const saved = await readSnapshot(runId)
+    if (!saved) return false
+    const response = await request('/jobs/restore', accessToken, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: saved,
+      signal,
+    })
+    const restored = await response.json()
+    if (restored.id !== runId) throw new Error('The saved version does not match this agent.')
+    dispatch({ type: 'restored', runId })
+    initialRefills.current.delete(runId)
+    return true
+  }, [dispatch, readSnapshot])
+
+  const loadRun = useCallback(async (runId, accessToken, signal) => {
+    const path = '/jobs/' + runId
+    try {
+      return await (await request(path, accessToken, { signal })).json()
+    } catch (failure) {
+      if (failure.status !== 404 || !await restoreRun(runId, accessToken, signal)) throw failure
+      return await (await request(path, accessToken, { signal })).json()
+    }
+  }, [restoreRun])
+
+  const saveRun = useCallback(async (runId) => {
+    if (savingRuns.current.has(runId)) return
+    savingRuns.current.add(runId)
+    try {
+      const response = await request('/jobs/' + runId + '/snapshot', token)
+      await writeSnapshot(runId, await response.blob())
+      dispatch({ type: 'stored', runId })
+      setSaveErrors((previous) => {
+        const { [runId]: _resolved, ...remaining } = previous
+        return remaining
+      })
+    } catch (failure) {
+      setSaveErrors((previous) => ({ ...previous, [runId]: failure.message }))
+    } finally {
+      savingRuns.current.delete(runId)
+    }
+  }, [dispatch, token, writeSnapshot])
+
+  useEffect(() => {
+    if (!authorized || !durable) return
+    for (const { versions } of workspace.agents) {
+      for (const entry of versions) {
+        if (entry.status === 'completed' && entry.hasAgent && jobs[entry.id]?.can_download &&
+            !entry.stored && !saveErrors[entry.id]) {
+          void saveRun(entry.id)
+        }
+      }
+    }
+  }, [authorized, durable, jobs, saveErrors, saveRun, workspace.agents])
 
   useEffect(() => {
     if (!authorized || !runningId) return undefined
@@ -313,54 +373,85 @@ function App() {
     return () => { controller.abort(); window.clearTimeout(timeout) }
   }, [authorized, runningId, token, observe, expire])
 
-  const activeId = agent?.id
   useEffect(() => {
-    if (!authorized || !activeId || !checkSelected) return undefined
+    if (sampleOpen || !authorized || !activeId || !checkSelected) return undefined
     const controller = new AbortController()
     async function reopen() {
       try {
-        const response = await request('/jobs/' + activeId, token, { signal: controller.signal })
-        const result = await response.json()
-        if (!controller.signal.aborted) observe(activeId, result)
+        const result = await loadRun(activeId, token, controller.signal)
+        if (!controller.signal.aborted) {
+          observe(activeId, result)
+          setReopenNeeded(null)
+        }
       } catch (failure) {
         if (controller.signal.aborted) return
         if (failure.status === 404) expire(activeId)
-        else setError(failure.message)
+        else {
+          setReopenNeeded(activeId)
+          setError(failure.message)
+        }
       }
     }
     reopen()
     return () => controller.abort()
-  }, [authorized, activeId, checkSelected, token, observe, expire])
+  }, [activeId, authorized, checkSelected, expire, loadRun, observe, sampleOpen, token])
 
-  function navigate(action, view) {
-    dispatch({ ...action, view })
+  function focusContent() {
     setSidebarOpen(false)
     setError('')
     window.requestAnimationFrame(() => content.current?.focus())
   }
 
+  function navigate(action, view) {
+    setPage('workspace')
+    setReopenNeeded(null)
+    dispatch({ ...action, view })
+    focusContent()
+  }
+
+  function openSample() {
+    setPage('sample')
+    focusContent()
+  }
+
   async function resumeHistory(event) {
     event.preventDefault()
-    const target = agent || workspace.agents[0]
-    if (!target || !token.trim()) return
+    const runId = activeId || workspace.agents[0]?.currentId
+    if (!runId || (reviewerRequired && !token.trim())) return
     setResuming(true)
     setError('')
     try {
-      const response = await request('/jobs/' + target.id, token)
-      observe(target.id, await response.json())
+      if (authorized) {
+        observe(runId, await loadRun(runId, token))
+      } else {
+        const response = await request('/jobs/' + runId, token)
+        observe(runId, await response.json())
+      }
       setVerifiedToken(token.trim())
+      setReopenNeeded(null)
     } catch (failure) {
       if (failure.status !== 404) {
         setError(failure.message)
         return
       }
-      // The API checks the reviewer token before returning a missing-run response.
+      // The job lookup authenticates even if the in-memory run has expired.
       setVerifiedToken(token.trim())
-      expire(target.id)
+      if (authorized) expire(runId)
     } finally {
       setResuming(false)
     }
-    if (!active) navigate({ type: 'select-chat', runId: target.id, chatId: target.chats[0].id }, 'chat')
+    if (!active) navigate({ type: 'select-version', runId, chatId: crypto.randomUUID() }, 'overview')
+  }
+
+  async function requestForRun(runId, action, init) {
+    const path = '/jobs/' + runId + action
+    try {
+      return await request(path, token, init)
+    } catch (failure) {
+      if (failure.status !== 404) throw failure
+      if (!await restoreRun(runId, token)) throw failure
+      return await request(path, token, init)
+    }
   }
 
   async function build(event) {
@@ -386,12 +477,35 @@ function App() {
     }
   }
 
+  async function revise(event) {
+    event.preventDefault()
+    if (!isCurrent || busy || !job?.can_revise) return
+    const runId = activeId
+    const form = new FormData(event.currentTarget)
+    setSubmitting(true)
+    setError('')
+    try {
+      const response = await requestForRun(runId, '/revisions', { method: 'POST', body: form })
+      const accepted = await response.json()
+      navigate({
+        type: 'add-revision', runId, id: accepted.id,
+        status: accepted.status, chatId: crypto.randomUUID(),
+      }, 'overview')
+      observe(accepted.id, accepted)
+      setPollError(null)
+    } catch (failure) {
+      if (selected.current?.runId === runId) setError(failure.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   async function download() {
-    const runId = agent.id
+    const runId = activeId
     setDownloading(true)
     setError('')
     try {
-      const response = await request('/jobs/' + runId + '/download', token)
+      const response = await requestForRun(runId, '/download')
       const url = URL.createObjectURL(await response.blob())
       const link = document.createElement('a')
       link.href = url
@@ -401,13 +515,6 @@ function App() {
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (failure) {
-      if (failure.status === 404) {
-        try {
-          await request('/jobs/' + runId, token)
-        } catch (lookup) {
-          if (lookup.status === 404) expire(runId)
-        }
-      }
       if (selected.current?.runId === runId) setError(failure.message)
     } finally {
       setDownloading(false)
@@ -428,7 +535,7 @@ function App() {
         body: JSON.stringify({ used }),
       })
       const reserve = await response.json()
-      setSnapshots((previous) => previous[runId]
+      setJobs((previous) => previous[runId]
         ? { ...previous, [runId]: { ...previous[runId], ...reserve } } : previous)
     } catch {
       // Existing verified suggestions can still be used.
@@ -439,10 +546,10 @@ function App() {
   }, [token])
 
   useEffect(() => {
-    if (!authorized || !job?.has_agent || initialRefills.current.has(job.id)) return
+    if (!authorized || !showChat || !job?.has_agent || initialRefills.current.has(job.id)) return
     initialRefills.current.add(job.id)
     void refillSuggestions(job, turns)
-  }, [authorized, job, turns, refillSuggestions])
+  }, [authorized, job, showChat, turns, refillSuggestions])
 
   function updateDraft(next) {
     setDrafts((previous) => ({ ...previous, [chat.id]: next }))
@@ -453,17 +560,26 @@ function App() {
     const asked = draft.text.trim()
     if (!asked || busy || !canStartChat) return
     const { runId, chatId } = active
+    const clarificationId = turns.at(-1)?.answer.clarification_id
+    const options = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: asked, clarification_id: clarificationId }),
+    }
     setAnsweringChat(chatId)
     setError('')
     try {
-      const response = await request('/jobs/' + runId + '/chat', token, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: asked,
-          clarification_id: turns.at(-1)?.answer.clarification_id,
-        }),
-      })
+      let response
+      if (clarificationId) {
+        try {
+          response = await request('/jobs/' + runId + '/chat', token, options)
+        } catch (failure) {
+          if (failure.status !== 404 || !await restoreRun(runId, token)) throw failure
+          throw new Error('The agent reopened. Please restate your complete question with the item you meant.')
+        }
+      } else {
+        response = await requestForRun(runId, '/chat', options)
+      }
       const answer = await response.json()
       const turn = { question: asked, answer, suggestedQuestion: draft.suggestion }
       dispatch({ type: 'add-turn', runId, chatId, turn })
@@ -480,6 +596,28 @@ function App() {
     }
   }
 
+  function openVersion(runId) {
+    navigate({ type: 'select-version', runId, chatId: crypto.randomUUID() }, 'overview')
+  }
+
+  async function approveRevision() {
+    const runId = activeId
+    if (busy || !version?.stored || version.parentId !== agent.currentId ||
+        job?.revision?.approval_eligible !== true) return
+    setSubmitting(true)
+    setError('')
+    try {
+      const saved = await dispatch({ type: 'approve', runId, eligible: true })
+      if (!saved) {
+        setError('Browser storage could not save your approval. The current agent is unchanged.')
+      } else if (findAgent(saved, runId)?.currentId !== runId) {
+        setError('The current version changed in another tab. Start your update from that version.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <div className="workspace-shell">
       <header className="workspace-header">
@@ -493,81 +631,145 @@ function App() {
           {sidebarOpen ? 'Hide chats' : 'Show chats'}
         </button>
         <h1>ForgeAI</h1>
-        <p role="status">{health ? (health.provider === 'cloudflare' ? 'Hosted inference' : 'Local inference') : 'Connecting to the API…'}</p>
+        {!sampleOpen && (
+          <p role="status">{health ? (health.provider === 'cloudflare' ? 'Hosted inference' : 'Local inference') : 'Connecting to the API…'}</p>
+        )}
       </header>
 
       <aside id="workspace-sidebar" className={`workspace-sidebar${sidebarOpen ? ' sidebar-open' : ''}`}>
         <WorkspaceSidebar
           agents={workspace.agents}
-          active={active}
+          active={sampleOpen ? null : active}
           historyLocked={historyLocked}
           canStartChat={canStartChat}
+          sampleOpen={sampleOpen}
+          onSample={openSample}
           onBuild={() => navigate({ type: 'build' }, 'overview')}
-          onNewChat={() => navigate({ type: 'new-chat', runId: agent.id, chatId: crypto.randomUUID() }, 'chat')}
+          onNewChat={() => navigate({ type: 'new-chat', runId: activeId, chatId: crypto.randomUUID() }, 'chat')}
+          onSelectAgent={openVersion}
           onSelectChat={(runId, chatId) => navigate({ type: 'select-chat', runId, chatId }, 'chat')}
         />
       </aside>
 
       <main className="workspace-main" ref={content} tabIndex={-1}>
         <div className="workspace-content">
-          {reviewerRequired && (
-            <form className="reviewer-access" onSubmit={resumeHistory}>
-              <label htmlFor="reviewer-token">Reviewer access token</label>
-              <div className="reviewer-controls">
-                <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
-                {historyLocked && (
-                  <button disabled={!token.trim() || resuming || submitting}>
-                    {resuming ? 'Reopening…' : 'Resume previous run'}
-                  </button>
-                )}
-              </div>
-            </form>
-          )}
-          {error && <p role="alert" className="workspace-error">{error}</p>}
-          {!storageAvailable && <p role="status">Browser storage is unavailable. Refreshing may clear your chat history.</p>}
-
-          {!active && (
-            <BuildForm
-              onSubmit={build}
-              disabled={!health || (reviewerRequired && !token.trim()) || busy || resuming}
-              submitting={submitting}
-              running={Boolean(runningId)}
-            />
-          )}
-          {active && historyLocked && <p role="status">Reopen your saved conversation with the reviewer token.</p>}
-          {active && authorized && (
+          {sampleOpen ? (
             <>
-              <div className="agent-heading">
-                <h2>{agent.title}</h2>
-                {!expired && agent.hasAgent && (
-                  <nav className="agent-views" aria-label="Agent views">
-                    <button type="button" onClick={() => dispatch({ type: 'show', view: 'overview' })} aria-current={!showChat ? 'page' : undefined}>Build results</button>
-                    <button type="button" onClick={() => dispatch({ type: 'show', view: 'chat' })} aria-current={showChat ? 'page' : undefined}>Chat</button>
-                  </nav>
-                )}
-              </div>
-              {!expired && !job && <p role="status">Reopening the agent…</p>}
-              {job && !showChat && (
-                <>
-                  <Results job={job} onDownload={download} downloading={downloading} />
-                  <RunProgress job={job} error={pollError?.runId === agent.id ? pollError.message : null} />
-                  <DocumentReadiness report={job.document_readiness} />
-                </>
+              <PublicSample />
+              <button type="button" onClick={() => navigate({ type: 'build' }, 'overview')}>Build your own agent</button>
+              {historyLocked && (
+                <button className="open-workspace" type="button" onClick={() => { setPage('workspace'); focusContent() }}>
+                  Open saved agents
+                </button>
               )}
-              {(expired || (showChat && job?.has_agent)) && (
-                <AgentChat
-                  key={chat.id}
-                  turns={turns}
-                  job={job}
-                  expired={expired}
-                  draft={draft}
-                  onDraft={updateDraft}
-                  questionInput={questionInput}
-                  onSubmit={ask}
-                  answering={answeringChat === chat.id}
-                  refilling={refilling.includes(agent.id)}
-                  disabled={!canStartChat || busy}
+            </>
+          ) : (
+            <>
+              {reviewerRequired && (
+                <form className="reviewer-access" onSubmit={resumeHistory}>
+                  <label htmlFor="reviewer-token">Reviewer access token</label>
+                  <div className="reviewer-controls">
+                    <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
+                    {historyLocked && (
+                      <button disabled={!token.trim() || resuming || submitting || !ready}>
+                        {resuming ? 'Reopening…' : 'Open saved agents'}
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )}
+              {error && <p role="alert" className="workspace-error">{error}</p>}
+              {ready && !durable && <p role="status">Browser storage is unavailable. Download the run ZIP to keep a copy of your agent.</p>}
+              {ready && !active && (
+                <BuildForm
+                  onSubmit={build}
+                  disabled={!health || (reviewerRequired && !token.trim()) || busy || resuming}
+                  submitting={submitting}
+                  running={Boolean(runningId)}
                 />
+              )}
+              {active && historyLocked && <p role="status">Enter the reviewer token to open the agents saved in this browser.</p>}
+              {active && agent && authorized && (
+                <>
+                  <div className="agent-heading">
+                    <h2>{agent.title}</h2>
+                    {!expired && version.hasAgent && (
+                      <nav className="agent-views" aria-label="Agent views">
+                        <button type="button" onClick={() => dispatch({ type: 'show', view: 'overview' })} aria-current={!showChat ? 'page' : undefined}>Build results</button>
+                        <button type="button" onClick={() => dispatch({ type: 'show', view: 'chat' })} aria-current={showChat ? 'page' : undefined}>Chat</button>
+                      </nav>
+                    )}
+                  </div>
+                  {agent.versions.length > 1 && (
+                    <label className="version-select">Agent version
+                      <select value={activeId} onChange={(event) => openVersion(event.target.value)}>
+                        {agent.versions.map((entry, index) => (
+                          <option key={entry.id} value={entry.id}>
+                            Version {index + 1} · {entry.id === agent.currentId ? 'Current' : entry.approved ? 'Previously approved' : 'Draft'}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {version.stored && <p className="saved-status">Agent version saved in this browser.</p>}
+                  {saveErrors[activeId] && (
+                    <p className="workspace-error" role="status">{saveErrors[activeId]}{' '}
+                      <button type="button" onClick={() => void saveRun(activeId)}>Retry save</button>
+                    </p>
+                  )}
+                  {!expired && !job && reopenNeeded !== activeId && <p role="status">Reopening the agent…</p>}
+                  {reopenNeeded === activeId && (
+                    <button type="button" onClick={resumeHistory} disabled={resuming}>
+                      {resuming ? 'Reopening…' : 'Retry opening this agent'}
+                    </button>
+                  )}
+                  {job && !showChat && (
+                    <>
+                      <DocumentReadiness report={job.document_readiness} />
+                      {job.status === 'completed' && (
+                        <RevisionPanel
+                          key={activeId}
+                          job={job}
+                          isCurrent={isCurrent}
+                          approved={version.approved}
+                          canApprove={version.parentId === agent.currentId}
+                          saved={version.stored}
+                          busy={busy}
+                          submitting={submitting}
+                          onRevise={revise}
+                          onApprove={approveRevision}
+                        />
+                      )}
+                      {job.revision ? (
+                        <details>
+                          <summary>Replay against the previous test expectations and download</summary>
+                          <Results job={job} onDownload={download} downloading={downloading} />
+                        </details>
+                      ) : <Results job={job} onDownload={download} downloading={downloading} />}
+                      <RunProgress job={job} error={pollError?.runId === activeId ? pollError.message : null} />
+                    </>
+                  )}
+                  {(expired || (showChat && job?.has_agent && chat)) && (
+                    <>
+                      {!expired && !version.approved && (
+                        <p role="status">You’re trying a draft. The current agent is still available in the sidebar.</p>
+                      )}
+                      <AgentChat
+                        key={chat?.id}
+                        turns={turns}
+                        job={job}
+                        expired={expired}
+                        draft={draft}
+                        onDraft={updateDraft}
+                        questionInput={questionInput}
+                        onSubmit={ask}
+                        answering={answeringChat === chat?.id}
+                        refilling={refilling.includes(activeId)}
+                        disabled={!canStartChat || busy}
+                      />
+                    </>
+                  )}
+                </>
               )}
             </>
           )}

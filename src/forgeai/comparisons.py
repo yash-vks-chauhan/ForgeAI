@@ -11,13 +11,21 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from forgeai.budget import BudgetExceeded, RunBudget
-from forgeai.contracts import AgentDefinition
+from forgeai.contracts import AgentDefinition, Requirements
 from forgeai.documents import find_exact_excerpt, load_corpus
 from forgeai.evalset import EvalSuite
 from forgeai.judge import CaseResult, Scorecard, evaluate_suite
 from forgeai.model import JsonModel, ModelClient
-from forgeai.pipeline import BuildOptions, build_run, load_runtime, model_for_definition, write_json
+from forgeai.pipeline import (
+    BuildOptions,
+    _save_suggested_questions,
+    build_run,
+    load_runtime,
+    model_for_definition,
+    write_json,
+)
 from forgeai.purchase_quote import prepare_purchase_quote
+from forgeai.revision_checks import review_revision
 from forgeai.tools import ToolRegistry
 
 if TYPE_CHECKING:
@@ -45,6 +53,37 @@ def _read_run(run: Path) -> tuple[AgentDefinition, EvalSuite, Scorecard]:
     raise ValueError("The original run does not have a complete selected scorecard.")
 
 
+def _revision_baseline(
+    run: Path, suite: EvalSuite, scorecard: Scorecard
+) -> tuple[EvalSuite, Scorecard]:
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    checksums = manifest.get("revision_baseline")
+    if not checksums:
+        return suite, scorecard
+    suite_data = (run / "revision-evals.json").read_bytes()
+    scorecard_data = (run / "revision-scorecard.json").read_bytes()
+    if checksums != {
+        "suite_sha256": hashlib.sha256(suite_data).hexdigest(),
+        "scorecard_sha256": hashlib.sha256(scorecard_data).hexdigest(),
+    }:
+        raise ValueError("The saved revision checks changed after scoring.")
+    return EvalSuite.model_validate_json(suite_data), Scorecard.model_validate_json(scorecard_data)
+
+
+def _save_revision_baseline(out: Path, suite: EvalSuite, scorecard: Scorecard) -> None:
+    suite_path = out / "revision-evals.json"
+    scorecard_path = out / "revision-scorecard.json"
+    write_json(suite_path, suite)
+    write_json(scorecard_path, scorecard)
+    path = out / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["revision_baseline"] = {
+        "suite_sha256": hashlib.sha256(suite_path.read_bytes()).hexdigest(),
+        "scorecard_sha256": hashlib.sha256(scorecard_path.read_bytes()).hexdigest(),
+    }
+    write_json(path, manifest)
+
+
 def _paired(before: Scorecard, after: Scorecard) -> list[dict]:
     old = {case.case_id: case for case in before.results}
     new = {case.case_id: case for case in after.results}
@@ -53,6 +92,7 @@ def _paired(before: Scorecard, after: Scorecard) -> list[dict]:
     return [
         {
             "case_id": prior.case_id,
+            "question": prior.question,
             "before": prior.outcome,
             "after": new[prior.case_id].outcome,
             "before_reason": prior.reason,
@@ -408,6 +448,7 @@ def regression(
     options: BuildOptions = BuildOptions(),
     model: ModelClient | None = None,
     progress=None,
+    review_update: bool = False,
 ) -> dict:
     definition, suite, original = _read_run(run)
     model = model or model_for_definition(definition)
@@ -417,6 +458,17 @@ def regression(
         else None
     )
     brief = (run / "brief.md").read_text(encoding="utf-8")
+    revision_options = {}
+    previous_requirements = None
+    if review_update:
+        suite, original = _revision_baseline(run, suite, original)
+        previous_requirements = Requirements.model_validate_json(
+            (run / "requirements.json").read_bytes()
+        )
+        revision_options = {
+            "revision_requirements": previous_requirements,
+            "budget": RunBudget(options.budget_seconds, options.token_budget),
+        }
     result = build_run(
         brief,
         docs,
@@ -425,9 +477,15 @@ def regression(
         options=options,
         frozen_suite=suite,
         progress=progress,
+        **revision_options,
     )
     report = {"status": result.status, "stop_reason": result.stop_reason}
     if result.status != "completed":
+        if review_update:
+            report.update(
+                approval_eligible=False,
+                approval_blockers=["The frozen replay did not complete."],
+            )
         write_json(out / "regression.json", report)
         return report
 
@@ -496,5 +554,50 @@ def regression(
             if item["after"] == "unscored" and item["before"] != "unscored"
         ],
     )
+    if previous_requirements is not None:
+        budget = revision_options["budget"]
+        tracked = model.with_budget(budget) if isinstance(model, JsonModel) else model
+        requirements = Requirements.model_validate_json((out / "requirements.json").read_bytes())
+        runtime = load_runtime(out / "agent.json", tracked)
+        notify = progress or (lambda _: None)
+        notify("Checking changed source evidence")
+
+        def save_revision_check(case: CaseResult) -> None:
+            folder = out / "traces" / "source-update"
+            folder.mkdir(parents=True, exist_ok=True)
+            write_json(folder / f"{case.case_id}.json", case)
+            notify(f"Checked revised evidence for {case.question}")
+
+        try:
+            review = review_revision(
+                previous_requirements,
+                requirements,
+                suite,
+                original,
+                current,
+                runtime,
+                tracked,
+                budget,
+                report,
+                on_case=save_revision_check,
+            )
+        except BudgetExceeded as error:
+            report.update(
+                status="incomplete",
+                stop_reason=f"{error.limit}_budget",
+                approval_eligible=False,
+                approval_blockers=[
+                    "The changed evidence could not be verified within the run budget."
+                ],
+            )
+        else:
+            report.update(review.fields)
+            if review.fields["approval_eligible"]:
+                _save_revision_baseline(out, review.suite, review.scorecard)
+            _save_suggested_questions(
+                out, requirements, runtime.corpus, tracked, budget, review.suite, notify
+            )
+        report["usage"] = budget.summary()
+        notify("Source revision review finished")
     write_json(out / "regression.json", report)
     return report

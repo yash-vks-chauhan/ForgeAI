@@ -11,7 +11,7 @@ export function AgentChat({
   return (
     <section className="agent-chat" aria-labelledby="chat-heading">
       <h2 id="chat-heading">Chat with this agent</h2>
-      {expired && <p className="expired-notice" role="status">This run has expired. Your conversation is still available in this tab. Build an agent to ask new questions.</p>}
+      {expired && <p className="expired-notice" role="status">This run has expired. You can still read its saved chats. Build an agent to ask new questions.</p>}
       {turns.map(({ question, answer }, index) => (
         <article key={index}>
           <h3>{question}</h3>

@@ -329,6 +329,39 @@ def _failure(
 def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> CaseResult:
     """Score one agent response with the frozen expected facts held outside the runtime."""
     trace = AnswerTrace()
+    try:
+        response, _ = runtime.answer_with_trace(case.question, trace=trace)
+    except (ModelError, ToolError, ValidationError) as error:
+        return unscored_reply(case, trace, f"Agent call failed: {error}")
+    return evaluate_reply(runtime, model, case, response, trace)
+
+
+def unscored_reply(case: EvalCase, trace: AnswerTrace, reason: str) -> CaseResult:
+    return CaseResult(
+        case_id=case.id,
+        question=case.question,
+        category=case.category,
+        expected_status=case.expected_status,
+        outcome="unscored",
+        answer_outcome="unscored",
+        tool_behavior=(
+            ToolBehaviorResult(outcome="unscored", checks=[])
+            if case.tool_expectation is not None
+            else None
+        ),
+        reason=reason,
+        trace=trace,
+    )
+
+
+def evaluate_reply(
+    runtime: AgentRuntime,
+    model: ModelClient,
+    case: EvalCase,
+    response: ChatResponse,
+    trace: AnswerTrace,
+) -> CaseResult:
+    """Score a recorded response against an independently supplied expectation."""
     metadata = {
         "case_id": case.id,
         "question": case.question,
@@ -336,20 +369,6 @@ def evaluate_case(runtime: AgentRuntime, model: ModelClient, case: EvalCase) -> 
         "expected_status": case.expected_status,
         "trace": trace,
     }
-    try:
-        response, _ = runtime.answer_with_trace(case.question, trace=trace)
-    except (ModelError, ToolError, ValidationError) as error:
-        return CaseResult(
-            outcome="unscored",
-            answer_outcome="unscored",
-            tool_behavior=(
-                ToolBehaviorResult(outcome="unscored", checks=[])
-                if case.tool_expectation is not None
-                else None
-            ),
-            reason=f"Agent call failed: {error}",
-            **metadata,
-        )
     tool_behavior = None
     if (expectation := case.tool_expectation) is not None:
         if expectation.csv_lookup is not None:

@@ -1,0 +1,142 @@
+import React, { useId } from 'react'
+
+function RevisionSources({ busy, submitting, onRevise }) {
+  const inputId = useId()
+  const helpId = useId()
+  return (
+    <form onSubmit={onRevise}>
+      <label htmlFor={inputId}>Added or replacement source files</label>
+      <input
+        id={inputId}
+        name="files"
+        type="file"
+        accept=".pdf,.txt,.md,.csv,.json"
+        aria-describedby={helpId}
+        disabled={busy || submitting}
+        multiple
+        required
+      />
+      <small id={helpId}>
+        Matching filenames replace old files. Other sources stay with the agent. ForgeAI tests the updated sources in a separate revision.
+      </small>
+      <button disabled={busy || submitting}>
+        {submitting ? 'Uploading…' : 'Test revised sources'}
+      </button>
+    </form>
+  )
+}
+
+function RevisionList({ heading, items }) {
+  if (!items?.length) return null
+  return (
+    <>
+      <h3>{heading}</h3>
+      <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
+    </>
+  )
+}
+
+const expectedBehavior = { answer: 'Answer', clarify: 'Ask for clarification', refuse: 'Decline' }
+const checkOutcome = { pass: 'Passed', fail: 'Failed', unscored: 'Unscored' }
+
+function RevisionSummary({ revision, job }) {
+  const files = Object.entries(revision.source_changes || {}).map(([name, change]) => {
+    const action = change.before == null ? 'Added' : change.after == null ? 'Removed' : 'Replaced'
+    return `${action} ${name}`
+  })
+  const questions = new Map((revision.paired || []).map(({ case_id, question }) => [case_id, question]))
+  for (const item of job.report?.remaining_failures || []) {
+    if (item.question) questions.set(item.case_id, item.question)
+  }
+  const labels = (cases = []) => cases.map((id) => questions.get(id) || id)
+  const expectations = Object.entries(revision.expected_scope_changes || {})
+  const changedQuotes = Object.entries(revision.source_case_impacts || {}).filter(
+    ([, impact]) => impact.unit_price_changed,
+  )
+
+  return (
+    <>
+      <RevisionList heading="Source changes" items={files} />
+      <RevisionList heading="Newly supported topics" items={revision.newly_supported_topics} />
+      <RevisionList heading="Topics that lost support" items={revision.lost_supported_topics} />
+      {expectations.length > 0 && (
+        <details>
+          <summary>Changed test expectations ({expectations.length})</summary>
+          <ul>
+            {expectations.map(([id, change]) => (
+              <li key={id}>
+                <strong>{change.topic}</strong>. {expectedBehavior[change.before_expected_status]} → {expectedBehavior[change.after_expected_status]}. {change.verified ? 'Verified' : 'Needs verification'}.
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {revision.new_evidence_checks?.length > 0 && (
+        <details>
+          <summary>New evidence checks ({revision.new_evidence_checks.length})</summary>
+          {revision.new_evidence_checks.map((check) => (
+            <article key={check.case_id}>
+              <h3>{check.question}</h3>
+              <p>{checkOutcome[check.outcome] || 'Needs verification'}. {check.reason}</p>
+              {check.response?.text && <p>{check.response.text}</p>}
+            </article>
+          ))}
+        </details>
+      )}
+      {changedQuotes.length > 0 && (
+        <details>
+          <summary>Changed catalogue quotes ({changedQuotes.length})</summary>
+          {changedQuotes.map(([id, impact]) => (
+            <article key={id}>
+              <h3>{questions.get(id) || impact.after?.[0]?.part_number || id}</h3>
+              {impact.before_response?.text && <p><strong>Before</strong>{'\n'}{impact.before_response.text}</p>}
+              {impact.after_response?.text && <p><strong>After</strong>{'\n'}{impact.after_response.text}</p>}
+            </article>
+          ))}
+        </details>
+      )}
+      <RevisionList heading="Previously passing cases that now fail" items={labels(revision.regressions)} />
+      <RevisionList heading="Cases that lost a verdict" items={labels(revision.newly_unscored)} />
+    </>
+  )
+}
+
+export function RevisionPanel({
+  job, isCurrent, approved = false, canApprove, saved, busy, submitting, onRevise, onApprove,
+}) {
+  const headingId = useId()
+  const showUploader = isCurrent && job?.can_revise === true
+  const revision = job?.revision
+  if (!showUploader && !revision) return null
+
+  const heading = revision
+    ? (isCurrent ? 'Current source revision' : approved ? 'Previously approved revision' : 'Draft source revision')
+    : 'Update sources'
+  const isDraft = revision && !isCurrent && !approved
+  const eligible = job.status === 'completed' && revision?.approval_eligible === true
+
+  return (
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId}>{heading}</h2>
+      {isDraft && <p>The workspace uses the current agent until you approve a revision.</p>}
+      {revision?.effective_score && (
+        <p>
+          <strong>{revision.effective_score.passed}/{revision.effective_score.total} current checks passed.</strong>{' '}
+          {eligible ? 'Meets the approval checks.' : 'Review the issues below before using this revision.'}
+        </p>
+      )}
+      {revision && <RevisionSummary revision={revision} job={job} />}
+      {isDraft && <RevisionList heading="Review required" items={revision.approval_blockers} />}
+      {isDraft && eligible && canApprove && (
+        <>
+          <button type="button" disabled={busy || submitting || !saved} onClick={onApprove}>Approve revision</button>
+          {!saved && <p>ForgeAI needs to save this version in the browser before you can make it current.</p>}
+        </>
+      )}
+      {isDraft && eligible && !canApprove && (
+        <p>Build a new revision from the current agent to compare these sources against its checks.</p>
+      )}
+      {showUploader && <RevisionSources busy={busy} submitting={submitting} onRevise={onRevise} />}
+    </section>
+  )
+}

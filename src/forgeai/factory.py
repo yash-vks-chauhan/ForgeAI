@@ -709,11 +709,7 @@ def collect_requirements(
         content["clarifications"] = [item.model_dump() for item in clarifications if item.answer]
         draft = model.generate(IntakeDraft, system=prompt, user=json.dumps(content))
     topics = preserve_explicit_topics(brief, draft.must_answer_topics)
-    assessments = [
-        assessment
-        for start in range(0, len(topics), COVERAGE_BATCH_SIZE)
-        for assessment in _assess_topics(topics[start : start + COVERAGE_BATCH_SIZE], corpus, model)
-    ]
+    assessments = _assess_all_topics(topics, corpus, model)
     assumptions = [
         f"No answer was supplied for: {item.question} Proceed using only available evidence."
         for item in clarifications
@@ -732,6 +728,33 @@ def collect_requirements(
         tools=_select_tools(brief, assessments, corpus, model),
         sources=sources,
         skipped_inputs=skipped,
+    )
+
+
+def _assess_all_topics(
+    topics: list[str], corpus: Corpus, model: ModelClient
+) -> list[TopicAssessment]:
+    return [
+        assessment
+        for start in range(0, len(topics), COVERAGE_BATCH_SIZE)
+        for assessment in _assess_topics(topics[start : start + COVERAGE_BATCH_SIZE], corpus, model)
+    ]
+
+
+def refresh_source_requirements(
+    previous: Requirements, corpus: Corpus, model: ModelClient
+) -> Requirements:
+    """Reassess evidence without reinterpreting the owner's existing request."""
+    assessments = _assess_all_topics(previous.must_answer_topics, corpus, model)
+    return previous.model_copy(
+        update={
+            "topics": assessments,
+            "tools": _select_tools(previous.brief, assessments, corpus, model),
+            "sources": source_manifest(corpus),
+            "skipped_inputs": [
+                SkippedInput(path=issue.path, reason=issue.reason) for issue in corpus.issues
+            ],
+        }
     )
 
 
@@ -794,11 +817,7 @@ def recheck_requirements(
     )
     if not topics or len(topics) > 16 or len(edited.must_refuse_topics) > 16:
         raise ValueError("The review must contain 1–16 answer topics and up to 16 refusal topics.")
-    assessments = [
-        assessment
-        for start in range(0, len(topics), COVERAGE_BATCH_SIZE)
-        for assessment in _assess_topics(topics[start : start + COVERAGE_BATCH_SIZE], corpus, model)
-    ]
+    assessments = _assess_all_topics(topics, corpus, model)
     refusals = list(
         dict.fromkeys(topic.strip() for topic in edited.must_refuse_topics if topic.strip())
     )

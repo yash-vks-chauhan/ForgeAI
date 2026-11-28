@@ -52,4 +52,10 @@ npm --prefix web run build
 FORGEAI_SERVE_WEB=true uv run --locked uvicorn forgeai.api:app --host 127.0.0.1 --port 8000
 ```
 
-The API only runs one build or chat operation at a time. It stores runs in temporary per-job folders, removes completed jobs after one hour, and loses job state if the process restarts. Download material while the run is available.
+## Saved browser workspace
+
+The API runs one build or chat operation at a time. Its working files are temporary and completed jobs expire after one hour. A server restart interrupts active builds. For completed, exportable agents, the browser saves the signed run snapshot and conversation history in IndexedDB. When a saved run is missing from the server, opening the agent restores its artifacts, sources, test report, and revision history from the browser copy. Hosted restores require the reviewer token, which ForgeAI keeps in memory for the open page.
+
+Saved agents belong to the same site origin and browser profile. Approval applies within that workspace. The snapshot signature protects artifact integrity. Uploaded files and chat messages are readable in that profile's site storage. The browser's site-data controls can remove them. Use **Download run ZIP** for a separate copy.
+
+Keep the deployment's signing key stable so existing browser snapshots can reopen. Set a server-only `FORGEAI_SNAPSHOT_SECRET` to keep the signing key independent of inference credentials. With Cloudflare inference, ForgeAI uses `CLOUDFLARE_API_TOKEN` as the signing secret when no dedicated secret is set. In that configuration, rotating the Cloudflare token invalidates previously saved snapshots. Local installs normally use a generated signing key stored outside the repository.

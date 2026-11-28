@@ -76,10 +76,26 @@ test('the last saved run migrates and invalid or unavailable storage falls back 
   const session = storage({ 'forgeai.activeRun': 'previous' })
   const previous = readWorkspace(session)
   assert.deepEqual(previous.active, { runId: 'previous', chatId: 'previous', view: 'overview' })
-  assert.equal(previous.agents[0].status, 'saved')
+  assert.equal(previous.agents[0].versions[0].status, 'saved')
   assert.equal(writeWorkspace(session, previous), true)
   assert.equal(session.getItem('forgeai.activeRun'), null)
   assert.deepEqual(readWorkspace(storage({ 'forgeai.workspace.v1': '{' })), { agents: [], active: null })
   assert.deepEqual(readWorkspace(null), { agents: [], active: null })
   assert.equal(writeWorkspace(null, previous), false)
+})
+
+test('a revision keeps its own drafts and cannot replace another revision without a comparison', () => {
+  let workspace = build(readWorkspace(storage()), 'library', 'Library')
+  for (const runId of ['version2', 'other-draft']) {
+    workspace = workspaceReducer(workspace, {
+      type: 'add-revision', runId: 'library', id: runId, chatId: runId, status: 'running',
+    })
+    workspace = workspaceReducer(workspace, { type: 'status', runId, status: 'completed', hasAgent: true })
+  }
+  assert.equal(workspace.agents[0].currentId, 'library')
+  assert.strictEqual(workspaceReducer(workspace, { type: 'approve', runId: 'version2', eligible: false }), workspace)
+  workspace = workspaceReducer(workspace, { type: 'approve', runId: 'version2', eligible: true })
+  assert.equal(workspace.agents[0].currentId, 'version2')
+  assert.strictEqual(workspaceReducer(workspace, { type: 'approve', runId: 'other-draft', eligible: true }), workspace)
+  assert.deepEqual(workspace.agents[0].versions.map((version) => version.id), ['library', 'version2', 'other-draft'])
 })
