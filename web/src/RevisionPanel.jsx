@@ -83,6 +83,18 @@ function RevisionSummary({ revision, job }) {
           ))}
         </details>
       )}
+      {revision.schedule_verification_failures?.length > 0 && (
+        <details>
+          <summary>Opening-hours checks that need review</summary>
+          {revision.schedule_verification_failures.map((check) => (
+            <article key={check.case_id}>
+              <h3>{check.question}</h3>
+              <p>{check.reason}</p>
+              {check.response?.text && <p>{check.response.text}</p>}
+            </article>
+          ))}
+        </details>
+      )}
       {changedQuotes.length > 0 && (
         <details>
           <summary>Changed catalogue quotes ({changedQuotes.length})</summary>

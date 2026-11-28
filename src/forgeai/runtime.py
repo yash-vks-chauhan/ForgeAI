@@ -37,7 +37,9 @@ from forgeai.scope_guards import (
     excludes_outside_service_pricing,
     excludes_policy_subjects,
     explicit_exclusions,
+    missing_opening_hours,
     requests_excluded_action,
+    requests_opening_hours,
     supports_policy_subject,
 )
 from forgeai.tools import (
@@ -236,6 +238,7 @@ class AgentRuntime:
         self._chat_prompt = read_prompt("chat").strip()
         self._scope_prompt = read_prompt("scope").strip()
         self._explicit_exclusions = explicit_exclusions(definition.system_prompt)
+        self._missing_opening_hours = missing_opening_hours(definition.system_prompt)
         self._tool_prompt = read_prompt("tools").strip() if definition.tool_ids else ""
 
     def _trace_evidence(self, chunks: list[Chunk]) -> list[AnswerEvidence]:
@@ -485,6 +488,8 @@ class AgentRuntime:
         )
 
     def _answer_single(self, question: str, trace: AnswerTrace) -> ChatResponse:
+        if self._missing_opening_hours and requests_opening_hours(question):
+            return _scope_refusal(trace, "The supplied sources do not state the opening hours.")
         purchase = prepare_purchase_quote(question, self.registry)
         if purchase is not None:
             proposed = purchase.response

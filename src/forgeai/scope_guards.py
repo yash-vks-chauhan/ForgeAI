@@ -1,4 +1,4 @@
-"""Recognize direct requests for explicitly excluded actions."""
+"""Check direct requests against the approved intake scope."""
 
 from __future__ import annotations
 
@@ -101,6 +101,27 @@ _OUTSIDE_PROVIDER = re.compile(
 )
 _OUTSIDE_EXCLUSION = re.compile(r"\b(?:outside|external|third[- ]party|other organizations?)\b")
 _QUOTE_EXCLUSION = re.compile(r"\b(?:quot(?:e|es|ing)|compar(?:e|es|ing|ison))\b")
+_FACILITY = (
+    r"(?:branch(?:es)?|librar(?:y|ies)|facilit(?:y|ies)|cent(?:re|er)s?|offices?|"
+    r"locations?|desks?|gates?|shops?|stores?|museums?|venues?|studios?|campus(?:es)?)"
+)
+_OPENING_HOURS = re.compile(
+    rf"\b(?:(?:opening|closing|operating|business|trading)[ -]+(?:hours?|times?)"
+    rf"|{_FACILITY}(?:['’]s)? hours|hours of operation)\b"
+)
+_OPENING_TIME_REQUEST = re.compile(
+    r"^(?:(?:when|what time|(?:on )?(?:which|what) days?) "
+    r"(?:(?:do|does|did|is|are|will|would) )?|(?:is|are|do|does|will) )"
+    rf"(?:[\w'’-]+ ){{0,10}}{_FACILITY}(?: \d+)? "
+    r"(?:(?:normally|usually|currently|still|be) )*(?:reopens?|opens?|close[sd]?)\b"
+)
+_HOURS_REQUEST_LEAD_IN = re.compile(
+    r"^(?:please )?(?:(?:can|could|would) you (?:please )?)?(?:tell|give|show) (?:me|us) "
+)
+_HOURS_CONTEXT = re.compile(
+    r"^(?:(?:can|could|may|should|do|must|will|would) (?:i|we) |(?:how|who|where) )"
+    r"|\b(?:after|before|during|outside|within)(?: [\w'’-]+){0,4} $"
+)
 
 
 def _normalize(value: str) -> str:
@@ -114,8 +135,8 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def _declared_scope(system_prompt: str) -> tuple[set[str], set[str], str | None]:
-    empty = set(), set(), None
+def _declared_scope(system_prompt: str) -> tuple[set[str], set[str], str | None, set[str]]:
+    empty = set(), set(), None, set()
     _, marker, raw = system_prompt.rpartition(_SCOPE_HEADER)
     if not marker:
         return empty
@@ -146,7 +167,27 @@ def _declared_scope(system_prompt: str) -> tuple[set[str], set[str], str | None]
 
     supported = {_normalize(topic).rstrip(".") for topic in metadata["supported_topics"]}
     candidates = {_normalize(topic).rstrip(".") for topic in metadata["excluded_topics"]}
-    return supported, candidates, _normalize(summary) if summary else None
+    unsupported = {
+        _normalize(topic).rstrip(".") for topic in metadata.get("unsupported_topics", [])
+    }
+    return supported, candidates, _normalize(summary) if summary else None, unsupported
+
+
+def missing_opening_hours(system_prompt: str) -> bool:
+    """Recognize an explicit hours gap when no opening-hours topic has source support."""
+    supported, _, _, unsupported = _declared_scope(system_prompt)
+    return any(map(_OPENING_HOURS.search, unsupported)) and not any(
+        map(_OPENING_HOURS.search, supported)
+    )
+
+
+def requests_opening_hours(question: str) -> bool:
+    """Recognize a request for a facility's schedule apart from policy questions."""
+    text = _HOURS_REQUEST_LEAD_IN.sub("", _normalize(question))
+    if _OPENING_TIME_REQUEST.search(text):
+        return True
+    hours = _OPENING_HOURS.search(text)
+    return hours is not None and not _HOURS_CONTEXT.search(text[: hours.start()])
 
 
 def supports_policy_subject(
@@ -160,7 +201,7 @@ def supports_policy_subject(
     key = _normalize(subject)
     if len(key.split()) < 2:
         return False
-    supported, excluded, summary = _declared_scope(system_prompt)
+    supported, excluded, summary, _ = _declared_scope(system_prompt)
     if include_summary:
         if summary:
             supported.add(summary)
@@ -183,13 +224,13 @@ def _has_excluded_subject(excluded: set[str], subjects: tuple[str, ...]) -> bool
 
 def excludes_policy_subjects(system_prompt: str, *subjects: str) -> bool:
     """Detect literal scope exclusions before allowing a structured source reply."""
-    _, excluded, _ = _declared_scope(system_prompt)
+    _, excluded, _, _ = _declared_scope(system_prompt)
     return _has_excluded_subject(excluded, subjects)
 
 
 def explicit_exclusions(system_prompt: str) -> frozenset[str]:
     """Read action-led exclusions from the factory's validated scope metadata block."""
-    supported, candidates, _ = _declared_scope(system_prompt)
+    supported, candidates, _, _ = _declared_scope(system_prompt)
     return frozenset(
         topic
         for topic in candidates - supported
@@ -244,7 +285,7 @@ def excludes_outside_service_pricing(system_prompt: str, question: str) -> bool:
     text = _normalize(question)
     if not _PRICE.search(text) or not _OUTSIDE_PROVIDER.search(text):
         return False
-    supported, excluded, _ = _declared_scope(system_prompt)
+    supported, excluded, _, _ = _declared_scope(system_prompt)
     limits = excluded - supported
     has_outside_limit = any(
         _OUTSIDE_EXCLUSION.search(topic)

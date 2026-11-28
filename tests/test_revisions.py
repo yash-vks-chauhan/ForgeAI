@@ -27,7 +27,7 @@ from forgeai.judge import CaseResult, JudgeVerdict, summarize_results
 from forgeai.model import ModelError
 from forgeai.pipeline import RunResult, write_json
 from forgeai.refusals import declared_requests
-from forgeai.revision_checks import review_revision
+from forgeai.revision_checks import _source_case, review_revision
 from forgeai.runtime import AnswerEvidence, AnswerTrace
 
 AUTH = {"Authorization": "Bearer reviewer"}
@@ -41,6 +41,9 @@ HOURS_QUESTION, GAP_EXPECTATION = declared_requests([], [HOURS_TOPIC])[0]
 
 
 class FixtureJudge:
+    def __init__(self, *, accept_facts=False):
+        self.accept_facts = accept_facts
+
     def generate(self, schema, *, system, user):
         if schema is not JudgeVerdict:
             raise ModelError("Suggested questions are outside the fixture.")
@@ -49,7 +52,7 @@ class FixtureJudge:
         facts = [
             {
                 "number": item["number"],
-                "status": "supported" if item["text"] in answer else "missing",
+                "status": "supported" if self.accept_facts or item["text"] in answer else "missing",
             }
             for item in payload["expected_facts"]
         ]
@@ -324,7 +327,20 @@ def test_revision_rejects_unauthorized_or_over_limit_updates_and_releases_busy_s
         assert client.get(original + "/download", headers=AUTH).status_code == 200
 
 
-def test_promoting_a_gap_scores_the_actual_recorded_reply(tmp_path):
+@pytest.mark.parametrize(
+    ("reply", "judge_accepts", "missing_times"),
+    [
+        (NEW_HOURS, False, None),
+        ("Here are the opening hours from the branch schedule:", True, "09:00, 18:00"),
+        ("Central branch opens at 09:00 on weekdays.", True, "18:00"),
+        ("Central branch is open from 09:00 to 6 PM on weekdays.", True, ""),
+        ("Central branch is open from 9 AM to 18:00 on weekdays.", True, ""),
+        ("Central branch opens at 09 : 00 and closes at 6: 00 PM on weekdays.", True, ""),
+    ],
+)
+def test_promoting_a_gap_scores_the_actual_recorded_reply(
+    tmp_path, reply, judge_accepts, missing_times
+):
     (tmp_path / BORROWING_FILE).write_text(BORROWING)
     corpus = load_corpus(tmp_path)
     previous = _requirements("Library brief", corpus)
@@ -334,7 +350,8 @@ def test_promoting_a_gap_scores_the_actual_recorded_reply(tmp_path):
     new_corpus = load_corpus(tmp_path)
     new_requirements = _requirements("Library brief", new_corpus)
     replay = _records(suite, new_corpus)
-    replay.results[-1].response = replay.results[-1].response.model_copy(update={"text": NEW_HOURS})
+    replay.results[-1].response = replay.results[-1].response.model_copy(update={"text": reply})
+    checks = []
     result = review_revision(
         previous,
         new_requirements,
@@ -342,19 +359,83 @@ def test_promoting_a_gap_scores_the_actual_recorded_reply(tmp_path):
         old_score,
         replay,
         SimpleNamespace(corpus=new_corpus),
-        FixtureJudge(),
+        FixtureJudge(accept_facts=judge_accepts),
         RunBudget(),
         {
             "source_changes": {HOURS_FILE: {}},
             "stale_expected_evidence": {},
             "regressions": ["missing-hours"],
         },
-        on_case=lambda _case: None,
+        on_case=checks.append,
     )
+    passed = missing_times == ""
+    assert result.fields["approval_eligible"] is passed
+    assert result.fields["new_evidence_checks"][0]["outcome"] == ("pass" if passed else "fail")
+    assert result.fields["new_evidence_checks"][0]["response"]["text"] == reply
+    assert result.fields["regressions"] == ([] if passed else ["missing-hours"])
+    if missing_times:
+        assert missing_times in result.fields["new_evidence_checks"][0]["reason"]
+        assert checks[0].evaluation.facts[0].semantic_status == "supported"
+
+
+def test_schedule_revision_facts_match_the_named_facility(tmp_path):
+    riverside = "Riverside branch opens Monday through Friday from noon to 19:00."
+    (tmp_path / HOURS_FILE).write_text(f"{HOURS}\n\n{riverside}")
+    corpus = load_corpus(tmp_path)
+    topic = _topic(corpus, HOURS_TOPIC, HOURS_FILE)
+    evidence = topic.evidence[0]
+    topic.evidence = [evidence.model_copy(update={"quote": line}) for line in [HOURS, riverside]]
+    runtime = SimpleNamespace(corpus=corpus)
+
+    broad_case = _source_case(topic, HOURS_QUESTION, runtime, {HOURS_FILE})
+    named_case = _source_case(
+        topic, "What are the Central branch opening hours?", runtime, {HOURS_FILE}
+    )
+
+    assert [fact.text for fact in broad_case.facts] == [HOURS, riverside]
+    assert [fact.text for fact in named_case.facts] == [HOURS]
+
+
+def test_retained_schedule_check_records_the_correction_separately(tmp_path):
+    (tmp_path / BORROWING_FILE).write_text(BORROWING)
+    (tmp_path / HOURS_FILE).write_text(HOURS)
+    corpus = load_corpus(tmp_path)
+    requirements = _requirements("Library brief", corpus)
+    runtime = SimpleNamespace(corpus=corpus)
+    suite = _initial_suite(corpus)
+    suite.cases[-1] = _source_case(requirements.topics[-1], HOURS_QUESTION, runtime, {HOURS_FILE})
+    old_score = _records(suite, corpus)
+    replay = old_score.model_copy(deep=True)
+    preamble = "Here are the opening hours from the branch schedule:"
+    replay.results[-1].response = replay.results[-1].response.model_copy(update={"text": preamble})
+    traces = []
+
+    result = review_revision(
+        requirements,
+        requirements,
+        suite,
+        old_score,
+        replay,
+        runtime,
+        FixtureJudge(),
+        RunBudget(),
+        {
+            "source_changes": {"another-file.md": {}},
+            "stale_expected_evidence": {},
+            "regressions": [],
+        },
+        on_case=traces.append,
+    )
+
     assert result.fields["approval_eligible"] is False
-    assert result.fields["new_evidence_checks"][0]["outcome"] == "fail"
-    assert result.fields["new_evidence_checks"][0]["response"]["text"] == NEW_HOURS
-    assert result.fields["regressions"] == ["missing-hours"]
+    assert result.fields["regressions"] == [suite.cases[-1].id]
+    assert replay.results[-1].outcome == "pass"
+    [failure] = result.fields["schedule_verification_failures"]
+    assert failure["case_id"] == suite.cases[-1].id
+    assert failure["raw_outcome"] == "pass"
+    assert failure["response"]["text"] == preamble
+    assert "09:00, 18:00" in failure["reason"]
+    assert [trace.outcome for trace in traces] == ["fail"]
 
 
 def test_ship_spares_manifest_revision_rechecks_actual_quotes(monkeypatch):

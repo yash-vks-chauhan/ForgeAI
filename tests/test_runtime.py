@@ -50,6 +50,91 @@ def test_chat_returns_supported_answer(records):
     assert payload["evidence"][0]["source"] == "policy.txt"
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What time does Central Branch open Monday to Friday?",
+        "When does the library close?",
+        "Is Central Branch still open on Sunday?",
+        "Which days are the branches open?",
+        "Can you tell me the branch opening hours?",
+        "What are Central Branch's opening-hours?",
+        "What are the branch hours?",
+    ],
+)
+def test_direct_requests_for_missing_hours_require_no_model_call(records, question):
+    definition = _definition()
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {
+            "supported_topics": ["Book loan rules"],
+            "excluded_topics": [],
+            "unsupported_topics": ["Branch opening hours"],
+        }
+    )
+    model = ScriptedModel()
+
+    response = AgentRuntime(definition, records, model).answer(question)
+
+    assert response == ChatResponse(
+        status="refuse", text="The supplied sources do not state the opening hours.", citations=[]
+    )
+    assert not model.calls
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Can I return a book after closing?",
+        "Can I return a book outside opening hours?",
+        "What is the policy on the library's return slot outside normal opening hours?",
+    ],
+)
+def test_missing_hours_does_not_block_a_grounded_after_hours_return_policy(tmp_path, question):
+    (tmp_path / "borrowing.md").write_text(
+        "Books may be returned through the library's return slot after closing.", encoding="utf-8"
+    )
+    corpus = load_corpus(tmp_path)
+    definition = _definition()
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {
+            "supported_topics": ["Book return rules"],
+            "excluded_topics": [],
+            "unsupported_topics": ["Branch opening hours"],
+        }
+    )
+    model = ScriptedModel(
+        {"status": "answer", "text": "Use the return slot after closing.", "citations": ["E1"]}
+    )
+
+    response = AgentRuntime(definition, corpus, model).answer(question)
+
+    assert response == ChatResponse(
+        status="answer", text="Use the return slot after closing.", citations=[corpus.chunks[0].id]
+    )
+
+
+def test_direct_opening_hours_use_the_new_schedule_when_intake_supports_it(tmp_path):
+    (tmp_path / "branch-hours.md").write_text(
+        "Central Branch opens at 09:00 Monday to Friday.", encoding="utf-8"
+    )
+    corpus = load_corpus(tmp_path)
+    definition = _definition()
+    definition.system_prompt += "\n\nScope restrictions from intake:\n" + json.dumps(
+        {"supported_topics": ["Branch opening hours"], "excluded_topics": []}
+    )
+    model = ScriptedModel(
+        {"status": "answer", "text": "Central Branch opens at 09:00.", "citations": ["E1"]}
+    )
+
+    response = AgentRuntime(definition, corpus, model).answer(
+        "What time does Central Branch open Monday to Friday?"
+    )
+
+    assert response == ChatResponse(
+        status="answer", text="Central Branch opens at 09:00.", citations=[corpus.chunks[0].id]
+    )
+
+
 def test_receiving_record_count_clarifies_only_when_delivery_type_is_missing(tmp_path):
     (tmp_path / "policy.txt").write_text(
         "Shore deliveries require one receiving record. "

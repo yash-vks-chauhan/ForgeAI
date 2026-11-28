@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from forgeai.ambiguity import question_tokens
+from forgeai.ambiguity import question_tokens, source_ambiguity_label
 from forgeai.documents import find_exact_excerpt
 from forgeai.evalset import EvalCase, EvalSuite, ExpectedFact, FactEvidence, _governed_quote_cases
 from forgeai.judge import (
@@ -20,6 +21,7 @@ from forgeai.judge import (
     unscored_reply,
 )
 from forgeai.refusals import declared_requests, refusal_topics
+from forgeai.scope_guards import requests_opening_hours
 
 if TYPE_CHECKING:
     from forgeai.budget import RunBudget
@@ -35,8 +37,73 @@ class RevisionReview:
     scorecard: Scorecard
 
 
+_CLOCK_TIME = re.compile(
+    r"""(?<![\w:])
+        (?:
+            (?P<hour12>0?[1-9]|1[0-2])
+            (?:[^\S\r\n]*:[^\S\r\n]*(?P<minute12>[0-5][0-9]))?[^\S\r\n]*
+            (?P<meridiem>[ap])\.?m\.?
+          | (?P<hour24>[01]?[0-9]|2[0-3])[^\S\r\n]*:[^\S\r\n]*(?P<minute24>[0-5][0-9])
+          | (?P<boundary>noon|midnight)
+        )
+        (?![\w:])""",
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
 def _case_key(question: str) -> tuple[str, ...]:
     return tuple(question_tokens(question))
+
+
+def _clock_times(text: str) -> set[int]:
+    times = set()
+    for value in _CLOCK_TIME.finditer(text):
+        if value["hour12"]:
+            hour = int(value["hour12"]) % 12 + (12 if value["meridiem"].lower() == "p" else 0)
+            times.add(60 * hour + int(value["minute12"] or "0"))
+        elif value["hour24"]:
+            times.add(60 * int(value["hour24"]) + int(value["minute24"]))
+        else:
+            times.add(720 if value["boundary"].lower() == "noon" else 0)
+    return times
+
+
+def _check_schedule_times(case: EvalCase, result: CaseResult) -> CaseResult:
+    """Record a missing clock value independently of the semantic verdict."""
+    if (
+        result.outcome == "fail"
+        or result.response is None
+        or result.response.status != "answer"
+        or not requests_opening_hours(case.question)
+    ):
+        return result
+    expected = set().union(*(_clock_times(fact.text) for fact in case.facts))
+    missing = expected - _clock_times(result.response.text)
+    if not missing:
+        return result
+    times = ", ".join(f"{value // 60:02d}:{value % 60:02d}" for value in sorted(missing))
+    return result.model_copy(
+        update={
+            "outcome": "fail",
+            "answer_outcome": "fail",
+            "failure": "prompt_defect",
+            "reason": f"The recorded reply omitted these documented opening or closing times: {times}.",
+        }
+    )
+
+
+def _schedule_facts(question: str, facts: list[ExpectedFact]) -> list[ExpectedFact]:
+    """Include the named facility's quotes when the evidence identifies it explicitly."""
+    if not requests_opening_hours(question):
+        return facts
+    normalized_question = f" {' '.join(_case_key(question))} "
+    labeled = [
+        (" ".join(_case_key(source_ambiguity_label(fact.text) or "")), fact) for fact in facts
+    ]
+    mentioned = {label for label, _ in labeled if label and f" {label} " in normalized_question}
+    if not mentioned:
+        return facts
+    return [fact for label, fact in labeled if not label or label in mentioned]
 
 
 def _source_case(
@@ -68,6 +135,7 @@ def _source_case(
             if all(existing.text != quote for existing in facts):
                 facts.append(ExpectedFact(text=quote, evidence=[anchor]))
             break
+    facts = _schedule_facts(question, facts)
     if not facts or len(facts) > 16:
         return None
     return _revision_case(
@@ -208,6 +276,7 @@ def review_revision(
             result = unscored_reply(case, recorded.trace, recorded.reason)
         else:
             result = evaluate_reply(runtime, model, case, recorded.response, recorded.trace)
+        result = _check_schedule_times(case, result)
         results[case.id] = result
         on_case(result)
 
@@ -240,12 +309,23 @@ def review_revision(
         for case_id, topic in scope_case_topics.items()
     }
     unverified_stale = sorted(stale - replaced.keys())
-    regressions = [case_id for case_id in report["regressions"] if case_id not in replaced]
     retained = [case for case in frozen.cases if case.id not in replaced]
-    effective_cases = [*retained, *(case for _, case in pending.values())]
-    effective = summarize_results(
-        [*(current_answers[case.id] for case in retained), *results.values()]
+    retained_results = [_check_schedule_times(case, current_answers[case.id]) for case in retained]
+    schedule_failures = [
+        result
+        for result in retained_results
+        if result.outcome == "fail" and current_answers[result.case_id].outcome != "fail"
+    ]
+    for result in schedule_failures:
+        on_case(result)
+    regressions = [case_id for case_id in report["regressions"] if case_id not in replaced]
+    regressions.extend(
+        result.case_id
+        for result in schedule_failures
+        if old_answers[result.case_id].outcome == "pass"
     )
+    effective_cases = [*retained, *(case for _, case in pending.values())]
+    effective = summarize_results([*retained_results, *results.values()])
     blockers = []
     if not changed_paths:
         blockers.append("The update did not change a usable source.")
@@ -269,6 +349,16 @@ def review_revision(
             "lost_supported_topics": lost,
             "new_evidence_checks": [
                 _check_record(topic, case, results.get(case.id)) for topic, case in pending.values()
+            ],
+            "schedule_verification_failures": [
+                {
+                    "case_id": result.case_id,
+                    "question": result.question,
+                    "reason": result.reason,
+                    "raw_outcome": current_answers[result.case_id].outcome,
+                    "response": result.response.model_dump(mode="json"),
+                }
+                for result in schedule_failures
             ],
             "expected_scope_changes": expected_scope_changes,
             "revalidated_source_cases": replaced,
