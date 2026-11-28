@@ -191,6 +191,54 @@ def test_model_failure_returns_no_suggestions(workshop):
     assert generate(workshop, StarterModel(ModelError("Provider unavailable"), {})) == []
 
 
+def test_rental_suggestions_exclude_unknown_items_before_model_review(workshop):
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    corpus = load_corpus(docs)
+    row = next(chunk for chunk in corpus.chunks if "sku: TL-04" in chunk.text)
+    requirements = workshop[0].model_copy(
+        update={
+            "brief": "Explain equipment rental charges and deposits.",
+            "topics": [
+                TopicAssessment(
+                    topic="Daily rental rates",
+                    status="supported",
+                    reason="The rate card lists a daily rate for each SKU.",
+                    evidence=[
+                        VerifiedExcerpt(
+                            chunk_id=row.id,
+                            quote="daily_rate_inr: 450",
+                            source_path="rate-card.csv",
+                        )
+                    ],
+                )
+            ],
+        }
+    )
+    supported = "What is the daily rate for TL-04?"
+    model = StarterModel(
+        [
+            draft(
+                "What is the total amount due at pickup for 1 drone and 2 tablets rented for 5 days?",
+                "INR 1,900",
+            ),
+            draft(supported, "INR 450"),
+        ],
+        {},
+    )
+    runtime = AgentRuntime(
+        AgentDefinition(system_prompt=requirements.brief, tool_ids=["csv_lookup", "calculator"]),
+        corpus,
+        model,
+    )
+    suggestions = generate_suggested_questions(
+        requirements, corpus, runtime, model, RunBudget(10, 8000), excluded_questions=[]
+    )
+    assert [item["question"] for item in model.reviews] == [supported]
+    assert [item.question for item in suggestions] == [supported]
+    assert suggestions[0].sources[0].chunk_id == row.id
+    assert model.generation_inputs[0]["rental_catalogue_items"][0] == ["LED Work Light", "TL-04"]
+
+
 def test_suggestions_drop_questions_that_already_give_the_requested_value(workshop):
     model = StarterModel(
         [draft("How long do tickets that expire 14 days after issue last?", "14 days after issue")],

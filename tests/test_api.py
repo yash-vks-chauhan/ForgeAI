@@ -2,6 +2,7 @@ import io
 import time
 import zipfile
 from pathlib import Path
+from shutil import copytree
 from threading import Event
 from types import SimpleNamespace
 
@@ -312,6 +313,26 @@ def test_browser_refills_the_verified_queue_when_a_spare_is_needed(monkeypatch):
             wait_for_job(client, job_id, headers)["suggested_questions"]
             == refill["suggested_questions"]
         )
+
+
+def test_saved_rental_suggestions_drop_unknown_items_without_editing_the_archive(tmp_path):
+    job = api.Job(home=tmp_path, status="completed")
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    copytree(docs, job.output / "sources")
+    write_json(
+        job.output / "agent.json",
+        AgentDefinition(system_prompt="Explain rentals.", tool_ids=["csv_lookup", "calculator"]),
+    )
+    path = job.output / "suggested-questions.json"
+    valid = {"question": "What is the daily rate for TL-04?", "sources": []}
+    invalid = {
+        "question": "What is the total amount due at pickup for 1 drone and 2 tablets rented for 5 days?",
+        "sources": [],
+    }
+    write_json(path, {"schema_version": 1, "questions": [invalid, valid]})
+    archived = path.read_bytes()
+    assert api._suggestion_state(job)["suggested_questions"] == [valid]
+    assert path.read_bytes() == archived
 
 
 def test_rejected_uploads_leave_no_files(monkeypatch):

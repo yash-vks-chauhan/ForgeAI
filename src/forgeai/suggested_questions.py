@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from pydantic import ConfigDict, Field
 
 from forgeai.budget import BudgetExceeded, RunBudget
+from forgeai.catalogue_evals import _identity_columns
+from forgeai.catalogue_quote import _pricing_columns, unverified_rental_price_request
 from forgeai.contracts import Contract, NonEmpty, Requirements
 from forgeai.documents import QUERY_STOP_WORDS, Corpus, find_exact_excerpt
 from forgeai.evalset import (
@@ -23,6 +25,7 @@ from forgeai.judge import evaluate_case
 from forgeai.model import ModelClient, ModelError, read_prompt
 from forgeai.runtime import AgentRuntime
 from forgeai.scope_guards import explicit_exclusions, requests_excluded_action
+from forgeai.tools import ToolRegistry
 
 MAX_SUGGESTIONS = 7
 MAX_CANDIDATES = 10
@@ -76,6 +79,29 @@ class _TopicEvidence:
 class _SourceExcerpt:
     text: str
     anchor: FactEvidence
+
+
+def _rental_catalogue_items(registry: ToolRegistry) -> list[list[str]]:
+    if (
+        not {"csv_lookup", "calculator"} <= registry.allowed
+        or registry.corpus.source_policy is not None
+    ):
+        return []
+    items = []
+    for document in registry.corpus.documents:
+        rows = registry.corpus.csv_rows.get(document.id, ())
+        if not rows or _pricing_columns(document, None) is None:
+            continue
+        identities = _identity_columns(document.columns)
+        for row in rows:
+            names = [
+                row.values[column] for column in identities if 0 < len(row.values[column]) <= 80
+            ]
+            if names:
+                items.append(names)
+            if len(items) >= 16:
+                return items
+    return items
 
 
 def _supported_excerpts(requirements: Requirements, corpus: Corpus) -> dict[int, _TopicEvidence]:
@@ -184,6 +210,8 @@ def generate_suggested_questions(
             for index, topic in topics.items()
         ],
     }
+    if items := _rental_catalogue_items(runtime.registry):
+        payload["rental_catalogue_items"] = items
     try:
         batch = model.generate(
             _StarterBatch,
@@ -220,6 +248,7 @@ def generate_suggested_questions(
             or (len(answer_key.split()) >= 2 and f" {answer_key} " in f" {key} ")
             or any(unicodedata.category(char).startswith("C") for char in text)
             or requests_excluded_action(text, exclusions)
+            or unverified_rental_price_request(text, runtime.registry)
         ):
             continue
         topic = topics[draft.topic]

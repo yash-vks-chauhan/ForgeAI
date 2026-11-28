@@ -685,12 +685,16 @@ def test_source_clauses_recover_intake_synonyms_without_assuming_opening_hours()
     ]
 
 
-def test_verified_rental_formula_recovers_deposit_coverage():
+@pytest.mark.parametrize(
+    "deposit",
+    [
+        "How to calculate the refundable deposit for a requested item based on deposit amount and quantity",
+        "Calculate refundable deposit based on SKU and quantity",
+        "Refundable deposit calculation by SKU and requested number of units",
+    ],
+)
+def test_verified_rental_formula_recovers_deposit_coverage(deposit):
     corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples" / "rental" / "docs")
-    deposit = (
-        "How to calculate the refundable deposit for a requested item based on deposit "
-        "amount and quantity"
-    )
     other_topic = "How to calculate the refundable deposit after applying a discretionary discount"
 
     class MissedCoverage:
@@ -705,6 +709,35 @@ def test_verified_rental_formula_recovers_deposit_coverage():
     assert (verified.status, excluded.status) == ("supported", "unsupported")
     assert verified.evidence[0].source_path == "rental-terms.md"
     assert verified.evidence[0].quote.startswith("Multiply the deposit by the quantity")
+    assert verified.evidence[1].source_path == "rate-card.csv"
+    assert verified.evidence[1].locator == "row 2"
+    assert "sku: TL-04" in verified.evidence[1].quote
+    assert "refundable_deposit_inr: 1000" in verified.evidence[1].quote
+
+
+@pytest.mark.parametrize(
+    ("rows", "rule", "expected"),
+    [
+        ("RD-1,200\nRD-2,0", "Multiply the deposit by the quantity.", "supported"),
+        ("RD-1,200", "A refundable security deposit is required.", "unsupported"),
+        ("RD-1,200", "Multiply the deposit by the rental days.", "unsupported"),
+        ("RD-1,200\nrd-1,240", "Multiply the deposit by the quantity.", "unsupported"),
+        ("RD-1,200\nRD-2,enquire", "Multiply the deposit by the quantity.", "unsupported"),
+        ("RD-1,EUR 200", "Multiply the deposit by the quantity.", "unsupported"),
+    ],
+)
+def test_deposit_coverage_needs_a_documented_rule_and_valid_unique_amounts(
+    tmp_path, rows, rule, expected
+):
+    (tmp_path / "rate-card.csv").write_text(
+        f"sku,refundable_deposit_inr\n{rows}\n", encoding="utf-8"
+    )
+    (tmp_path / "terms.md").write_text(rule + "\n", encoding="utf-8")
+    [assessment] = _assess_topics(
+        ["Calculate refundable deposit based on SKU and quantity"], load_corpus(tmp_path), object()
+    )
+    assert assessment.status == expected
+    assert bool(assessment.evidence) == (expected == "supported")
 
 
 def test_documented_rental_pickup_requirements_recover_missed_coverage():

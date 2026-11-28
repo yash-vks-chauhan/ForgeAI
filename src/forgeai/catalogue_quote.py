@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
 from forgeai.catalogue_evals import _CURRENCIES, _identity_columns, _words
+from forgeai.catalogue_lookup import prepare_catalogue_lookup
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk, Corpus, Document
 from forgeai.tools import ToolError, ToolRegistry, ToolResult
@@ -47,15 +49,16 @@ _MONEY = re.compile(
     r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,2}(?:,[0-9]{2})*,[0-9]{3})(?:\.[0-9]{1,8})?"
 )
 _QUOTE_INTENT = re.compile(
-    r"\b(?:quote|estimate|pickup total|rental cost|cost of (?:the )?renting)\b"
+    r"\b(?:quote|estimate|pickup total|rental cost|cost to rent|cost of (?:the )?renting"
+    r"|(?:total )?amount (?:due|payable) at pickup|total (?:due )?at pickup)\b"
 )
 _PAYMENT_ACTION = re.compile(r"\bcharge (?:me|us|my|our)\b")
 _REQUEST_WORDS = set(
     "a about am an and are as at be both by calculate can charge charges complete cost could "
-    "day days deposit estimate for get give how i in include individual individually is item "
-    "itemise itemised itemize itemized know let like make me much need number of per pickup "
-    "piece pieces please price pricing provide quantity qty quote rate refundable rent rental "
-    "renting separately separate breakdown show sku code id identifier product model tell "
+    "amount day days deposit due estimate for get give how i in include individual individually is it item "
+    "itemise itemised itemize itemized know let like make me much need number of on per pickup "
+    "payable piece pieces please price pricing provide quantity qty quote rate refundable rent rental "
+    "rented renting security separately separate breakdown show sku code id identifier product model tell "
     "that the this to total unit units use want what will with would you __item__".split()
 )
 _ONES = (
@@ -103,6 +106,26 @@ _SEPARATE_LINES = re.compile(
 )
 _LINE_BREAKDOWN = re.compile(
     r"[.!?]\s+(?:give|show|list) each line and (?:the )?grand total[.!?]?$"
+)
+_QUOTE_POLICY_QUESTION = re.compile(
+    r"\b(?:validity|expir(?:e|es|y|ation)|valid for|still valid|"
+    r"how long .{0,60}\bvalid|how (?:do|does|should|is|are|to) .{0,100}\b(?:calculate|compute|work out)"
+    r"|what .{0,30}\b(?:included|includes|include) in .{0,25}\bquote)\b"
+)
+_QUOTE_REQUEST = re.compile(
+    r"\b(?:how much .{0,90}\b(?:rent|rental|pickup|cost|pay)|"
+    r"(?:rent|rental|hiring) (?:charges?|costs?|prices?)|cost (?:to rent|of renting)|"
+    r"(?:daily (?:rental )?(?:rate|price)|(?:rental )?rate per (?:calendar )?day) (?:for|of|on))\b"
+)
+_DIRECT_PRICE_REQUEST = re.compile(
+    r"^(?:what (?:is|are)|what['’]s|how much (?:is|are)|(?:please )?(?:give|show|tell me)) "
+    r"(?:the )?(?:daily (?:rental )?(?:rate|price)|(?:rental )?rate per day|"
+    r"(?:refundable )?(?:security )?deposit)(?: (?:in [a-z]{3}|per unit))? (?:for|of) "
+)
+_DEPOSIT_TOTAL_REQUEST = re.compile(
+    r"^(?:what (?:is|are)|how much (?:is|are)|(?:please )?(?:give|show|tell me|calculate)) "
+    r"(?:the )?(?:total )?(?:refundable )?(?:security )?deposit(?: in [a-z]{3})?"
+    r" (?:for|on) (?P<equipment>[^?!\n]+)\??$"
 )
 
 _RATE = r"(?:the )?(?:daily (?:rental )?rate|(?:rental )?rate per (?:calendar )?day|day rate|daily price)"
@@ -246,6 +269,45 @@ class PreparedMultiCatalogueQuote:
         )
 
 
+@dataclass(frozen=True)
+class PreparedRentalDeposit:
+    identity: _Identity
+    quantity: int
+    deposit_column: str
+    currency: str
+    policy: Chunk
+
+    def execute(self, registry: ToolRegistry) -> CatalogueQuote | None:
+        identity = self.identity
+        try:
+            lookup = registry.run(
+                "csv_lookup",
+                {
+                    "document_id": identity.document.id,
+                    "column": identity.column,
+                    "value": identity.value,
+                },
+            )
+            if lookup.data["match_count"] != 1 or lookup.citations != (identity.chunk_id,):
+                return None
+            deposit = _price(lookup.data["matches"][0][self.deposit_column], self.currency)
+            if deposit is None:
+                return None
+            calculation = registry.run("calculator", {"expression": f"{deposit} * {self.quantity}"})
+        except ToolError:
+            return None
+        row = next(chunk for chunk in registry.corpus.chunks if chunk.id == identity.chunk_id)
+        return CatalogueQuote(
+            response=ChatResponse(
+                status="answer",
+                text=f"Refundable deposit: {self.currency.upper()} {Decimal(calculation.data['value']):,f}",
+                citations=[row.id, self.policy.id, *calculation.citations],
+            ),
+            evidence=(row, self.policy),
+            tool_results=(lookup, calculation),
+        )
+
+
 def _identity(text: str, registry: ToolRegistry) -> tuple[_Identity, str] | None:
     if sum(map(len, registry.corpus.csv_rows.values())) > _MAX_ROWS:
         return None
@@ -305,12 +367,10 @@ def _count(
     return next(iter(values)), spans
 
 
-def _counts(text: str) -> tuple[int, int, str | None] | None:
-    days, quantity = _count(text, _DAYS), _count(text, _QUANTITY)
-    if days is None or quantity is None:
-        return None
+def _request_currency(text: str, consumed: set[tuple[int, int]]) -> str | None:
+    """Return the stated currency, an empty string if omitted, or None if unparsed."""
     characters = list(text)
-    for start, end in days[1] | quantity[1]:
+    for start, end in consumed:
         characters[start:end] = " " * (end - start)
     words = set(re.findall(r"\w+", "".join(characters)))
     currency = words & _CURRENCIES
@@ -324,10 +384,22 @@ def _counts(text: str) -> tuple[int, int, str | None] | None:
                 currency.update(options)
     if len(currency) > 1 or words.difference(_REQUEST_WORDS | _CURRENCIES):
         return None
-    return days[0], quantity[0], next(iter(currency), None)
+    return next(iter(currency), "")
 
 
-def _pricing_columns(document: Document, currency: str | None) -> tuple[str, str, str] | None:
+def _counts(text: str) -> tuple[int, int, str | None] | None:
+    days, quantity = _count(text, _DAYS), _count(text, _QUANTITY)
+    if days is None or quantity is None:
+        return None
+    currency = _request_currency(text, days[1] | quantity[1])
+    if currency is None:
+        return None
+    return days[0], quantity[0], currency or None
+
+
+def _price_fields(
+    document: Document, currency: str | None
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     rates, deposits = [], []
     for column in document.columns:
         words = _words(column)
@@ -340,26 +412,55 @@ def _pricing_columns(document: Document, currency: str | None) -> tuple[str, str
             rates.append((column, code))
         if label in _DEPOSIT_FIELDS:
             deposits.append((column, code))
+    return rates, deposits
+
+
+def rental_deposit_columns(
+    document: Document, currency: str | None = None
+) -> tuple[str, str] | None:
+    """Locate an unambiguous per-unit deposit and its currency."""
+    _, deposits = _price_fields(document, currency)
+    return deposits[0] if len(deposits) == 1 else None
+
+
+def _pricing_columns(document: Document, currency: str | None) -> tuple[str, str, str] | None:
+    rates, deposits = _price_fields(document, currency)
     compatible = [
         (rate, deposit, code) for rate, code in rates for deposit, unit in deposits if code == unit
     ]
     return compatible[0] if len(compatible) == 1 else None
 
 
+def _rental_pricing_clauses(corpus: Corpus) -> Iterator[tuple[Chunk, str, str]]:
+    policy_ids = {document.id for document in corpus.documents if document.kind != "csv"}
+    for chunk in corpus.chunks:
+        if chunk.document_id in policy_ids:
+            for clause in re.split(r"(?<=[.!?])\s+|\n\s*\n|\n(?=\s*[-*+] )", chunk.text):
+                normalized = " ".join(unicodedata.normalize("NFKC", clause).casefold().split())
+                normalized = re.sub(r"^(?:[-*+] |[0-9]+\. )", "", normalized)
+                yield chunk, clause.strip(), normalized
+
+
+def rental_deposit_rule(corpus: Corpus) -> tuple[Chunk, str] | None:
+    """Return the verbatim clause that calculates the deposit using unit quantity."""
+    return next(
+        (
+            (chunk, clause)
+            for chunk, clause, normalized in _rental_pricing_clauses(corpus)
+            if _FORMULAS[1].fullmatch(normalized)
+        ),
+        None,
+    )
+
+
 def rental_pricing_rules(corpus: Corpus) -> tuple[tuple[Chunk, str], ...]:
     """Return the source clauses for the charge, deposit and pickup total, in order."""
-    policy_ids = {document.id for document in corpus.documents if document.kind != "csv"}
     by_policy: dict[str, dict[int, tuple[Chunk, str]]] = {}
-    for chunk in corpus.chunks:
-        if chunk.document_id not in policy_ids:
-            continue
+    for chunk, clause, normalized in _rental_pricing_clauses(corpus):
         found = by_policy.setdefault(chunk.document_id, {})
-        for clause in re.split(r"(?<=[.!?])\s+|\n\s*\n|\n(?=\s*[-*+] )", chunk.text):
-            exact = " ".join(unicodedata.normalize("NFKC", clause).casefold().split())
-            exact = re.sub(r"^(?:[-*+] |[0-9]+\. )", "", exact)
-            for index, pattern in enumerate(_FORMULAS):
-                if index not in found and pattern.fullmatch(exact):
-                    found[index] = chunk, clause.strip()
+        for index, pattern in enumerate(_FORMULAS):
+            if index not in found and pattern.fullmatch(normalized):
+                found[index] = chunk, clause
         if len(found) == len(_FORMULAS):
             return tuple(found[index] for index in range(len(_FORMULAS)))
     return ()
@@ -532,6 +633,76 @@ def try_catalogue_quote(question: str, registry: ToolRegistry) -> CatalogueQuote
     return prepared.execute(registry) if prepared is not None else None
 
 
+def prepare_rental_deposit(question: str, registry: ToolRegistry) -> PreparedRentalDeposit | None:
+    """Resolve a deposit total only using stated quantities and a documented rule."""
+    if (
+        not {"csv_lookup", "calculator"} <= registry.allowed
+        or registry.corpus.source_policy is not None
+        or len(question) > _MAX_REQUEST
+    ):
+        return None
+    text = " ".join(unicodedata.normalize("NFKC", question).casefold().split())
+    request = _DEPOSIT_TOTAL_REQUEST.fullmatch(text)
+    if request is None or (rule := rental_deposit_rule(registry.corpus)) is None:
+        return None
+    subject = _identity(request["equipment"], registry)
+    if subject is None:
+        return None
+    identity, remaining = subject
+    text = text[: request.start("equipment")] + remaining
+    quantity = _count(text, _QUANTITY)
+    if quantity is None:
+        return None
+    currency = _request_currency(text, quantity[1])
+    if currency is None:
+        return None
+    deposit = rental_deposit_columns(identity.document, currency or None)
+    if deposit is None:
+        return None
+    return PreparedRentalDeposit(identity, quantity[0], *deposit, rule[0])
+
+
+def is_rental_price_request(question: str, registry: ToolRegistry) -> bool:
+    """Identify rental prices that must use a verified source path."""
+    if registry.corpus.source_policy is not None or not registry.corpus.csv_rows:
+        return False
+    text = " ".join(unicodedata.normalize("NFKC", question).casefold().split())
+    return bool(
+        not _QUOTE_POLICY_QUESTION.search(text)
+        and (
+            _DIRECT_PRICE_REQUEST.match(text)
+            or _DEPOSIT_TOTAL_REQUEST.match(text)
+            or _QUOTE_REQUEST.search(text)
+            or _QUOTE_INTENT.search(text)
+        )
+        and has_rental_price_sources(registry)
+    )
+
+
+def has_rental_price_sources(registry: ToolRegistry) -> bool:
+    return (
+        registry.corpus.source_policy is None
+        and bool(registry.corpus.csv_rows)
+        and (
+            any(_pricing_columns(document, None) for document in registry.corpus.documents)
+            or bool(_term_evidence(registry))
+        )
+    )
+
+
+def unverified_rental_price_request(question: str, registry: ToolRegistry) -> bool:
+    """Screen catalogue questions whose prices cannot be independently verified."""
+    if not is_rental_price_request(question, registry):
+        return False
+    policy = try_rental_policy(question, registry.corpus)
+    return not (
+        (policy is not None and policy[0].status == "answer")
+        or prepare_catalogue_lookup(question, registry) is not None
+        or prepare_rental_deposit(question, registry) is not None
+        or prepare_catalogue_quote(question, registry) is not None
+    )
+
+
 _EXTENSION_UNCONFIRMED = re.compile(
     r"(?:an? )?(?:extension )?request alone does not change the deadline[.!]?"
 )
@@ -548,6 +719,25 @@ _NO_RESERVATION = re.compile(
 _BOOK_ACTION = re.compile(
     r"^(?:(?:please|can you|could you|would you) )?(?:book|reserve|confirm (?:a|my|the) reservation)\b"
 )
+_LIVE_STOCK = re.compile(
+    r"\b(?:live|real[- ]time|current) (?:equipment )?(?:inventory|stock|availability)\b"
+    r"|\b(?:in stock|out of stock|stock levels?|inventory levels?)\b"
+)
+_STOCK_DETAIL = re.compile(
+    r"\b(?:today|tomorrow|tonight|this (?:morning|afternoon|evening|weekend)|"
+    r"right now|currently|now|on (?:mon|tues|wednes|thurs|fri|satur|sun)day|"
+    r"on [0-9]{4}-[0-9]{2}-[0-9]{2}|for pickup)\b"
+)
+_CATALOGUE_LIST = re.compile(
+    r"^(?:(?:what|which) (?:equipment|items|skus|rentals|options|products|models)|"
+    r"(?:can you )?(?:list|show) (?:me )?(?:the )?(?:available )?(?:equipment|items|skus|rentals|options|products|models))\b"
+)
+_AVAILABLE = re.compile(r"\bavailab(?:le|ility)\b")
+_STOCK_QUESTION = re.compile(
+    r"^(?:is|are|was|were|will|would|do (?:you|they)|does (?:the|your)|"
+    r"(?:can|could|would) you (?:check|confirm|tell me))\b"
+)
+_SAME_DAY_POLICY = re.compile(r"a same[ -]day rental counts as one (?:calendar )?day[.!]?")
 _PRICE_ACTION = re.compile(
     r"\b(?:add|calculate|charge|estimate|quote|cost|how much|price|total|what (?:is|are))\b"
 )
@@ -556,6 +746,20 @@ _EXTRAS = (
     (re.compile(r"\bdelivery (?:fee|charge|cost|price)s?\b"), "delivery charges"),
     (re.compile(r"\b(?:discretionary )?discounts?\b"), "discretionary discounts"),
 )
+
+
+def requests_rental_stock(question: str) -> bool:
+    """Distinguish live inventory from asking which products are listed."""
+    text = " ".join(question.casefold().split())
+    if _LIVE_STOCK.search(text):
+        return True
+    return bool(
+        _AVAILABLE.search(text)
+        and (
+            _STOCK_DETAIL.search(text)
+            or (not _CATALOGUE_LIST.match(text) and _STOCK_QUESTION.match(text))
+        )
+    )
 
 
 def try_rental_policy(
@@ -568,7 +772,14 @@ def try_rental_policy(
     prose = {document.id for document in corpus.documents if document.kind != "csv"}
     chunks = tuple(chunk for chunk in corpus.chunks if chunk.document_id in prose)
     status = "answer"
-    if _BOOK_ACTION.match(text) and (rule := rental_policy_clause(chunks, _NO_RESERVATION)):
+    if (
+        requests_rental_stock(text)
+        and (rule := rental_policy_clause(chunks, _NO_EXTRAS))
+        and _LIVE_STOCK.search(rule[1].casefold())
+    ):
+        answer = "The supplied terms and rate card provide no live stock information."
+        subjects, status = ("live inventory", "stock availability"), "refuse"
+    elif _BOOK_ACTION.match(text) and (rule := rental_policy_clause(chunks, _NO_RESERVATION)):
         answer = "I can’t make or confirm a reservation. A pickup quote does not reserve stock."
         subjects, status = ("reservations",), "refuse"
     elif (
@@ -597,6 +808,14 @@ def try_rental_policy(
     ):
         answer = rule[1]
         subjects = ("pickup quotes", "rental quotes")
+    elif (
+        re.search(r"\bsame[ -]day rental\b", text)
+        and re.search(r"\b(?:constitutes|how many|number of days|count(?:s|ed)?)\b", text)
+        and not _QUOTE_INTENT.search(text)
+        and (rule := rental_policy_clause(chunks, _SAME_DAY_POLICY))
+    ):
+        answer = rule[1]
+        subjects = ("rental days", "rental periods", "same-day rentals")
     elif (
         re.search(r"\bextension\b", text)
         and re.search(r"\b(?:ask(?:ed|ing)?|request(?:ed|ing)?|pending|unconfirmed)\b", text)

@@ -31,9 +31,10 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.catalogue_clarification import CatalogueFollowUp
+from forgeai.catalogue_quote import unverified_rental_price_request
 from forgeai.chat_sources import chat_sources
 from forgeai.comparisons import regression
-from forgeai.contracts import Requirements
+from forgeai.contracts import AgentDefinition, Requirements
 from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS, load_corpus
 from forgeai.evalset import EvalSuite
 from forgeai.model import CloudflareModel, ModelError, OllamaModel
@@ -49,6 +50,7 @@ from forgeai.saved_agent import (
     unpack_snapshot,
 )
 from forgeai.suggested_questions import SUGGESTION_RESERVE_TARGET, generate_suggested_questions
+from forgeai.tools import ToolRegistry
 
 MAX_FILES = 12
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -90,6 +92,7 @@ class Job:
     run_status: str | None = None
     stop_reason: str | None = None
     clarifications: dict[str, CatalogueFollowUp] = field(default_factory=dict)
+    initial_suggestions: list[dict] | None = None
     additional_suggestions: list[dict] = field(default_factory=list)
     suggestion_refills: int = 0
     being_revised: bool = False
@@ -241,8 +244,41 @@ def _read_json(path: Path):
 
 
 def _suggestion_state(job: Job) -> dict:
-    initial = (_read_json(job.output / "suggested-questions.json") or {}).get("questions", [])
-    questions = [*initial, *job.additional_suggestions]
+    if job.initial_suggestions is None:
+        initial = (_read_json(job.output / "suggested-questions.json") or {}).get("questions", [])
+        if initial or job.additional_suggestions:
+            # Saved runs can predate the catalogue guard. Screen those questions once
+            # against the uploaded copy while leaving the original run archive intact.
+            saved = _read_json(job.output / "agent.json") or {}
+            try:
+                if "csv_lookup" in saved.get("tool_ids", []):
+                    definition = AgentDefinition.model_validate(saved)
+                    docs = (job.output / definition.docs_path).resolve()
+                    if not docs.is_relative_to(job.output.resolve()):
+                        raise ValueError("The saved sources are outside the run folder.")
+                    registry = ToolRegistry(
+                        load_corpus(
+                            docs,
+                            definition.retrieval.chunk_words,
+                            definition.retrieval.overlap_words,
+                        ),
+                        definition.tool_ids,
+                    )
+                    initial = [
+                        item
+                        for item in initial
+                        if not unverified_rental_price_request(item["question"], registry)
+                    ]
+                    job.additional_suggestions = [
+                        item
+                        for item in job.additional_suggestions
+                        if not unverified_rental_price_request(item["question"], registry)
+                    ]
+            except (OSError, ValueError):
+                initial = []
+                job.additional_suggestions = []
+        job.initial_suggestions = initial
+    questions = [*job.initial_suggestions, *job.additional_suggestions]
     return {
         "suggested_questions": questions,
         "can_refill_suggestions": (

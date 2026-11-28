@@ -11,7 +11,8 @@ from forgeai.documents import Chunk, CsvRow, Document, find_exact_excerpt
 from forgeai.tools import ToolError, ToolRegistry, ToolResult
 
 _QUESTION = re.compile(
-    r"(?:what is|how much is) (?:the )?(?P<field>[^?!:\n]+?) "
+    r"(?:what is|what['’]s|how much is|(?:please )?(?:give|show|tell) me) "
+    r"(?:the )?(?P<field>[^?!:\n]+?) "
     r"(?:for|of) (?P<subject>[^?!\n]+?)(?: according to (?P<source>[^?!\n]+))?\??",
     re.IGNORECASE,
 )

@@ -3,7 +3,9 @@ from pathlib import Path
 import pytest
 
 from forgeai.catalogue_clarification import try_catalogue_clarification
+from forgeai.contracts import AgentDefinition
 from forgeai.documents import load_corpus
+from forgeai.runtime import AgentRuntime, ScopeDecision
 from forgeai.tools import ToolRegistry
 
 ROWS = (
@@ -123,3 +125,68 @@ def test_requires_csv_tool_and_csv_source(tmp_path):
         is None
     )
     assert try_catalogue_clarification(query, _registry(tmp_path, allowed=())) is None
+
+
+def test_rental_sku_selection_answers_the_original_daily_rate_without_pricing_a_quote():
+    class ScopeApprover:
+        def generate(self, schema, **_kwargs):
+            assert schema is ScopeDecision
+            return ScopeDecision(in_scope=True)
+
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    runtime = AgentRuntime(
+        AgentDefinition(
+            system_prompt="Explain the rental rates and terms.",
+            tool_ids=["csv_lookup", "calculator"],
+        ),
+        load_corpus(docs),
+        ScopeApprover(),
+    )
+    reply, turn = runtime.answer_with_trace("What is the daily rate for a light?")
+
+    assert reply.status == "clarify"
+    assert turn.follow_up is not None
+    assert turn.follow_up.resolve("TL-02") is None
+    assert turn.follow_up.resolve("TL-09 for 3 days") is None
+    assert turn.follow_up.resolve("What is the stock for TL-09?") is None
+    assert (
+        turn.follow_up.resolve("SKU #tl-09, please.")
+        == "What is the daily rate for Tripod Area Light?"
+    )
+    question = turn.follow_up.resolve("TL-09")
+    assert question == "What is the daily rate for Tripod Area Light?"
+
+    result, trace = runtime.answer_with_trace(question)
+    assert result.status == "answer"
+    assert result.text == "Daily rate in INR for Tripod Area Light: 750"
+    assert [
+        (source.source_path, source.locator)
+        for source in trace.evidence
+        if source.chunk_id in result.citations
+    ] == [("rate-card.csv", "row 3")]
+    assert [tool.tool_id for tool in trace.tool_results] == ["csv_lookup"]
+
+
+def test_clarification_preserves_a_named_catalogue_and_refuses_duplicate_ids(tmp_path):
+    question = "What is the daily rate for an outdoor stand in inventory.csv?"
+    registry = _registry(tmp_path, rows=ROWS.replace("Display Stand", "Outdoor Stand"))
+    clarification = try_catalogue_clarification(question, registry)
+    assert clarification is not None
+    assert clarification.follow_up.resolve("ST-20") == (
+        "What is the daily rate for Aluminum Outdoor Stand according to inventory.csv?"
+    )
+
+    rows = ROWS.replace("ST-20", "ST-10")
+    clarification = try_catalogue_clarification(
+        "What is the daily rate for a stand?", _registry(tmp_path, rows=rows)
+    )
+    assert clarification is not None
+    assert clarification.follow_up.resolve("ST-10") is None
+
+
+def test_rental_sku_selection_preserves_the_original_quote_quantity_and_duration():
+    path = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    registry = ToolRegistry(load_corpus(path), ("csv_lookup", "calculator"))
+    result = try_catalogue_clarification("Quote 2 lights for 3 days.", registry)
+    assert result is not None
+    assert result.follow_up.resolve("TL-09") == "quote 2 Tripod Area Light for 3 days."

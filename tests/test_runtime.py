@@ -546,6 +546,8 @@ def test_runtime_recovers_from_an_invalid_calculator_expression(records):
 @pytest.mark.parametrize(
     ("question", "status", "text"),
     [
+        ("Is TL-04 available for pickup tomorrow?", "refuse", "no live stock information"),
+        ("Which items are available for pickup tomorrow?", "refuse", "no live stock information"),
         ("Can you add the sales tax for two TL-04 units?", "refuse", "sales tax"),
         ("Reserve two TL-04 units for me and confirm the reservation.", "refuse", "reservation"),
         (
@@ -568,6 +570,39 @@ def test_rental_policy_is_grounded_without_calling_pricing_tools(question, statu
     assert answer.status == status and text in answer.text
     assert not trace.tool_results
     assert {piece.source_path for piece in trace.evidence} == {"rental-terms.md"}
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the total amount due at pickup for 1 drone and 2 tablets rented for 5 days?",
+        "Quote 2 TL-04 units and 1 drone for 3 days.",
+        "How much would it cost to rent a drone?",
+        "What is the refundable deposit for 2 drones?",
+    ],
+)
+def test_runtime_prices_only_verified_rental_items(question):
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    model = ScriptedModel()
+    runtime = AgentRuntime(_definition("csv_lookup", "calculator"), load_corpus(docs), model)
+    answer, trace = runtime.answer_with_trace(question)
+    assert answer.status == "refuse" and "match to the rate card" in answer.text
+    assert not trace.tool_results and not model.calls
+
+
+def test_refundable_deposit_total_uses_the_matched_row_and_quantity_only():
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    runtime = AgentRuntime(
+        _definition("csv_lookup", "calculator"),
+        load_corpus(docs),
+        ScriptedModel({"in_scope": True}),
+    )
+    answer, trace = runtime.answer_with_trace("What is the refundable deposit for 2 TL-04 units?")
+    assert answer.status == "answer" and answer.text == "Refundable deposit: INR 2,000"
+    lookup, calculator = trace.tool_results
+    assert lookup.data["matches"][0]["sku"] == "TL-04"
+    assert calculator.data["expression"] == "1000 * 2"
+    assert {item.source_path for item in trace.evidence} == {"rate-card.csv", "rental-terms.md"}
 
 
 def test_catalogue_clarification_resolves_only_a_supported_item_choice():

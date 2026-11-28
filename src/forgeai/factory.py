@@ -10,7 +10,12 @@ from pydantic import ConfigDict, Field
 
 from forgeai.ambiguity import question_tokens
 from forgeai.branch_clarification import requests_branch_details
-from forgeai.catalogue_quote import _pricing_columns, rental_pickup_procedure, rental_pricing_rules
+from forgeai.catalogue_quote import (
+    _price,
+    rental_deposit_columns,
+    rental_deposit_rule,
+    rental_pickup_procedure,
+)
 from forgeai.contracts import (
     AgentDefinition,
     AgentDraft,
@@ -79,12 +84,14 @@ _PURCHASE_QUOTE_TASK = re.compile(
     r"\b[^.!?\n]{0,70}\b(?:quotes?|subtotals?)\b|\bquote (?:totals?|subtotals?)\b",
     re.I,
 )
-_RENTAL_DEPOSIT_CALCULATION = re.compile(
-    r"(?:how to )?(?:calculate|compute|determine) (?:the )?(?:refundable )?(?:security )?deposit"
-    r"(?: for (?:the |a )?(?:requested |rented |named )?(?:item|sku))?"
-    r" (?:based on|using|from) (?:the )?(?:per[- ]unit )?(?:refundable )?(?:security )?deposit"
-    r"(?: amount)? and (?:the )?(?:requested |rental )?quantity[?.]?",
-    re.IGNORECASE,
+_DEPOSIT_TOPIC = r"(?:the )?(?:total )?(?:refundable )?(?:security )?deposit"
+_DEPOSIT_CALCULATION = re.compile(
+    rf"(?:(?:how (?:to |(?:do|can|should) (?:i|we) ))?(?:calculate|compute|determine) "
+    rf"{_DEPOSIT_TOPIC}(?: for (?:the |an? |each )?(?:requested |rented |named )?(?:item|sku))?"
+    rf"|{_DEPOSIT_TOPIC} calculation)"
+    rf" (?:based on|using|from|by) (?:(?:the )?(?:(?:item )?sku|(?:per[- ]unit |unit )?"
+    rf"(?:refundable )?(?:security )?deposit(?: amount)?) and )?"
+    rf"(?:the )?(?:requested |rental |item )?(?:quantity|number of units)[?.]?"
 )
 _RENTAL_PICKUP_PROCEDURE = re.compile(
     r"(?:explain|describe|state) (?:the )?(?:rental )?pick[- ]?up (?:process|procedure)"
@@ -436,7 +443,67 @@ def _catalogue_sku_evidence(
     return evidence
 
 
+def _assess_deposit_calculation(topic: str, corpus: Corpus) -> TopicAssessment:
+    catalogues = []
+    for document in corpus.documents:
+        rows = corpus.csv_rows.get(document.id)
+        deposit = rental_deposit_columns(document)
+        sku_fields = [
+            column
+            for column in document.columns
+            if column.strip().casefold() in {"sku", "sku code"}
+        ]
+        if rows and deposit is not None and len(sku_fields) == 1:
+            catalogues.append((rows, deposit, sku_fields[0]))
+
+    reason = "The supplied sources must identify per-unit deposits by unique SKU in one rate card."
+    if len(catalogues) == 1:
+        rows, (column, currency), sku = catalogues[0]
+        keys = {row.values[sku].strip().casefold() for row in rows}
+        if (
+            len(keys) == len(rows)
+            and "" not in keys
+            and all(_price(row.values[column], currency) is not None for row in rows)
+        ):
+            rule = rental_deposit_rule(corpus)
+            if rule is not None:
+                rule_chunk, clause = rule
+                row = next(chunk for chunk in corpus.chunks if chunk.id == rows[0].chunk_id)
+                paths = {item.id: item.path for item in corpus.documents}
+                return TopicAssessment(
+                    topic=topic,
+                    status="supported",
+                    reason="The rate card gives deposits by SKU and the terms multiply the unit deposit by quantity.",
+                    evidence=[
+                        VerifiedExcerpt(
+                            chunk_id=chunk.id,
+                            quote=quote,
+                            source_path=paths[chunk.document_id],
+                            locator=chunk.locator,
+                        )
+                        for chunk, quote in ((rule_chunk, clause), (row, row.text))
+                    ],
+                )
+            reason = "The supplied terms do not state how the per-unit deposit applies to quantity."
+    return TopicAssessment(topic=topic, status="unsupported", reason=reason, evidence=[])
+
+
 def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> list[TopicAssessment]:
+    deposit_topics = {
+        topic: _assess_deposit_calculation(topic, corpus)
+        for topic in topics
+        if corpus.source_policy is None
+        and _DEPOSIT_CALCULATION.fullmatch(" ".join(topic.casefold().split()))
+    }
+    if deposit_topics:
+        remaining = [topic for topic in topics if topic not in deposit_topics]
+        if remaining:
+            deposit_topics.update(
+                (assessment.topic, assessment)
+                for assessment in _assess_topics(remaining, corpus, model)
+            )
+        return [deposit_topics[topic] for topic in topics]
+
     is_batch = len(topics) > 1
     if is_batch:
         matches = [corpus.search(topic, top_k=4) for topic in topics]
@@ -582,25 +649,6 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
                         locator=chunk.locator,
                     )
                     for chunk, clause in procedure
-                ]
-            elif (
-                _RENTAL_DEPOSIT_CALCULATION.fullmatch(topic.strip())
-                and any(
-                    doc.id in corpus.csv_rows and _pricing_columns(doc, None) is not None
-                    for doc in corpus.documents
-                )
-                and (rental_rules := rental_pricing_rules(corpus))
-            ):
-                chunk, clause = rental_rules[1]
-                supported = True
-                reason = "The rental terms state how to multiply the per-unit deposit by quantity."
-                verified = [
-                    VerifiedExcerpt(
-                        chunk_id=chunk.id,
-                        quote=clause,
-                        source_path=paths[chunk.document_id],
-                        locator=chunk.locator,
-                    )
                 ]
         assessments.append(
             TopicAssessment(

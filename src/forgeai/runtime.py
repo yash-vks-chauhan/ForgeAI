@@ -16,7 +16,14 @@ from forgeai.catalogue_clarification import (
     try_catalogue_clarification,
 )
 from forgeai.catalogue_lookup import prepare_catalogue_lookup
-from forgeai.catalogue_quote import prepare_catalogue_quote, try_rental_policy
+from forgeai.catalogue_quote import (
+    has_rental_price_sources,
+    is_rental_price_request,
+    prepare_catalogue_quote,
+    prepare_rental_deposit,
+    requests_rental_stock,
+    try_rental_policy,
+)
 from forgeai.contracts import ChatResponse, Contract
 from forgeai.loan_schedule import try_loan_schedule
 from forgeai.model import read_prompt
@@ -392,6 +399,10 @@ class AgentRuntime:
                 if not declared and not self._in_scope(question, response.text):
                     return _scope_refusal(trace)
             return self._source_reply(response, evidence, trace)
+        if requests_rental_stock(question) and has_rental_price_sources(self.registry):
+            return _scope_refusal(
+                trace, "The supplied sources do not show live stock or availability."
+            )
         if requests_excluded_action(question, self._explicit_exclusions):
             return _scope_refusal(trace)
         if excludes_outside_service_pricing(self.definition.system_prompt, question):
@@ -573,10 +584,16 @@ class AgentRuntime:
                 return _scope_refusal(trace)
             if not self._in_scope(question, None):
                 return _scope_refusal(trace)
-            response, result = lookup.execute(self.registry)
+            try:
+                response, result = lookup.execute(self.registry)
+            except ToolError as error:
+                trace.tool_rejections.append(str(error))
+                return _scope_refusal(trace, "I could not verify the requested rate-card value.")
             trace.tool_results.append(result)
             return self._source_reply(response, (lookup.chunk,), trace)
-        prepared_quote = prepare_catalogue_quote(question, self.registry)
+        prepared_quote = prepare_rental_deposit(question, self.registry) or prepare_catalogue_quote(
+            question, self.registry
+        )
         if prepared_quote is not None:
             if not self._in_scope(question, None):
                 return _scope_refusal(trace)
@@ -586,6 +603,12 @@ class AgentRuntime:
                 return self._source_reply(quote.response, quote.evidence, trace)
             trace.tool_rejections.append(
                 "The catalogue quote did not return verified lookup and calculation results."
+            )
+        if prepared_quote is not None or is_rental_price_request(question, self.registry):
+            return _scope_refusal(
+                trace,
+                "I can only give rental prices for items I can match to the rate card. "
+                "For a pickup total, include the quantity and rental dates or number of days.",
             )
         self._tool_results(question, self._evidence(trace.evidence), trace)
         accessible = {chunk.id: chunk for chunk in chunks}
@@ -634,6 +657,13 @@ class AgentRuntime:
                 "\nThe quote verifier handles governed catalogue prices and calculations. "
                 "For general policy replies use only policy evidence. Refuse product-specific "
                 "prices, stock or purchase approvals without verified supporting evidence."
+            )
+        elif has_rental_price_sources(self.registry):
+            system += (
+                "\nThe verified catalogue paths handle item-specific rental rates, deposits, and "
+                "quotes. If a request for one of those reaches this response, explain that you "
+                "could not verify it. Do not give an item-specific price, pickup total, or live "
+                "availability. You may still explain written rental policies with citations."
             )
         for _ in range(2):
             response = self.model.generate(ChatResponse, system=system, user=user)
