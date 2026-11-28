@@ -6,8 +6,10 @@ import { WorkspaceSidebar } from './WorkspaceSidebar.jsx'
 import { agentTitle, findAgent } from './workspace-session.js'
 import { useWorkspace } from './workspace-storage.js'
 import { PublicSample } from './PublicSample.jsx'
+import { BuildForm } from './BuildForm.jsx'
 import { RevisionPanel } from './RevisionPanel.jsx'
-import { caseTarget, nextRunAction } from './run-next-action.js'
+import { RunProgress } from './RunProgress.jsx'
+import { caseTarget, nextRunAction, runDetailView, runSummary } from './run-next-action.js'
 import './styles.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
@@ -35,13 +37,26 @@ function JsonDetails({ label, value }) {
   )
 }
 
-function DocumentReadiness({ report }) {
-  if (!report) return null
-  const { coverage_reviewed, usable_files, duplicate_files, pdf_page_issues, skipped_inputs, topic_gaps } = report
+function DocumentReadiness({ report, sources = [], topics = [] }) {
+  const {
+    coverage_reviewed, usable_files, duplicate_files = [], pdf_page_issues = [], skipped_inputs = [],
+  } = report || {}
+  const topicGaps = report?.topic_gaps ?? topics.filter(({ status }) => status === 'unsupported')
   return (
     <section aria-labelledby="readiness-heading">
       <h2 id="readiness-heading" tabIndex={-1}>Document readiness</h2>
-      <p>{usable_files} {usable_files === 1 ? 'file' : 'files'} usable for indexing.</p>
+      {Number.isInteger(usable_files) && <p>{usable_files} {usable_files === 1 ? 'file' : 'files'} usable for indexing.</p>}
+      {sources.length > 0 && (
+        <>
+          <h3>Source files</h3>
+          <ul className="indexed-sources">
+            {sources.map(({ id, path, kind }) => (
+              <li key={id || path}><strong>{path}</strong>{kind && <span>{kind === 'source_policy' ? 'Source catalogue' : kind.toUpperCase()}</span>}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!report && sources.length === 0 && topicGaps.length === 0 && <p>Source details are unavailable for this run.</p>}
       {duplicate_files.length > 0 && (
         <>
           <h3>Exact duplicates</h3>
@@ -62,15 +77,20 @@ function DocumentReadiness({ report }) {
           <ul>{skipped_inputs.map(({ path, reason, action }) => <li key={`${path}:${reason}`}>{path}. {reason} {action}</li>)}</ul>
         </>
       )}
-      {topic_gaps.length > 0 && (
+      {topicGaps.length > 0 && (
         <>
-          <h3>Evidence to supply</h3>
-          <ul>{topic_gaps.map(({ topic, reason, evidence_requested }) => (
-            <li key={topic}><strong>{topic}</strong>. {reason} {evidence_requested}</li>
-          ))}</ul>
+          <h3>Topic coverage to review</h3>
+          <p>ForgeAI could not verify supporting evidence for {topicGaps.length === 1 ? 'this topic' : 'these topics'} during the build.</p>
+          {topicGaps.map(({ topic, reason, evidence_requested }) => (
+            <details key={topic} className="coverage-item" open={topicGaps.length === 1 ? true : undefined}>
+              <summary>{topic}</summary>
+              <p>{reason}</p>
+              {evidence_requested && <p>{evidence_requested}</p>}
+            </details>
+          ))}
         </>
       )}
-      {!coverage_reviewed && <p>Coverage of the requested topics has yet to be reviewed.</p>}
+      {report && !coverage_reviewed && <p>Coverage of the requested topics has yet to be reviewed.</p>}
     </section>
   )
 }
@@ -110,28 +130,16 @@ function EvaluationScore({ score, target }) {
   )
 }
 
-function Results({ job, onDownload, downloading }) {
-  if (job.status !== 'completed') return null
-  const unsupported = !job.document_readiness
-    ? job.requirements?.topics?.filter((topic) => topic.status === 'unsupported') || []
-    : []
-  const score = job.report?.score
-  const partial = job.report?.partial_evaluation
-  const failures = job.report?.remaining_failures || []
+function EvaluationDetails({ report }) {
+  const score = report?.score
+  const partial = report?.partial_evaluation
+  const failures = report?.remaining_failures || []
   return (
-    <section aria-labelledby="results-heading">
-      <h2 id="results-heading" tabIndex={-1}>Results</h2>
-      {job.run_status && <p>Status: {job.run_status.replaceAll('_', ' ')}</p>}
-      {job.stop_reason && <p>{job.stop_reason.replaceAll('_', ' ')}</p>}
-      <EvaluationScore score={score} target={job.report?.quality_target} />
+    <>
+      <EvaluationScore score={score} target={report?.quality_target} />
       {score?.answer_score && <p>Final answers: {score.answer_score.passed}/{score.answer_score.total} passed</p>}
       {score?.tool_score?.total > 0 && (
         <p>Tool behavior: {score.tool_score.passed}/{score.tool_score.total} passed · {score.tool_score.unscored} unscored</p>
-      )}
-      {job.can_download && (
-        <button type="button" onClick={onDownload} disabled={downloading}>
-          {downloading ? 'Downloading…' : 'Download run ZIP'}
-        </button>
       )}
       {partial && (
         <details open={!score}>
@@ -146,13 +154,7 @@ function Results({ job, onDownload, downloading }) {
           )}
         </details>
       )}
-      {job.report?.error && <p role="alert">{job.report.error}</p>}
-      {unsupported.length > 0 && (
-        <>
-          <h3>Unsupported topics</h3>
-          <ul>{unsupported.map((topic) => <li key={topic.topic}>{topic.topic} — {topic.reason}</li>)}</ul>
-        </>
-      )}
+      {report?.error && <p role="alert">{report.error}</p>}
       {failures.length > 0 && (
         <details>
           <summary>Remaining evaluation problems ({failures.length})</summary>
@@ -174,54 +176,56 @@ function Results({ job, onDownload, downloading }) {
           ))}</ul>
         </details>
       )}
-      <JsonDetails label="Requirements" value={job.requirements} />
-      <JsonDetails label="Scorecards" value={job.scorecards} />
-      <JsonDetails label="Run report" value={job.report} />
+    </>
+  )
+}
+
+function Results({ job, onDownload, downloading }) {
+  const effective = job.revision?.effective_score
+  return (
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading" tabIndex={-1}>Results</h2>
+      {job.revision ? (
+        <>
+          {effective && <p><strong>{effective.passed}/{effective.total} current checks passed</strong></p>}
+          <details>
+            <summary>Replay of earlier checks</summary>
+            <p>These checks use the expectations from before the source update.</p>
+            <EvaluationDetails report={job.report} />
+          </details>
+        </>
+      ) : <EvaluationDetails report={job.report} />}
+      {job.can_download && (
+        <button type="button" onClick={onDownload} disabled={downloading}>
+          {downloading ? 'Downloading…' : 'Download run ZIP'}
+        </button>
+      )}
+      {(job.requirements || job.scorecards || job.report) && (
+        <details className="run-technical-details">
+          <summary>Technical details</summary>
+          {job.run_status && <p>Run status {job.run_status.replaceAll('_', ' ')}</p>}
+          {job.stop_reason && <p>Stop reason {job.stop_reason.replaceAll('_', ' ')}</p>}
+          <JsonDetails label="Requirements" value={job.requirements} />
+          <JsonDetails label="Scorecards" value={job.scorecards} />
+          <JsonDetails label="Run report" value={job.report} />
+        </details>
+      )}
     </section>
   )
 }
 
 const emptyDraft = { text: '', suggestion: null }
+const emptyBuild = { brief: '', files: [], tournament: false }
 
-function BuildForm({ onSubmit, disabled, submitting, running }) {
+function WorkspaceStart({ onBuild, onSample }) {
   return (
-    <section className="build-panel" aria-labelledby="build-heading">
-      <h2 id="build-heading">Build an agent</h2>
-      <form onSubmit={onSubmit}>
-        <label htmlFor="brief">Brief</label>
-        <textarea
-          id="brief" name="brief" rows="5" maxLength="4000" required
-          placeholder="Who will use this agent and what should it help them do?"
-        />
-        <label htmlFor="documents">Source documents</label>
-        <input id="documents" name="files" type="file" accept=".pdf,.txt,.md,.csv,.json" multiple required aria-describedby="upload-limits" />
-        <small id="upload-limits">PDF, TXT, MD or CSV. Add forgeai-sources.json for governed catalogues. Up to 12 files, 5 MB each and 12 MB total.</small>
-        <details>
-          <summary>Advanced build options</summary>
-          <label className="checkbox">
-            <input type="checkbox" name="tournament" /> Compare two candidate prompts
-          </label>
-        </details>
-        <button disabled={disabled}>{submitting ? 'Uploading…' : running ? 'Building…' : 'Build agent'}</button>
-      </form>
-    </section>
-  )
-}
-
-function RunProgress({ job, error }) {
-  return (
-    <section aria-labelledby="progress-heading">
-      <h2 id="progress-heading">Run progress</h2>
-      <p role="status">{job.error || error || (job.status === 'running' ? 'Running' : job.status === 'failed' ? 'Failed' : 'Finished')}</p>
-      {job.events?.length > 0 && (
-        <>
-          <p>{job.events.at(-1)}</p>
-          <details>
-            <summary>Full progress log</summary>
-            <ol>{job.events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>
-          </details>
-        </>
-      )}
+    <section className="workspace-start" aria-labelledby="start-heading">
+      <h2 id="start-heading">Build an agent from your documents</h2>
+      <p>Describe the job and add the files it should use. ForgeAI builds a testable agent and shows the sources behind its answers.</p>
+      <div className="workspace-actions">
+        <button type="button" onClick={onBuild}>Build your own agent</button>
+        <button type="button" className="secondary-action" onClick={onSample}>Explore an example</button>
+      </div>
     </section>
   )
 }
@@ -250,6 +254,7 @@ function App() {
   const [verifiedToken, setVerifiedToken] = useState(null)
   const [jobs, setJobs] = useState({})
   const [drafts, setDrafts] = useState({})
+  const [buildDraft, setBuildDraft] = useState(emptyBuild)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [resuming, setResuming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -260,6 +265,7 @@ function App() {
   const [pollError, setPollError] = useState(null)
   const [saveErrors, setSaveErrors] = useState({})
   const [reopenNeeded, setReopenNeeded] = useState(null)
+  const [runDetail, setRunDetail] = useState(null)
   const questionInput = useRef(null)
   const focusNextQuestion = useRef(false)
   const content = useRef(null)
@@ -270,6 +276,7 @@ function App() {
   const savingRuns = useRef(new Set())
   const refillRuns = useRef(new Set())
   const initialRefills = useRef(new Set())
+  const submittedBuild = useRef(null)
 
   const agent = findAgent(workspace, activeId)
   const version = agent?.versions.find((item) => item.id === activeId)
@@ -283,12 +290,23 @@ function App() {
   const reviewerRequired = health?.reviewer_token_required
   const authorized = Boolean(ready && health && (!reviewerRequired || (token.trim() && token.trim() === verifiedToken)))
   const historyLocked = workspace.agents.length > 0 && !authorized
-  const sampleOpen = page === 'sample' || (page === 'initial' && ready && workspace.agents.length === 0)
+  const sampleOpen = page === 'sample'
+  const startOpen = page === 'initial' && ready && workspace.agents.length === 0
   const canStartChat = !sampleOpen && authorized && !expired && Boolean(job?.has_agent)
   const showChat = expired || (active?.view === 'chat' && version?.hasAgent)
+  const showSources = !showChat && active?.view === 'sources' && version?.status === 'completed'
+  const runView = showChat ? 'chat' : showSources ? 'sources' : 'overview'
   const busy = Boolean(runningId || answeringChat || submitting || downloading)
   const isCurrent = activeId === agent?.currentId
-  const nextAction = job && !showChat ? nextRunAction(job, { isCurrent, approved: version?.approved }) : null
+  const nextAction = job && runView === 'overview' ? nextRunAction(job, { isCurrent, approved: version?.approved }) : null
+  const stoppedWithoutAgent = (expired && !version?.hasAgent) ||
+    (job && !job.has_agent && (job.status === 'failed' || job.status === 'completed'))
+  const canReuseInputs = stoppedWithoutAgent && submittedBuild.current?.runId === activeId &&
+    !buildDraft.brief && !buildDraft.files.length && !buildDraft.tournament
+  const buildBlockedReason = !health ? 'Connecting to ForgeAI…'
+    : reviewerRequired && !token.trim() ? 'Enter your reviewer access token to build.'
+      : runningId ? 'An agent is building. You can continue editing this draft.'
+        : resuming || answeringChat || downloading ? 'Wait for the current action to finish.' : ''
 
   useEffect(() => {
     if (showChat && focusNextQuestion.current && questionInput.current) {
@@ -296,6 +314,13 @@ function App() {
       questionInput.current.focus()
     }
   }, [chat?.id, showChat])
+
+  useEffect(() => {
+    if (runDetail && runDetail.runId === activeId && runDetail.view === runView && job) {
+      revealRunDetail(runDetail.target)
+      setRunDetail(null)
+    }
+  }, [activeId, job, runDetail, runView])
 
   useEffect(() => {
     let timeout
@@ -313,6 +338,9 @@ function App() {
   }, [])
 
   const observe = useCallback((runId, snapshot) => {
+    if (snapshot.status === 'completed' && snapshot.has_agent && submittedBuild.current?.runId === runId) {
+      submittedBuild.current = null
+    }
     setJobs((previous) => ({ ...previous, [runId]: snapshot }))
     dispatch({ type: 'status', runId, status: snapshot.status, hasAgent: snapshot.has_agent })
   }, [dispatch])
@@ -439,6 +467,7 @@ function App() {
   function navigate(action, view, focusTarget) {
     setPage('workspace')
     setReopenNeeded(null)
+    setRunDetail(null)
     dispatch({ ...action, view })
     focusContent(focusTarget)
   }
@@ -490,18 +519,23 @@ function App() {
 
   async function build(event) {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    form.set('tournament', form.has('tournament') ? 'true' : 'false')
+    if (submitting || buildBlockedReason || !buildDraft.brief.trim() || !buildDraft.files.length) return
+    const form = new FormData()
+    form.set('brief', buildDraft.brief)
+    form.set('tournament', String(buildDraft.tournament))
+    for (const file of buildDraft.files) form.append('files', file)
     setSubmitting(true)
     setError('')
     try {
       const response = await request('/jobs', token, { method: 'POST', body: form })
       const accepted = await response.json()
+      submittedBuild.current = { runId: accepted.id, inputs: buildDraft }
       navigate({
         type: 'add-agent', id: accepted.id, title: agentTitle(form.get('brief')),
         status: accepted.status, chatId: crypto.randomUUID(),
       }, 'overview')
       setVerifiedToken(token.trim())
+      setBuildDraft(emptyBuild)
       observe(accepted.id, accepted)
       setPollError(null)
     } catch (failure) {
@@ -654,6 +688,7 @@ function App() {
 
     const versions = new Set(savedAgent.versions.map(({ id }) => id))
     const chats = new Set(savedAgent.chats.map(({ id }) => id))
+    if (versions.has(submittedBuild.current?.runId)) submittedBuild.current = null
     setJobs((previous) => removeEntries(previous, versions))
     setDrafts((previous) => removeEntries(previous, chats))
     setSaveErrors((previous) => removeEntries(previous, versions))
@@ -671,13 +706,26 @@ function App() {
     return updated
   }
 
-  function followNextAction() {
-    if (nextAction.target) {
-      revealRunDetail(nextAction.target)
-    } else {
-      focusNextQuestion.current = true
-      dispatch({ type: 'show', view: 'chat' })
+  function openTestChat() {
+    if (showChat) {
+      questionInput.current?.focus()
+      return
     }
+    focusNextQuestion.current = true
+    dispatch({ type: 'show', view: 'chat' })
+  }
+
+  function reuseBuildInputs() {
+    if (!canReuseInputs) return
+    setBuildDraft(submittedBuild.current.inputs)
+    navigate({ type: 'build' }, 'overview')
+  }
+
+  function followNextAction() {
+    if (!nextAction?.target) return
+    const view = runDetailView(nextAction.target)
+    setRunDetail({ runId: activeId, view, target: nextAction.target })
+    if (view !== runView) dispatch({ type: 'show', view })
   }
 
   async function approveRevision() {
@@ -711,7 +759,7 @@ function App() {
           {sidebarOpen ? 'Hide chats' : 'Show chats'}
         </button>
         <h1>ForgeAI</h1>
-        {!sampleOpen && (
+        {!sampleOpen && !startOpen && (
           <p role="status">{health ? (health.provider === 'cloudflare' ? 'Hosted inference' : 'Local inference') : 'Connecting to the API…'}</p>
         )}
       </header>
@@ -723,6 +771,7 @@ function App() {
           historyLocked={historyLocked}
           canStartChat={canStartChat}
           sampleOpen={sampleOpen}
+          buildOpen={!startOpen && !active && !sampleOpen}
           onSample={openSample}
           onBuild={() => navigate({ type: 'build' }, 'overview')}
           onNewChat={() => startChat(activeId)}
@@ -739,37 +788,48 @@ function App() {
 
       <main className="workspace-main" ref={content} tabIndex={-1}>
         <div className="workspace-content">
-          {sampleOpen ? (
+          {startOpen ? (
+            <WorkspaceStart onBuild={() => navigate({ type: 'build' }, 'overview')} onSample={openSample} />
+          ) : sampleOpen ? (
             <>
+              <div className="workspace-actions sample-actions">
+                <button type="button" className="secondary-action" onClick={() => navigate({ type: 'build' }, 'overview')}>Build your own agent</button>
+                {historyLocked && (
+                  <button type="button" className="secondary-action" onClick={() => { setPage('workspace'); focusContent() }}>
+                    Open saved agents
+                  </button>
+                )}
+              </div>
               <PublicSample />
-              <button type="button" onClick={() => navigate({ type: 'build' }, 'overview')}>Build your own agent</button>
-              {historyLocked && (
-                <button className="open-workspace" type="button" onClick={() => { setPage('workspace'); focusContent() }}>
-                  Open saved agents
-                </button>
-              )}
             </>
           ) : (
             <>
               {reviewerRequired && (
-                <form className="reviewer-access" onSubmit={resumeHistory}>
-                  <label htmlFor="reviewer-token">Reviewer access token</label>
-                  <div className="reviewer-controls">
-                    <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
-                    {historyLocked && (
-                      <button disabled={!token.trim() || resuming || submitting || !ready}>
-                        {resuming ? 'Reopening…' : 'Open saved agents'}
-                      </button>
-                    )}
-                  </div>
-                </form>
+                <details className="reviewer-access" open={!authorized}>
+                  <summary>Reviewer access</summary>
+                  <form onSubmit={resumeHistory}>
+                    <label htmlFor="reviewer-token">Reviewer access token</label>
+                    <div className="reviewer-controls">
+                      <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
+                      {historyLocked && (
+                        <button disabled={!token.trim() || resuming || submitting || !ready}>
+                          {resuming ? 'Reopening…' : 'Open saved agents'}
+                        </button>
+                      )}
+                    </div>
+                    {!authorized && <small>Use your reviewer token to build or reopen saved agents on this site.</small>}
+                  </form>
+                </details>
               )}
               {error && <p role="alert" className="workspace-error">{error}</p>}
               {ready && !durable && <p role="status">Browser storage is unavailable. Download the run ZIP to keep a copy of your agent.</p>}
               {ready && !active && (
                 <BuildForm
+                  draft={buildDraft}
+                  onDraftChange={setBuildDraft}
                   onSubmit={build}
-                  disabled={!health || (reviewerRequired && !token.trim()) || busy || resuming}
+                  disabled={Boolean(buildBlockedReason || submitting)}
+                  blockedReason={buildBlockedReason}
                   submitting={submitting}
                   running={Boolean(runningId)}
                 />
@@ -779,10 +839,11 @@ function App() {
                 <>
                   <div className="agent-heading">
                     <h2>{agent.title}</h2>
-                    {!expired && version.hasAgent && (
+                    {!expired && version.status === 'completed' && (
                       <nav className="agent-views" aria-label="Agent views">
-                        <button type="button" onClick={() => dispatch({ type: 'show', view: 'overview' })} aria-current={!showChat ? 'page' : undefined}>Build results</button>
-                        <button type="button" onClick={() => dispatch({ type: 'show', view: 'chat' })} aria-current={showChat ? 'page' : undefined}>Chat</button>
+                        {version.hasAgent && <button type="button" onClick={openTestChat} aria-current={showChat ? 'page' : undefined}>Test chat</button>}
+                        <button type="button" onClick={() => dispatch({ type: 'show', view: 'sources' })} aria-current={showSources ? 'page' : undefined}>Sources</button>
+                        <button type="button" onClick={() => dispatch({ type: 'show', view: 'overview' })} aria-current={runView === 'overview' ? 'page' : undefined}>Build results</button>
                       </nav>
                     )}
                   </div>
@@ -809,43 +870,54 @@ function App() {
                       {resuming ? 'Reopening…' : 'Retry opening this agent'}
                     </button>
                   )}
-                  {job && !showChat && (
+                  {job && !showChat && job.status !== 'completed' && (
                     <>
-                      {nextAction && (
-                        <div className="run-next-action">
-                          <button type="button" onClick={followNextAction} disabled={busy && nextAction.target === 'revision-source-files'}>
-                            {nextAction.label}
-                          </button>
-                        </div>
-                      )}
-                      <DocumentReadiness report={job.document_readiness} />
-                      {job.status === 'completed' && (
-                        <RevisionPanel
-                          key={activeId}
-                          job={job}
-                          isCurrent={isCurrent}
-                          approved={version.approved}
-                          canApprove={version.parentId === agent.currentId}
-                          saved={version.stored}
-                          busy={busy}
-                          submitting={submitting}
-                          onRevise={revise}
-                          onApprove={approveRevision}
-                        />
-                      )}
-                      {job.revision ? (
-                        <details>
-                          <summary>Replay against the previous test expectations and download</summary>
-                          <Results job={job} onDownload={download} downloading={downloading} />
-                        </details>
-                      ) : <Results job={job} onDownload={download} downloading={downloading} />}
                       <RunProgress job={job} error={pollError?.runId === activeId ? pollError.message : null} />
+                      {canReuseInputs && <button type="button" className="retry-build" onClick={reuseBuildInputs}>Edit original inputs</button>}
+                      {job.document_readiness && <DocumentReadiness report={job.document_readiness} />}
+                    </>
+                  )}
+                  {job?.status === 'completed' && showSources && (
+                    <>
+                      <DocumentReadiness report={job.document_readiness} sources={job.requirements?.sources} topics={job.requirements?.topics} />
+                      <RevisionPanel
+                        key={activeId}
+                        job={job}
+                        isCurrent={isCurrent}
+                        approved={version.approved}
+                        canApprove={version.parentId === agent.currentId}
+                        saved={version.stored}
+                        busy={busy}
+                        submitting={submitting}
+                        onRevise={revise}
+                        onApprove={approveRevision}
+                      />
+                    </>
+                  )}
+                  {job?.status === 'completed' && runView === 'overview' && (
+                    <>
+                      <section className="run-next-action" aria-labelledby="run-summary-heading">
+                        <h3 id="run-summary-heading">{runSummary(job, { approved: version.approved, isCurrent })}</h3>
+                        <div className="workspace-actions">
+                          {job.has_agent && <button type="button" onClick={openTestChat}>Open test chat</button>}
+                          {canReuseInputs && <button type="button" onClick={reuseBuildInputs}>Edit original inputs</button>}
+                          {nextAction?.target && (
+                            <button type="button" className={job.has_agent || canReuseInputs ? 'secondary-action' : undefined}
+                              onClick={followNextAction}>
+                              {nextAction.label}
+                            </button>
+                          )}
+                        </div>
+                      </section>
+                      <Results job={job} onDownload={download} downloading={downloading} />
+                      <RunProgress job={job} />
                     </>
                   )}
                   {(expired || (showChat && job?.has_agent && chat)) && (
                     <>
+                      {expired && canReuseInputs && <button type="button" className="retry-build" onClick={reuseBuildInputs}>Edit original inputs</button>}
                       {!expired && !version.approved && (
-                        <p role="status">You’re trying a draft. The current agent is still available in the sidebar.</p>
+                        <p role="status" className="chat-draft-note">You’re testing a draft revision. Open Sources to review it.</p>
                       )}
                       <AgentChat
                         key={chat?.id}

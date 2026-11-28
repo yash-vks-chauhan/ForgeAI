@@ -188,7 +188,7 @@ function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSe
   const chats = agent.chats.filter((chat) => chat.turns.length > 0)
   const canDelete = !deletionDisabled && canDeleteAgent(agent)
   const canStartChat = current?.status === 'completed' && current.hasAgent
-  const isActive = active?.runId === agent.currentId && active.view === 'overview'
+  const isActive = active?.runId === agent.currentId && active.view !== 'chat'
   const activeChatId = active?.view === 'chat' && agent.chats.some((chat) =>
     chat.id === active.chatId && chat.runId === active.runId) ? active.chatId : null
 
@@ -310,7 +310,7 @@ function ChatHistoryItem({ chat, active, onSelectChat, onRenameChat, onDeleteCha
 }
 
 export function WorkspaceSidebar({
-  agents, active, historyLocked, canStartChat, sampleOpen, deletionDisabled, onSample, onBuild, onNewChat,
+  agents, active, historyLocked, canStartChat, sampleOpen, buildOpen, deletionDisabled, onSample, onBuild, onNewChat,
   onSelectAgent, onSelectChat, onRename, onRenameChat, onDeleteAgent, onDeleteChat, onAgentNewChat,
 }) {
   const historyHeading = useRef(null)
@@ -318,7 +318,7 @@ export function WorkspaceSidebar({
   return (
     <nav className="workspace-nav" aria-label="Agent workspace">
       <div className="sidebar-actions">
-        <button type="button" className="new-agent" onClick={onBuild} aria-current={active || sampleOpen ? undefined : 'page'}>
+        <button type="button" className="new-agent" onClick={onBuild} aria-current={buildOpen ? 'page' : undefined}>
           <span aria-hidden="true">+</span> New agent
         </button>
         <button type="button" className="new-chat" disabled={!canStartChat} onClick={onNewChat}>

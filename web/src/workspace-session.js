@@ -1,7 +1,9 @@
 const workspaceKey = 'forgeai.workspace.v1'
 const previousRunKey = 'forgeai.activeRun'
 const statuses = new Set(['saved', 'running', 'completed', 'failed', 'expired'])
+const agentViews = new Set(['overview', 'sources', 'chat'])
 const validId = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value)
+const validView = (value, fallback = 'overview') => agentViews.has(value) ? value : fallback
 
 export const emptyWorkspace = { agents: [], active: null }
 export const maxAgentTitleLength = 70
@@ -86,7 +88,7 @@ export function cleanWorkspace(data) {
   const chat = owner?.chats.find((item) => item.id === active?.chatId && item.runId === active?.runId)
   return {
     agents,
-    active: chat ? { runId: active.runId, chatId: chat.id, view: active.view === 'chat' ? 'chat' : 'overview' } : null,
+    active: chat ? { runId: active.runId, chatId: chat.id, view: validView(active.view) } : null,
   }
 }
 
@@ -161,7 +163,7 @@ function selectVersion(workspace, agent, action, reuseEmpty = false) {
   const existing = agent.chats.find((chat) => chat.runId === action.runId && (!reuseEmpty || !chat.turns.length))
   const chatId = existing?.id || action.chatId
   const next = existing ? workspace : addChat(workspace, agent, action.runId, chatId)
-  return { ...next, active: { runId: action.runId, chatId, view: action.view || 'overview' } }
+  return { ...next, active: { runId: action.runId, chatId, view: validView(action.view) } }
 }
 
 export function workspaceReducer(workspace, action) {
@@ -210,12 +212,12 @@ export function workspaceReducer(workspace, action) {
     }
     case 'select-chat':
       return agent?.chats.some((item) => item.id === action.chatId && item.runId === action.runId)
-        ? { ...workspace, active: { runId: action.runId, chatId: action.chatId, view: action.view || 'chat' } }
+        ? { ...workspace, active: { runId: action.runId, chatId: action.chatId, view: validView(action.view, 'chat') } }
         : workspace
     case 'select-version':
       return selectVersion(workspace, agent, action)
     case 'show':
-      return workspace.active
+      return workspace.active && agentViews.has(action.view)
         ? { ...workspace, active: { ...workspace.active, view: action.view } } : workspace
     case 'new-chat':
       return version?.hasAgent && version.status === 'completed'

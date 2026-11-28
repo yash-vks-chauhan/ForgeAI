@@ -1,0 +1,43 @@
+.build-panel > p { margin: 0 0 1rem; color: #4b5664; }
+.build-starters { padding: .85rem; margin-block-end: 1.05rem; background: #eef4f9; border-radius: .45rem; }
+.build-starters p { margin: .25rem 0 .65rem; font-size: .9rem; color: #4b5664; }
+.build-starter-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.build-starter-actions button, .build-choose { color: #28415d; background: white; border-color: #a6b2c0; }
+.build-starter-actions button:hover:enabled, .build-choose:hover:enabled { background: #e8eff8; }
+.build-form { gap: 1.15rem; }
+.build-fields { display: grid; gap: .42rem; }
+.build-field-label { font-weight: 600; }
+.build-drop-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  padding: .7rem;
+  border: 1px dashed #a6b2c0;
+  border-radius: .45rem;
+  background: #f5f8fb;
+}
+.build-drop-area.build-drop-active { border-color: #28415d; background: #e1ecfb; }
+.build-drop-area span { color: #4b5664; font-size: .9rem; }
+.build-source-list { margin: .2rem 0 0; padding: 0; list-style-type: none; }
+.build-source-list li {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem .7rem;
+  padding: .4rem .15rem;
+  border-bottom: 1px solid #d9e0e7;
+}
+.build-source-name { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.build-source-action { padding: .3rem .5rem; color: #28415d; background: transparent; text-decoration: underline; }
+.build-source-action:hover:enabled { background: #e8eff8; }
+.build-source-preview { flex: 1 1 100%; min-width: 0; }
+.build-source-preview p { margin: .35rem 0; }
+.build-source-preview pre { margin: .35rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.build-field-error { color: #a32134; font-size: .9rem; }
+.build-field-error, .build-field-error p, .build-field-error ul { margin-block: .15rem; }
+.build-field-error li { overflow-wrap: anywhere; }
+.build-advanced { margin: 0; }
+.build-advanced label { margin-top: .35rem; }
+.build-submit-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }

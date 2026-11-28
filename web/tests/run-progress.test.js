@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { buildProgress } from '../src/run-progress.js'
+
+const states = (view) => view.steps.map(({ state }) => state)
+const running = (...events) => ({ status: 'running', events })
+
+test('uses server notifications to take a build from source inspection to preparing results', () => {
+  const sequence = [
+    'Inputs accepted.',
+    'Document checks available. Collecting requirements',
+    'Generating the initial agent',
+    'Generating and verifying the frozen evaluation suite',
+    'Validated 10 cases (single 10/10)',
+    'Evaluating baseline',
+    'Scored 8 of 20 cases (baseline)',
+    'Checking suggested questions against the selected agent',
+  ]
+  for (const [eventCount, stages] of [
+    [1, ['current', 'pending', 'pending', 'pending']],
+    [2, ['current', 'pending', 'pending', 'pending']],
+    [3, ['complete', 'current', 'pending', 'pending']],
+    [4, ['complete', 'complete', 'current', 'pending']],
+    [8, ['complete', 'complete', 'complete', 'current']],
+  ]) {
+    assert.deepEqual(states(buildProgress(running(...sequence.slice(0, eventCount)))), stages)
+  }
+  assert.deepEqual(buildProgress(running(...sequence.slice(0, 7))).count, {
+    checked: 8, total: 20, pass: 'Baseline',
+  })
+  assert.equal(buildProgress(running(...sequence)).count, null)
+})
+
+test('uses a bounded evaluation tail and resets the count between candidate passes', () => {
+  const events = ['Scored 20 of 20 cases (baseline)', 'Generating an alternate prompt for the tournament']
+  assert.deepEqual(states(buildProgress(running(...events))), ['complete', 'complete', 'current', 'pending'])
+  assert.equal(buildProgress(running(...events)).count, null)
+  assert.deepEqual(buildProgress(running('Scored 2 of 20 cases (tournament)')).count, {
+    checked: 2, total: 20, pass: 'Second candidate',
+  })
+  assert.equal(buildProgress(running('Scored 20 of 20 cases (baseline)', 'Evaluating repair-1')).count, null)
+  assert.deepEqual(buildProgress(running('Scored 3 of 20 cases (repair-1)')).count, {
+    checked: 3, total: 20, pass: 'Repair 1',
+  })
+  assert.equal(buildProgress(running('Scored 21 of 20 cases (baseline)')).count, null)
+})
+
+test('recognizes that a finished frozen replay is followed by changed-source checks', () => {
+  const events = [
+    'Revised sources accepted.',
+    'Scored 19 of 20 cases (baseline)',
+    'Frozen replay finished (regression_evaluated)',
+    'Checking changed source evidence',
+    'Checked revised evidence for What are the branch hours?',
+  ]
+  const scored = buildProgress(running(...events.slice(0, 2)))
+  assert.equal(scored.steps[1].label, 'Build revision')
+  assert.deepEqual(scored.count, { checked: 19, total: 20, pass: 'Previous evaluation' })
+  assert.deepEqual(states(buildProgress(running(...events.slice(0, 3)))), ['complete', 'complete', 'current', 'pending'])
+  assert.equal(buildProgress(running(...events)).count, null)
+  assert.deepEqual(states(buildProgress(running(...events, 'Source revision review finished'))), ['complete', 'complete', 'complete', 'current'])
+
+  const interruptedReview = buildProgress({
+    status: 'completed', run_status: 'incomplete',
+    events: [...events, 'Source revision review finished'],
+    report: { status: 'completed' },
+    revision: { status: 'incomplete', approval_blockers: ['The changed evidence could not be verified within the run budget.'] },
+  })
+  assert.deepEqual(states(interruptedReview), ['complete', 'complete', 'stopped', 'pending'])
+  assert.match(interruptedReview.detail, /changed evidence/)
+})
+
+test('distinguishes saved results with missed quality checks from incomplete evaluation and missing evidence', () => {
+  const finished = {
+    status: 'completed', run_status: 'completed', report: { score: { quality_pass: false } },
+  }
+  assert.deepEqual(states(buildProgress(finished)), ['complete', 'complete', 'complete', 'complete'])
+  assert.equal(buildProgress(finished).message, 'Build results are available')
+
+  const interrupted = {
+    ...finished, run_status: 'incomplete', stop_reason: 'seconds_budget',
+    events: ['Run finished (seconds_budget)'],
+    report: { partial_evaluation: { revision: 'baseline', recorded: 4, total: 20 } },
+  }
+  const view = buildProgress(interrupted)
+  assert.deepEqual(states(view), ['complete', 'complete', 'stopped', 'pending'])
+  assert.deepEqual(view.count, { checked: 4, total: 20, pass: 'Baseline' })
+  assert.equal(view.message, 'Build ended early')
+
+  const evidence = buildProgress({ ...finished, run_status: 'insufficient_evidence' })
+  assert.deepEqual(states(evidence), ['stopped', 'pending', 'pending', 'pending'])
+  assert.equal(evidence.message, 'More source evidence is needed')
+})
+
+test('keeps last known progress during a reconnect and distinguishes a terminal server failure', () => {
+  const job = running('Scored 9 of 20 cases (baseline)')
+  const reconnecting = buildProgress(job, 'Server unavailable.')
+  assert.equal(reconnecting.message, 'Connection interrupted. Retrying…')
+  assert.equal(reconnecting.detail, 'Server unavailable.')
+  assert.equal(reconnecting.count.checked, 9)
+  assert.equal(reconnecting.steps[2].state, 'current')
+
+  const failed = buildProgress({ ...job, status: 'failed', error: 'The build stopped unexpectedly.' })
+  assert.equal(failed.steps[2].state, 'stopped')
+  assert.equal(failed.count.checked, 9)
+  assert.equal(failed.detail, 'The build stopped unexpectedly.')
+})

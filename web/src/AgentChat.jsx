@@ -67,9 +67,12 @@ export function AgentChat({
     <section className="agent-chat" aria-labelledby="chat-heading">
       <h2 id="chat-heading">Chat with this agent</h2>
       {expired && <p className="expired-notice" role="status">This run has expired. You can still read its saved chats. Build an agent to ask new questions.</p>}
-      {turns.map(({ question, answer }, index) => (
-        <ChatTurn key={index} question={question} answer={answer} />
-      ))}
+      {!expired && !turns.length && <p className="chat-empty">Ask a question about the sources for this version.</p>}
+      <div role="log" aria-label="Conversation">
+        {turns.map(({ question, answer }, index) => (
+          <ChatTurn key={index} question={question} answer={answer} />
+        ))}
+      </div>
       {!expired && (
         <>
           {suggestions.length > 0 && (
