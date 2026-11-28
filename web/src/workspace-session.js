@@ -4,9 +4,22 @@ const statuses = new Set(['saved', 'running', 'completed', 'failed', 'expired'])
 const validId = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value)
 
 export const emptyWorkspace = { agents: [], active: null }
+export const maxAgentTitleLength = 70
 
 export function findAgent(workspace, runId) {
   return workspace.agents.find((agent) => agent.versions.some((version) => version.id === runId))
+}
+
+function cleanCitation(citation) {
+  if (typeof citation?.id !== 'string' || typeof citation.name !== 'string' ||
+      typeof citation.locator !== 'string') return []
+  const { id, name, locator, excerpt, excerpt_truncated: truncated } = citation
+  return [{
+    id, name, locator,
+    ...(typeof excerpt === 'string' && excerpt.trim()
+      ? { excerpt, ...(truncated === true ? { excerpt_truncated: true } : {}) }
+      : {}),
+  }]
 }
 
 function cleanChat(chat, runId) {
@@ -20,10 +33,7 @@ function cleanChat(chat, runId) {
       answer: {
         text: answer.text,
         status: ['answer', 'clarify', 'refuse'].includes(answer.status) ? answer.status : 'answer',
-        citations: (Array.isArray(answer.citations) ? answer.citations : []).flatMap((citation) =>
-          typeof citation?.id === 'string' && typeof citation.name === 'string' && typeof citation.locator === 'string'
-            ? [{ id: citation.id, name: citation.name, locator: citation.locator }]
-            : []),
+        citations: (Array.isArray(answer.citations) ? answer.citations : []).flatMap(cleanCitation),
         ...(validId(answer.clarification_id) ? { clarification_id: answer.clarification_id } : {}),
       },
     }]
@@ -105,7 +115,14 @@ export function agentTitle(brief) {
   const title = brief.trim().split(/[.!?\n]/, 1)[0]
     .replace(/^(?:please\s+)?(?:build|create|make|design)\s+(?:an?\s+)?/i, '')
     .trim()
-  return shortTitle(title || 'New agent', 70)
+  return shortTitle(title || 'New agent', maxAgentTitleLength)
+}
+
+export function normalizeAgentTitle(title) {
+  if (typeof title !== 'string') return null
+  const normalized = title.trim().replace(/\s+/g, ' ')
+  return normalized && normalized.length <= maxAgentTitleLength && !/\p{Cc}/u.test(normalized)
+    ? normalized : null
 }
 
 function shortTitle(text, maxLength) {
@@ -158,6 +175,13 @@ export function workspaceReducer(workspace, action) {
         agents: [next, ...workspace.agents],
         active: { runId: action.id, chatId: action.chatId, view: 'overview' },
       }
+    }
+    case 'rename-agent': {
+      const savedAgent = workspace.agents.find((item) => item.id === action.agentId)
+      const title = normalizeAgentTitle(action.title)
+      return title ? updateAgent(workspace, savedAgent, (item) => (
+        item.title === title ? item : { ...item, title }
+      )) : workspace
     }
     case 'add-revision': {
       if (!agent || findAgent(workspace, action.id)) return workspace

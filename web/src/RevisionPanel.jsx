@@ -1,13 +1,13 @@
 import React, { useId } from 'react'
+import { caseTarget } from './run-next-action.js'
 
 function RevisionSources({ busy, submitting, onRevise }) {
-  const inputId = useId()
   const helpId = useId()
   return (
     <form onSubmit={onRevise}>
-      <label htmlFor={inputId}>Added or replacement source files</label>
+      <label htmlFor="revision-source-files">Added or replacement source files</label>
       <input
-        id={inputId}
+        id="revision-source-files"
         name="files"
         type="file"
         accept=".pdf,.txt,.md,.csv,.json"
@@ -23,6 +23,18 @@ function RevisionSources({ busy, submitting, onRevise }) {
         {submitting ? 'Uploading…' : 'Test revised sources'}
       </button>
     </form>
+  )
+}
+
+function RevisionCases({ heading, ids, questions }) {
+  if (!ids?.length) return null
+  return (
+    <>
+      <h3>{heading}</h3>
+      <ul>{ids.map((id) => (
+        <li key={id} id={caseTarget('revision', id)} tabIndex={-1}>{questions.get(id) || id}</li>
+      ))}</ul>
+    </>
   )
 }
 
@@ -48,7 +60,6 @@ function RevisionSummary({ revision, job }) {
   for (const item of job.report?.remaining_failures || []) {
     if (item.question) questions.set(item.case_id, item.question)
   }
-  const labels = (cases = []) => cases.map((id) => questions.get(id) || id)
   const expectations = Object.entries(revision.expected_scope_changes || {})
   const changedQuotes = Object.entries(revision.source_case_impacts || {}).filter(
     ([, impact]) => impact.unit_price_changed,
@@ -75,7 +86,7 @@ function RevisionSummary({ revision, job }) {
         <details>
           <summary>New evidence checks ({revision.new_evidence_checks.length})</summary>
           {revision.new_evidence_checks.map((check) => (
-            <article key={check.case_id}>
+            <article key={check.case_id} id={caseTarget('source', check.case_id)} tabIndex={-1}>
               <h3>{check.question}</h3>
               <p>{checkOutcome[check.outcome] || 'Needs verification'}. {check.reason}</p>
               {check.response?.text && <p>{check.response.text}</p>}
@@ -87,7 +98,7 @@ function RevisionSummary({ revision, job }) {
         <details>
           <summary>Opening-hours checks that need review</summary>
           {revision.schedule_verification_failures.map((check) => (
-            <article key={check.case_id}>
+            <article key={check.case_id} id={caseTarget('schedule', check.case_id)} tabIndex={-1}>
               <h3>{check.question}</h3>
               <p>{check.reason}</p>
               {check.response?.text && <p>{check.response.text}</p>}
@@ -107,8 +118,8 @@ function RevisionSummary({ revision, job }) {
           ))}
         </details>
       )}
-      <RevisionList heading="Previously passing cases that now fail" items={labels(revision.regressions)} />
-      <RevisionList heading="Cases that lost a verdict" items={labels(revision.newly_unscored)} />
+      <RevisionCases heading="Previously passing cases that now fail" ids={revision.regressions} questions={questions} />
+      <RevisionCases heading="Cases that lost a verdict" ids={revision.newly_unscored} questions={questions} />
     </>
   )
 }
@@ -116,7 +127,6 @@ function RevisionSummary({ revision, job }) {
 export function RevisionPanel({
   job, isCurrent, approved = false, canApprove, saved, busy, submitting, onRevise, onApprove,
 }) {
-  const headingId = useId()
   const showUploader = isCurrent && job?.can_revise === true
   const revision = job?.revision
   if (!showUploader && !revision) return null
@@ -128,8 +138,8 @@ export function RevisionPanel({
   const eligible = job.status === 'completed' && revision?.approval_eligible === true
 
   return (
-    <section aria-labelledby={headingId}>
-      <h2 id={headingId}>{heading}</h2>
+    <section aria-labelledby="revision-heading">
+      <h2 id="revision-heading" tabIndex={-1}>{heading}</h2>
       {isDraft && <p>The workspace uses the current agent until you approve a revision.</p>}
       {revision?.effective_score && (
         <p>

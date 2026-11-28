@@ -31,6 +31,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.catalogue_clarification import CatalogueFollowUp
+from forgeai.chat_sources import chat_sources
 from forgeai.comparisons import regression
 from forgeai.contracts import Requirements
 from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS, load_corpus
@@ -661,26 +662,10 @@ def create_app() -> FastAPI:
             if follow_up is not None:
                 question = follow_up.resolve(question) or question
             answer, trace = runtime.answer_with_trace(question)
-            citations = {
-                evidence.chunk_id: {
-                    "id": evidence.chunk_id,
-                    "name": evidence.source_path,
-                    "locator": evidence.locator,
-                }
-                for evidence in trace.evidence
-            }
-            for result in trace.tool_results:
-                tool_name = result.tool_id.replace("_", " ").capitalize()
-                for reference in result.citations:
-                    citations.setdefault(
-                        reference, {"id": reference, "name": tool_name, "locator": "Tool result"}
-                    )
             reply = {
                 "status": answer.status,
                 "text": answer.text,
-                "citations": [
-                    citations[citation] for citation in answer.citations if citation in citations
-                ],
+                "citations": chat_sources(answer.citations, trace),
             }
             if trace.follow_up is not None:
                 clarification_id = secrets.token_urlsafe(16)

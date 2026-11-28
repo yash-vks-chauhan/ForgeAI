@@ -1,5 +1,60 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { answerWithSources, sourceLabel } from './chat-answer.js'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
+
+function ChatTurn({ question, answer }) {
+  const [copyState, setCopyState] = useState('idle')
+  const hasSources = answer.citations.length > 0
+
+  async function copyAnswer() {
+    setCopyState('copying')
+    try {
+      await navigator.clipboard.writeText(answerWithSources(answer))
+      setCopyState('copied')
+    } catch {
+      setCopyState('manual')
+    }
+  }
+
+  return (
+    <article>
+      <h3>{question}</h3>
+      <p>{answer.text}</p>
+      {hasSources && (
+        <ul aria-label="Sources">
+          {answer.citations.map((source) => (
+            <li key={source.id}>
+              {source.excerpt ? (
+                <details className="chat-source-details">
+                  <summary>{sourceLabel(source)}</summary>
+                  <blockquote className="chat-source-excerpt">{source.excerpt}</blockquote>
+                  {source.excerpt_truncated && <small>The source continues beyond this preview.</small>}
+                </details>
+              ) : sourceLabel(source)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button className="chat-copy" type="button" onClick={copyAnswer} disabled={copyState === 'copying'}>
+        {hasSources ? 'Copy answer with sources' : 'Copy answer'}
+      </button>
+      <span className="chat-copy-status" role="status">
+        {copyState === 'copied' && (hasSources ? 'Copied answer and sources.' : 'Copied answer.')}
+        {copyState === 'manual' && 'Clipboard access is unavailable. Select and copy the text below.'}
+      </span>
+      {copyState === 'manual' && (
+        <textarea
+          aria-label={hasSources ? 'Answer and sources to copy' : 'Answer to copy'}
+          className="chat-copy-fallback"
+          onFocus={(event) => event.currentTarget.select()}
+          readOnly
+          rows={4}
+          value={answerWithSources(answer)}
+        />
+      )}
+    </article>
+  )
+}
 
 export function AgentChat({
   turns, job, expired, draft, onDraft, questionInput, onSubmit, disabled, answering, refilling,
@@ -13,15 +68,7 @@ export function AgentChat({
       <h2 id="chat-heading">Chat with this agent</h2>
       {expired && <p className="expired-notice" role="status">This run has expired. You can still read its saved chats. Build an agent to ask new questions.</p>}
       {turns.map(({ question, answer }, index) => (
-        <article key={index}>
-          <h3>{question}</h3>
-          <p>{answer.text}</p>
-          {answer.citations.length > 0 && (
-            <ul aria-label="Sources">
-              {answer.citations.map((source) => <li key={source.id}>{source.name}, {source.locator}</li>)}
-            </ul>
-          )}
-        </article>
+        <ChatTurn key={index} question={question} answer={answer} />
       ))}
       {!expired && (
         <>

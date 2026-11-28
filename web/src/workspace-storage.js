@@ -61,9 +61,10 @@ function legacyWorkspace() {
 
 function saveSession(workspace) {
   try {
-    writeWorkspace(sessionStorage, workspace)
+    return writeWorkspace(sessionStorage, workspace)
   } catch {
     // In-memory chats still work if the browser blocks both storage methods.
+    return false
   }
 }
 
@@ -143,11 +144,14 @@ export function useWorkspace() {
     if (next === previous) return Promise.resolve(previous)
     const connection = database.current
     const approval = action.type === 'approve'
-    if (!approval) replace(next)
+    const rename = action.type === 'rename-agent'
     if (!connection) {
-      if (!approval) saveSession(next)
-      return Promise.resolve(approval ? null : next)
+      if (approval || (rename && !saveSession(next))) return Promise.resolve(null)
+      if (!rename) saveSession(next)
+      replace(next)
+      return Promise.resolve(next)
     }
+    if (!approval && !rename) replace(next)
     pending.current += 1
     return updateRecord(connection, previous, action).then((updated) => {
       pending.current -= 1

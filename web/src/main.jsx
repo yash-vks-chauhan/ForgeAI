@@ -7,6 +7,7 @@ import { agentTitle, findAgent } from './workspace-session.js'
 import { useWorkspace } from './workspace-storage.js'
 import { PublicSample } from './PublicSample.jsx'
 import { RevisionPanel } from './RevisionPanel.jsx'
+import { caseTarget, nextRunAction } from './run-next-action.js'
 import './styles.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
@@ -39,7 +40,7 @@ function DocumentReadiness({ report }) {
   const { coverage_reviewed, usable_files, duplicate_files, pdf_page_issues, skipped_inputs, topic_gaps } = report
   return (
     <section aria-labelledby="readiness-heading">
-      <h2 id="readiness-heading">Document readiness</h2>
+      <h2 id="readiness-heading" tabIndex={-1}>Document readiness</h2>
       <p>{usable_files} {usable_files === 1 ? 'file' : 'files'} usable for indexing.</p>
       {duplicate_files.length > 0 && (
         <>
@@ -119,7 +120,7 @@ function Results({ job, onDownload, downloading }) {
   const failures = job.report?.remaining_failures || []
   return (
     <section aria-labelledby="results-heading">
-      <h2 id="results-heading">Results</h2>
+      <h2 id="results-heading" tabIndex={-1}>Results</h2>
       {job.run_status && <p>Status: {job.run_status.replaceAll('_', ' ')}</p>}
       {job.stop_reason && <p>{job.stop_reason.replaceAll('_', ' ')}</p>}
       <EvaluationScore score={score} target={job.report?.quality_target} />
@@ -137,7 +138,11 @@ function Results({ job, onDownload, downloading }) {
           <summary>Interrupted {partial.revision} evaluation</summary>
           <p>{partial.recorded}/{partial.total} cases recorded · {partial.passed} passed · {partial.failed} failed · {partial.unscored} unscored · {partial.remaining} remaining</p>
           {partial.failures.length > 0 && (
-            <ul>{partial.failures.map((item) => <li key={item.case_id}>{item.question || item.case_id} — {item.reason}</li>)}</ul>
+            <ul>{partial.failures.map((item) => (
+              <li key={item.case_id} id={caseTarget('partial', item.case_id)} tabIndex={-1}>
+                {item.question || item.case_id} — {item.reason}
+              </li>
+            ))}</ul>
           )}
         </details>
       )}
@@ -152,8 +157,14 @@ function Results({ job, onDownload, downloading }) {
         <details>
           <summary>Remaining evaluation problems ({failures.length})</summary>
           <ul>{failures.map((item) => (
-            <li key={item.case_id}>
+            <li key={item.case_id} id={caseTarget('replay', item.case_id)} tabIndex={-1}>
               {item.question || item.case_id} — {item.reason}
+              {item.response?.text && (
+                <details>
+                  <summary>Agent answer</summary>
+                  <p>{item.response.text}</p>
+                </details>
+              )}
               {item.failure !== 'tool_defect' && item.tool_behavior?.checks.some((check) => !check.passed) && (
                 <ul>{item.tool_behavior.checks.filter((check) => !check.passed).map((check, index) => (
                   <li key={`${check.kind}:${index}`}>{check.detail}</li>
@@ -215,6 +226,16 @@ function RunProgress({ job, error }) {
   )
 }
 
+function revealRunDetail(id) {
+  const target = document.getElementById(id)
+  if (!target) return
+  for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true
+  }
+  target.focus({ preventScroll: true })
+  target.scrollIntoView({ block: 'nearest' })
+}
+
 function App() {
   const {
     workspace, ready, durable, dispatch, readSnapshot, writeSnapshot,
@@ -236,6 +257,7 @@ function App() {
   const [saveErrors, setSaveErrors] = useState({})
   const [reopenNeeded, setReopenNeeded] = useState(null)
   const questionInput = useRef(null)
+  const focusNextQuestion = useRef(false)
   const content = useRef(null)
   const active = workspace.active
   const activeId = active?.runId
@@ -262,6 +284,14 @@ function App() {
   const showChat = expired || (active?.view === 'chat' && version?.hasAgent)
   const busy = Boolean(runningId || answeringChat || submitting || downloading)
   const isCurrent = activeId === agent?.currentId
+  const nextAction = job && !showChat ? nextRunAction(job, { isCurrent, approved: version?.approved }) : null
+
+  useEffect(() => {
+    if (showChat && focusNextQuestion.current && questionInput.current) {
+      focusNextQuestion.current = false
+      questionInput.current.focus()
+    }
+  }, [showChat])
 
   useEffect(() => {
     let timeout
@@ -600,6 +630,15 @@ function App() {
     navigate({ type: 'select-version', runId, chatId: crypto.randomUUID() }, 'overview')
   }
 
+  function followNextAction() {
+    if (nextAction.target) {
+      revealRunDetail(nextAction.target)
+    } else {
+      focusNextQuestion.current = true
+      dispatch({ type: 'show', view: 'chat' })
+    }
+  }
+
   async function approveRevision() {
     const runId = activeId
     if (busy || !version?.stored || version.parentId !== agent.currentId ||
@@ -648,6 +687,7 @@ function App() {
           onNewChat={() => navigate({ type: 'new-chat', runId: activeId, chatId: crypto.randomUUID() }, 'chat')}
           onSelectAgent={openVersion}
           onSelectChat={(runId, chatId) => navigate({ type: 'select-chat', runId, chatId }, 'chat')}
+          onRename={(agentId, title) => dispatch({ type: 'rename-agent', agentId, title })}
         />
       </aside>
 
@@ -725,6 +765,13 @@ function App() {
                   )}
                   {job && !showChat && (
                     <>
+                      {nextAction && (
+                        <div className="run-next-action">
+                          <button type="button" onClick={followNextAction} disabled={busy && nextAction.target === 'revision-source-files'}>
+                            {nextAction.label}
+                          </button>
+                        </div>
+                      )}
                       <DocumentReadiness report={job.document_readiness} />
                       {job.status === 'completed' && (
                         <RevisionPanel

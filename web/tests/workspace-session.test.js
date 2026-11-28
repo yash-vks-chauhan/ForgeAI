@@ -99,3 +99,43 @@ test('a revision keeps its own drafts and cannot replace another revision withou
   assert.strictEqual(workspaceReducer(workspace, { type: 'approve', runId: 'other-draft', eligible: true }), workspace)
   assert.deepEqual(workspace.agents[0].versions.map((version) => version.id), ['library', 'version2', 'other-draft'])
 })
+
+test('renaming a saved agent keeps its approved version, active chat and citations across a reload', () => {
+  const session = storage()
+  let workspace = build(readWorkspace(session), 'library', 'Library assistant')
+  workspace = workspaceReducer(workspace, {
+    type: 'add-turn', runId: 'library', chatId: 'library-first', turn: bookReturn,
+  })
+  workspace = workspaceReducer(workspace, {
+    type: 'add-revision', runId: 'library', id: 'updated', chatId: 'library-updated', status: 'running',
+  })
+  workspace = workspaceReducer(workspace, { type: 'status', runId: 'updated', status: 'completed', hasAgent: true })
+  workspace = workspaceReducer(workspace, { type: 'stored', runId: 'updated' })
+  workspace = workspaceReducer(workspace, { type: 'approve', runId: 'updated', eligible: true })
+  const renamed = workspaceReducer(workspace, {
+    type: 'rename-agent', agentId: 'library', title: '  Library   policy desk  ',
+  })
+  assert.strictEqual(renamed.active, workspace.active)
+  assert.strictEqual(renamed.agents[0].versions, workspace.agents[0].versions)
+  assert.strictEqual(renamed.agents[0].chats, workspace.agents[0].chats)
+  assert.equal(renamed.agents[0].currentId, 'updated')
+  assert.equal(renamed.agents[0].title, 'Library policy desk')
+  assert.equal(writeWorkspace(session, renamed), true)
+  assert.deepEqual(readWorkspace(session), renamed)
+})
+
+test('renaming rejects empty, overlong and invalid names or unknown agent IDs', () => {
+  const workspace = build(readWorkspace(storage()), 'library', 'Library assistant')
+  for (const [agentId, title] of [
+    ['library', '   '], ['library', 'a'.repeat(71)], ['library', 'a\u0000b'],
+    ['library', null], ['other', 'Fleet spares'],
+  ]) {
+    assert.strictEqual(workspaceReducer(workspace, { type: 'rename-agent', agentId, title }), workspace)
+  }
+  assert.equal(
+    workspaceReducer(workspace, {
+      type: 'rename-agent', agentId: 'library', title: 'a'.repeat(70),
+    }).agents[0].title.length,
+    70,
+  )
+})

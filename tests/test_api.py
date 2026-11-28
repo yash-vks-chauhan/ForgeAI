@@ -92,11 +92,22 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
                             source_path="policy.md",
                             locator="words 1-5",
                             text="Eligible members borrow three books.",
-                        )
+                        ),
+                        AnswerEvidence(
+                            chunk_id="uncited-chunk",
+                            document_id="doc-2",
+                            source_path="uncited.md",
+                            locator="words 1-5",
+                            text="Retrieved material outside the answer.",
+                        ),
                     ],
                     tool_results=[
                         ToolResult("csv_lookup", {}, ("chunk-1",)),
-                        ToolResult("calculator", {"value": "3"}, ("tool:calculator",)),
+                        ToolResult(
+                            "calculator",
+                            {"expression": "2 + 1", "value": "3"},
+                            ("tool:calculator",),
+                        ),
                     ],
                 ),
             ),
@@ -159,8 +170,18 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
             "status": "answer",
             "text": "Three books.",
             "citations": [
-                {"id": "chunk-1", "name": "policy.md", "locator": "words 1-5"},
-                {"id": "tool:calculator", "name": "Calculator", "locator": "Tool result"},
+                {
+                    "id": "chunk-1",
+                    "name": "policy.md",
+                    "locator": "words 1-5",
+                    "excerpt": "Eligible members borrow three books.",
+                },
+                {
+                    "id": "tool:calculator",
+                    "name": "Calculator",
+                    "locator": "Tool result",
+                    "excerpt": "2 + 1 = 3",
+                },
             ],
         }
 
