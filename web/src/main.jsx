@@ -236,6 +236,10 @@ function revealRunDetail(id) {
   target.scrollIntoView({ block: 'nearest' })
 }
 
+function removeEntries(records, ids) {
+  return Object.fromEntries(Object.entries(records).filter(([id]) => !ids.has(id)))
+}
+
 function App() {
   const {
     workspace, ready, durable, dispatch, readSnapshot, writeSnapshot,
@@ -291,7 +295,7 @@ function App() {
       focusNextQuestion.current = false
       questionInput.current.focus()
     }
-  }, [showChat])
+  }, [chat?.id, showChat])
 
   useEffect(() => {
     let timeout
@@ -426,17 +430,17 @@ function App() {
     return () => controller.abort()
   }, [activeId, authorized, checkSelected, expire, loadRun, observe, sampleOpen, token])
 
-  function focusContent() {
+  function focusContent(target = content) {
     setSidebarOpen(false)
     setError('')
-    window.requestAnimationFrame(() => content.current?.focus())
+    window.requestAnimationFrame(() => target.current?.focus())
   }
 
-  function navigate(action, view) {
+  function navigate(action, view, focusTarget) {
     setPage('workspace')
     setReopenNeeded(null)
     dispatch({ ...action, view })
-    focusContent()
+    focusContent(focusTarget)
   }
 
   function openSample() {
@@ -630,6 +634,43 @@ function App() {
     navigate({ type: 'select-version', runId, chatId: crypto.randomUUID() }, 'overview')
   }
 
+  function startChat(runId) {
+    focusNextQuestion.current = true
+    navigate({ type: 'new-chat', runId, chatId: crypto.randomUUID() }, 'chat', questionInput)
+  }
+
+  function startAgentChat(agentId) {
+    const savedAgent = workspace.agents.find((item) => item.id === agentId)
+    const current = savedAgent?.versions.find((item) => item.id === savedAgent.currentId)
+    if (current?.status !== 'completed' || !current.hasAgent) return
+    startChat(current.id)
+  }
+
+  async function deleteAgent(agentId) {
+    const savedAgent = workspace.agents.find((item) => item.id === agentId)
+    if (!savedAgent || submitting) return null
+    const updated = await dispatch({ type: 'delete-agent', agentId })
+    if (!updated || updated.agents.some((item) => item.id === agentId)) return updated
+
+    const versions = new Set(savedAgent.versions.map(({ id }) => id))
+    const chats = new Set(savedAgent.chats.map(({ id }) => id))
+    setJobs((previous) => removeEntries(previous, versions))
+    setDrafts((previous) => removeEntries(previous, chats))
+    setSaveErrors((previous) => removeEntries(previous, versions))
+    setReopenNeeded((previous) => versions.has(previous) ? null : previous)
+    if (versions.has(activeId)) setError('')
+    return updated
+  }
+
+  async function deleteChat(runId, chatId) {
+    const updated = await dispatch({ type: 'delete-chat', runId, chatId, replacementChatId: crypto.randomUUID() })
+    if (updated && !findAgent(updated, runId)?.chats.some((item) => item.id === chatId)) {
+      setDrafts((previous) => removeEntries(previous, new Set([chatId])))
+      if (active?.chatId === chatId) setError('')
+    }
+    return updated
+  }
+
   function followNextAction() {
     if (nextAction.target) {
       revealRunDetail(nextAction.target)
@@ -684,10 +725,15 @@ function App() {
           sampleOpen={sampleOpen}
           onSample={openSample}
           onBuild={() => navigate({ type: 'build' }, 'overview')}
-          onNewChat={() => navigate({ type: 'new-chat', runId: activeId, chatId: crypto.randomUUID() }, 'chat')}
+          onNewChat={() => startChat(activeId)}
           onSelectAgent={openVersion}
           onSelectChat={(runId, chatId) => navigate({ type: 'select-chat', runId, chatId }, 'chat')}
           onRename={(agentId, title) => dispatch({ type: 'rename-agent', agentId, title })}
+          onAgentNewChat={startAgentChat}
+          onRenameChat={(runId, chatId, title) => dispatch({ type: 'rename-chat', runId, chatId, title })}
+          onDeleteChat={deleteChat}
+          onDeleteAgent={deleteAgent}
+          deletionDisabled={submitting}
         />
       </aside>
 

@@ -54,8 +54,9 @@ h3 { font-size: 1rem; }
 .history-empty { margin: .5rem 0; color: #c4d2e4; font-size: .83rem; }
 .agent-history, .history-agent ul { list-style: none; margin: 0; padding: 0; }
 .history-agent { padding: .8rem 0; border-top: 1px solid #354a65; }
-.history-agent-heading { display: flex; align-items: baseline; gap: .45rem; margin-bottom: .2rem; }
-.history-agent-heading h3 {
+.history-chat { padding-inline-start: 2rem; }
+.history-item-heading { display: flex; align-items: center; gap: .3rem; }
+.history-item-heading h3 {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -65,19 +66,47 @@ h3 { font-size: 1rem; }
   font-size: .89rem;
 }
 .agent-status { color: #c4d2e4; white-space: nowrap; font-size: .7rem; }
-.agent-rename-button {
-  padding: .25rem .4rem;
-  border-color: #5e738e;
+.history-item-heading > .chat-link { flex: 1; min-width: 0; }
+.history-group-toggle, .history-options-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0;
   background: transparent;
   color: #e0eaf7;
-  font-size: .75rem;
 }
-.agent-rename-button:hover { background: #344c6b; }
-.agent-rename-form { margin: .45rem 0 .65rem; font-size: .85rem; }
-.agent-rename-form input { width: 100%; box-sizing: border-box; }
-.agent-rename-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
-.agent-rename-actions button { padding: .3rem .55rem; border-color: #5e738e; }
-.agent-rename-form .agent-rename-error { margin: 0; color: #ffcbbf; }
+.history-group-toggle { width: 1.5rem; }
+.history-group-toggle span {
+  width: .4rem;
+  height: .4rem;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.history-group-toggle[aria-expanded=true] span { transform: rotate(135deg); }
+.history-options-toggle {
+  font-size: .78rem;
+  letter-spacing: .065rem;
+}
+.history-group-toggle:hover, .history-options-toggle:hover,
+.history-options-toggle[aria-expanded=true] { background: #344c6b; }
+.history-item-panel {
+  margin: .25rem 0 .5rem;
+  padding: .5rem;
+  border: 1px solid #4a6380;
+  border-radius: .35rem;
+  background: #233a55;
+  font-size: .82rem;
+}
+.history-rename-form input { width: 100%; box-sizing: border-box; }
+.history-item-panel p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+.history-action-buttons { display: flex; flex-wrap: wrap; gap: .3rem; }
+.history-action-buttons button { padding: .28rem .45rem; border-color: #5e738e; }
+.history-action-buttons button:hover:enabled { background: #344c6b; }
+.history-action-buttons .history-danger, .history-item-panel .history-action-error { color: #ffd1c7; }
+.history-item-panel .history-action-error { margin: .4rem 0 0; }
 .chat-link {
   width: 100%;
   padding: .4rem .55rem;

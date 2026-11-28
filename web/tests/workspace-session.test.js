@@ -139,3 +139,67 @@ test('renaming rejects empty, overlong and invalid names or unknown agent IDs', 
     70,
   )
 })
+
+test('renaming a chat preserves its turns and is restored after a reload', () => {
+  const session = storage()
+  let workspace = build(readWorkspace(session), 'library', 'Library assistant')
+  workspace = workspaceReducer(workspace, {
+    type: 'add-turn', runId: 'library', chatId: 'library-first', turn: bookReturn,
+  })
+  const rename = { type: 'rename-chat', runId: 'library', chatId: 'library-first' }
+  const renamed = workspaceReducer(workspace, { ...rename, title: '  Return   policy  ' })
+
+  assert.strictEqual(renamed.active, workspace.active)
+  assert.strictEqual(renamed.agents[0].chats[0].turns, workspace.agents[0].chats[0].turns)
+  assert.equal(chatTitle(renamed.agents[0].chats[0]), 'Return policy')
+  assert.equal(writeWorkspace(session, renamed), true)
+  assert.deepEqual(readWorkspace(session), renamed)
+  for (const title of ['', 'x'.repeat(71), 'Name\u0000', null]) {
+    assert.strictEqual(workspaceReducer(renamed, { ...rename, title }), renamed)
+  }
+  assert.strictEqual(workspaceReducer(renamed, { ...rename, runId: 'rental', title: 'New name' }), renamed)
+})
+
+test('deleting a selected chat keeps other conversations and drops a late answer', () => {
+  let workspace = build(readWorkspace(storage()), 'library', 'Library assistant')
+  workspace = workspaceReducer(workspace, {
+    type: 'add-turn', runId: 'library', chatId: 'library-first', turn: bookReturn,
+  })
+  workspace = workspaceReducer(workspace, { type: 'new-chat', runId: 'library', chatId: 'library-second' })
+  const deleted = workspaceReducer(workspace, { type: 'delete-chat', runId: 'library', chatId: 'library-second' })
+
+  assert.deepEqual(deleted.active, { runId: 'library', chatId: 'library-first', view: 'chat' })
+  assert.deepEqual(deleted.agents[0].chats.map((chat) => chat.id), ['library-first'])
+  assert.strictEqual(workspaceReducer(deleted, {
+    type: 'add-turn', runId: 'library', chatId: 'library-second', turn: bookReturn,
+  }), deleted)
+})
+
+test('deleting the last active chat returns to the same agent overview with an empty chat', () => {
+  const workspace = build(readWorkspace(storage()), 'library', 'Library assistant')
+  const deleted = workspaceReducer(workspace, {
+    type: 'delete-chat', runId: 'library', chatId: 'library-first', replacementChatId: 'library-second',
+  })
+
+  assert.deepEqual(deleted.active, { runId: 'library', chatId: 'library-second', view: 'overview' })
+  assert.deepEqual(deleted.agents[0].chats, [{ id: 'library-second', runId: 'library', turns: [] }])
+  assert.strictEqual(deleted.agents[0].versions, workspace.agents[0].versions)
+})
+
+test('deleting an agent waits for its revisions and removes its whole history only', () => {
+  let workspace = build(readWorkspace(storage()), 'rental', 'Rental assistant')
+  workspace = build(workspace, 'library', 'Library assistant')
+  workspace = workspaceReducer(workspace, {
+    type: 'add-revision', runId: 'library', id: 'library-revised', chatId: 'draft-chat', status: 'running',
+  })
+  const remove = { type: 'delete-agent', agentId: 'library' }
+  assert.strictEqual(workspaceReducer(workspace, remove), workspace)
+  workspace = workspaceReducer(workspace, {
+    type: 'status', runId: 'library-revised', status: 'completed', hasAgent: true,
+  })
+  const deleted = workspaceReducer(workspace, remove)
+  assert.deepEqual(deleted.agents, [workspace.agents[1]])
+  assert.equal(deleted.active, null)
+  assert.strictEqual(workspaceReducer(deleted, { type: 'stored', runId: 'library-revised' }), deleted)
+  assert.strictEqual(workspaceReducer(deleted, { type: 'restored', runId: 'library' }), deleted)
+})

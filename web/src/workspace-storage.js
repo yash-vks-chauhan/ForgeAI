@@ -14,30 +14,45 @@ function openDatabase() {
   })
 }
 
-function transact(database, storeName, mode, work) {
+function transact(database, storeNames, mode, work) {
   return new Promise((resolve, reject) => {
-    const transaction = database.transaction(storeName, mode)
+    const transaction = database.transaction(storeNames, mode)
     let result
     transaction.oncomplete = () => resolve(result)
     transaction.onabort = () => reject(transaction.error || new Error('Browser storage was interrupted.'))
-    work(transaction.objectStore(storeName), (value) => { result = value })
+    work(transaction, (value) => { result = value })
   })
 }
 
 function updateRecord(database, fallback, action) {
-  return transact(database, 'workspace', 'readwrite', (store, done) => {
+  const stores = action?.type === 'delete-agent' ? ['workspace', 'snapshots'] : 'workspace'
+  return transact(database, stores, 'readwrite', (transaction, done) => {
+    const store = transaction.objectStore('workspace')
     const request = store.get('agents')
-    request.onsuccess = () => {
+    const deleted = store.get('deleted-agents')
+    deleted.onsuccess = () => {
       const persisted = request.result
-      const known = new Set(persisted?.agents.map((agent) => agent.id))
-      const workspace = persisted ? cleanWorkspace({
-        agents: action ? persisted.agents : [
-          ...persisted.agents,
-          ...fallback.agents.filter((agent) => !known.has(agent.id)),
-        ],
-        active: fallback.active || (action ? null : persisted.active),
-      }) : fallback
-      const updated = action ? workspaceReducer(workspace, action) : workspace
+      const removed = new Set(deleted.result || [])
+      const storedAgents = Array.isArray(persisted?.agents) ? persisted.agents : fallback.agents
+      const known = new Set(storedAgents.map((agent) => agent?.id))
+      const agents = action ? storedAgents : [
+        ...storedAgents,
+        ...fallback.agents.filter((agent) => !known.has(agent.id)),
+      ]
+      const workspace = cleanWorkspace({
+        agents: agents.filter((agent) => !removed.has(agent?.id)),
+        active: fallback.active || (action ? null : persisted?.active),
+      })
+      const actionApplies = action && !(action.type === 'add-agent' && removed.has(action.id))
+      const updated = actionApplies ? workspaceReducer(workspace, action) : workspace
+      if (action?.type === 'delete-agent' && updated !== workspace) {
+        const agent = workspace.agents.find((item) => item.id === action.agentId)
+        const snapshots = transaction.objectStore('snapshots')
+        for (const version of agent.versions) snapshots.delete(version.id)
+        // Leave a marker so legacy session migration in another tab cannot restore the agent.
+        removed.add(agent.id)
+        store.put([...removed], 'deleted-agents')
+      }
       store.put(updated, 'agents')
       done(updated)
     }
@@ -45,8 +60,8 @@ function updateRecord(database, fallback, action) {
 }
 
 function readRecord(database, storeName, key) {
-  return transact(database, storeName, 'readonly', (store, done) => {
-    const request = store.get(key)
+  return transact(database, storeName, 'readonly', (transaction, done) => {
+    const request = transaction.objectStore(storeName).get(key)
     request.onsuccess = () => done(request.result)
   })
 }
@@ -144,14 +159,14 @@ export function useWorkspace() {
     if (next === previous) return Promise.resolve(previous)
     const connection = database.current
     const approval = action.type === 'approve'
-    const rename = action.type === 'rename-agent'
+    const waitForSave = approval || ['rename-agent', 'rename-chat', 'delete-agent', 'delete-chat'].includes(action.type)
     if (!connection) {
-      if (approval || (rename && !saveSession(next))) return Promise.resolve(null)
-      if (!rename) saveSession(next)
+      if (approval) return Promise.resolve(null)
+      if (!saveSession(next) && waitForSave) return Promise.resolve(null)
       replace(next)
       return Promise.resolve(next)
     }
-    if (!approval && !rename) replace(next)
+    if (!waitForSave) replace(next)
     pending.current += 1
     return updateRecord(connection, previous, action).then((updated) => {
       pending.current -= 1
@@ -174,7 +189,14 @@ export function useWorkspace() {
   const writeSnapshot = useCallback((id, snapshot) => {
     const connection = database.current
     if (!connection) return Promise.reject(new Error('Browser storage is unavailable.'))
-    return transact(connection, 'snapshots', 'readwrite', (store) => { store.put(snapshot, id) })
+    return transact(connection, ['workspace', 'snapshots'], 'readwrite', (transaction) => {
+      const request = transaction.objectStore('workspace').get('agents')
+      request.onsuccess = () => {
+        if (request.result?.agents?.some((agent) => agent.versions.some((version) => version.id === id))) {
+          transaction.objectStore('snapshots').put(snapshot, id)
+        }
+      }
+    })
   }, [])
 
   return { workspace, ready, durable, dispatch, readSnapshot, writeSnapshot }

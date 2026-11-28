@@ -10,6 +10,10 @@ export function findAgent(workspace, runId) {
   return workspace.agents.find((agent) => agent.versions.some((version) => version.id === runId))
 }
 
+export function canDeleteAgent(agent) {
+  return Boolean(agent && !agent.versions.some((version) => version.status === 'running'))
+}
+
 function cleanCitation(citation) {
   if (typeof citation?.id !== 'string' || typeof citation.name !== 'string' ||
       typeof citation.locator !== 'string') return []
@@ -38,7 +42,8 @@ function cleanChat(chat, runId) {
       },
     }]
   })
-  return { id: chat.id, runId, turns }
+  const title = normalizeAgentTitle(chat.title)
+  return { id: chat.id, runId, turns, ...(title ? { title } : {}) }
 }
 
 function cleanVersion(version) {
@@ -131,7 +136,8 @@ function shortTitle(text, maxLength) {
 }
 
 export function chatTitle(chat) {
-  return chat.turns.length ? shortTitle(chat.turns[0].question, 55) : 'Untitled chat'
+  const title = chat.title || chat.turns[0]?.question
+  return title ? shortTitle(title, 55) : 'Untitled chat'
 }
 
 function updateAgent(workspace, agent, update) {
@@ -183,6 +189,15 @@ export function workspaceReducer(workspace, action) {
         item.title === title ? item : { ...item, title }
       )) : workspace
     }
+    case 'delete-agent': {
+      const savedAgent = workspace.agents.find((item) => item.id === action.agentId)
+      if (!canDeleteAgent(savedAgent)) return workspace
+      return {
+        agents: workspace.agents.filter((item) => item.id !== savedAgent.id),
+        active: savedAgent.versions.some((item) => item.id === workspace.active?.runId)
+          ? null : workspace.active,
+      }
+    }
     case 'add-revision': {
       if (!agent || findAgent(workspace, action.id)) return workspace
       const candidate = cleanVersion({ ...action, kind: 'revision', parentId: action.runId })
@@ -205,6 +220,31 @@ export function workspaceReducer(workspace, action) {
     case 'new-chat':
       return version?.hasAgent && version.status === 'completed'
         ? selectVersion(workspace, agent, { ...action, view: 'chat' }, true) : workspace
+    case 'rename-chat': {
+      const title = normalizeAgentTitle(action.title)
+      const chat = agent?.chats.find((item) => item.runId === action.runId && item.id === action.chatId)
+      if (!title || !chat || chat.title === title) return workspace
+      return updateAgent(workspace, agent, (item) => ({
+        ...item, chats: item.chats.map((entry) => entry === chat ? { ...entry, title } : entry),
+      }))
+    }
+    case 'delete-chat': {
+      const chat = agent?.chats.find((item) => item.runId === action.runId && item.id === action.chatId)
+      if (!chat) return workspace
+      const chats = agent.chats.filter((item) => item !== chat)
+      const next = updateAgent(workspace, agent, (item) => ({ ...item, chats }))
+      const active = workspace.active
+      if (active?.runId !== chat.runId || active.chatId !== chat.id) return next
+      const replacement = chats.find((item) => item.runId === chat.runId)
+      if (replacement) return { ...next, active: { ...active, chatId: replacement.id } }
+      if (validId(action.replacementChatId) && action.replacementChatId !== chat.id &&
+          !chats.some((item) => item.id === action.replacementChatId)) {
+        return selectVersion(next, findAgent(next, chat.runId), {
+          runId: chat.runId, chatId: action.replacementChatId, view: 'overview',
+        })
+      }
+      return { ...next, active: null }
+    }
     case 'status': {
       const hasAgent = action.hasAgent ?? version?.hasAgent
       if (!version || (version.status === action.status && version.hasAgent === hasAgent)) return workspace
@@ -237,12 +277,15 @@ export function workspaceReducer(workspace, action) {
             return { ...turn, answer }
           }) } : chat),
       }))
-    case 'add-turn':
+    case 'add-turn': {
+      const chat = agent?.chats.find((item) => item.runId === action.runId && item.id === action.chatId)
+      if (!chat) return workspace
       return updateAgent(workspace, agent, (item) => ({
         ...item,
-        chats: item.chats.map((chat) => chat.id === action.chatId
-          ? { ...chat, turns: [...chat.turns, action.turn] } : chat),
+        chats: item.chats.map((entry) => entry === chat
+          ? { ...entry, turns: [...entry.turns, action.turn] } : entry),
       }))
+    }
     default:
       return workspace
   }
