@@ -10,7 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from forgeai.catalogue_evals import _CURRENCIES, _identity_columns, _words
-from forgeai.catalogue_lookup import prepare_catalogue_lookup
+from forgeai.catalogue_lookup import CatalogueLookup, prepare_catalogue_lookup
 from forgeai.contracts import ChatResponse
 from forgeai.documents import Chunk, Corpus, Document
 from forgeai.tools import ToolError, ToolRegistry, ToolResult
@@ -423,6 +423,16 @@ def rental_deposit_columns(
     return deposits[0] if len(deposits) == 1 else None
 
 
+def rental_lookup_topics(lookup: CatalogueLookup) -> tuple[str, ...]:
+    """Relate a verified rate-card field to the corresponding rental task."""
+    rates, deposits = _price_fields(lookup.document, None)
+    if any(column == lookup.field for column, _ in rates):
+        return "rental charge", "rental charges", "rental rate", "rental rates"
+    if any(column == lookup.field for column, _ in deposits):
+        return "refundable deposit", "refundable deposits", "security deposit", "security deposits"
+    return ()
+
+
 def _pricing_columns(document: Document, currency: str | None) -> tuple[str, str, str] | None:
     rates, deposits = _price_fields(document, currency)
     compatible = [
@@ -664,8 +674,6 @@ def prepare_rental_deposit(question: str, registry: ToolRegistry) -> PreparedRen
 
 def is_rental_price_request(question: str, registry: ToolRegistry) -> bool:
     """Identify rental prices that must use a verified source path."""
-    if registry.corpus.source_policy is not None or not registry.corpus.csv_rows:
-        return False
     text = " ".join(unicodedata.normalize("NFKC", question).casefold().split())
     return bool(
         not _QUOTE_POLICY_QUESTION.search(text)
@@ -680,13 +688,12 @@ def is_rental_price_request(question: str, registry: ToolRegistry) -> bool:
 
 
 def has_rental_price_sources(registry: ToolRegistry) -> bool:
-    return (
-        registry.corpus.source_policy is None
-        and bool(registry.corpus.csv_rows)
-        and (
-            any(_pricing_columns(document, None) for document in registry.corpus.documents)
-            or bool(_term_evidence(registry))
+    return registry.corpus.source_policy is None and (
+        any(
+            document.id in registry.corpus.csv_rows and _pricing_columns(document, None)
+            for document in registry.corpus.documents
         )
+        or bool(_term_evidence(registry))
     )
 
 

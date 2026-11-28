@@ -12,9 +12,13 @@ from pydantic import ConfigDict, Field
 
 from forgeai.budget import BudgetExceeded, RunBudget
 from forgeai.catalogue_evals import _identity_columns
-from forgeai.catalogue_quote import _pricing_columns, unverified_rental_price_request
-from forgeai.contracts import Contract, NonEmpty, Requirements
-from forgeai.documents import QUERY_STOP_WORDS, Corpus, find_exact_excerpt
+from forgeai.catalogue_quote import (
+    _pricing_columns,
+    rental_pickup_procedure,
+    unverified_rental_price_request,
+)
+from forgeai.contracts import Contract, NonEmpty, Requirements, VerifiedExcerpt
+from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, find_exact_excerpt
 from forgeai.evalset import (
     EvalCase,
     ExpectedFact,
@@ -108,15 +112,40 @@ def _supported_excerpts(requirements: Requirements, corpus: Corpus) -> dict[int,
     chunks = {chunk.id: chunk for chunk in corpus.chunks}
     documents = {document.id: document for document in corpus.documents}
     supported = [topic for topic in requirements.topics if topic.status == "supported"]
+    rental_evidence: dict[str, list[tuple[Chunk, str]]] = {}
+    if pickup := rental_pickup_procedure(corpus):
+        rental_evidence["pickup process"] = [pickup[0], pickup[2]]
+    if corpus.source_policy is None:
+        for document in corpus.documents:
+            rows = corpus.csv_rows.get(document.id)
+            columns = _pricing_columns(document, None)
+            if not rows or columns is None:
+                continue
+            rate, deposit, _currency = columns
+            for field, subject in ((rate, "rental charge"), (deposit, "refundable deposit")):
+                row = rows[0]
+                excerpt = f"{field}: {row.values[field]}"
+                rental_evidence.setdefault(subject, []).append((chunks[row.chunk_id], excerpt))
+
+    anchors = []
+    for topic in supported:
+        name = topic.topic.casefold()
+        extras = [
+            VerifiedExcerpt(chunk_id=chunk.id, quote=quote)
+            for subject, excerpts in rental_evidence.items()
+            if subject in name
+            for chunk, quote in excerpts[:2]
+        ]
+        anchors.append([*extras, *topic.evidence])
     topics = {index: _TopicEvidence(topic.topic) for index, topic in enumerate(supported, 1)}
     limit = MAX_EVIDENCE_CHARS
     reference = 0
 
     for position in range(2):
-        for index, topic in enumerate(supported, 1):
-            if position >= len(topic.evidence):
+        for index, excerpts in enumerate(anchors, 1):
+            if position >= len(excerpts):
                 continue
-            anchor = topic.evidence[position]
+            anchor = excerpts[position]
             chunk = chunks.get(anchor.chunk_id)
             if chunk is None:
                 continue

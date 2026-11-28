@@ -195,19 +195,20 @@ def test_rental_suggestions_exclude_unknown_items_before_model_review(workshop):
     docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
     corpus = load_corpus(docs)
     row = next(chunk for chunk in corpus.chunks if "sku: TL-04" in chunk.text)
+    terms = next(chunk for chunk in corpus.chunks if "Multiply the daily rate by" in chunk.text)
     requirements = workshop[0].model_copy(
         update={
             "brief": "Explain equipment rental charges and deposits.",
             "topics": [
                 TopicAssessment(
-                    topic="Daily rental rates",
+                    topic="Calculate rental charge based on SKU, rental days, and quantity",
                     status="supported",
                     reason="The rate card lists a daily rate for each SKU.",
                     evidence=[
                         VerifiedExcerpt(
-                            chunk_id=row.id,
-                            quote="daily_rate_inr: 450",
-                            source_path="rate-card.csv",
+                            chunk_id=terms.id,
+                            quote="Multiply the daily rate by the rental days and quantity to obtain the rental charge.",
+                            source_path="rental-terms.md",
                         )
                     ],
                 )
@@ -237,6 +238,7 @@ def test_rental_suggestions_exclude_unknown_items_before_model_review(workshop):
     assert [item.question for item in suggestions] == [supported]
     assert suggestions[0].sources[0].chunk_id == row.id
     assert model.generation_inputs[0]["rental_catalogue_items"][0] == ["LED Work Light", "TL-04"]
+    assert model.generation_inputs[0]["topics"][0]["evidence"][0]["quote"] == "daily_rate_inr: 450"
 
 
 def test_suggestions_drop_questions_that_already_give_the_requested_value(workshop):

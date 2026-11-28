@@ -21,6 +21,7 @@ from forgeai.catalogue_quote import (
     is_rental_price_request,
     prepare_catalogue_quote,
     prepare_rental_deposit,
+    rental_lookup_topics,
     requests_rental_stock,
     try_rental_policy,
 )
@@ -580,9 +581,16 @@ class AgentRuntime:
             return self._source_reply(candidate.response, candidate.evidence, trace)
         lookup = prepare_catalogue_lookup(question, self.registry)
         if lookup is not None:
-            if excludes_policy_subjects(self.definition.system_prompt, *lookup.subjects):
+            subjects = (*lookup.subjects, *rental_lookup_topics(lookup))
+            if excludes_policy_subjects(self.definition.system_prompt, *subjects):
                 return _scope_refusal(trace)
-            if not self._in_scope(question, None):
+            declared = any(
+                supports_policy_subject(
+                    self.definition.system_prompt, subject, include_summary=True
+                )
+                for subject in subjects
+            )
+            if not declared and not self._in_scope(question, None):
                 return _scope_refusal(trace)
             try:
                 response, result = lookup.execute(self.registry)

@@ -590,6 +590,16 @@ def test_runtime_prices_only_verified_rental_items(question):
     assert not trace.tool_results and not model.calls
 
 
+def test_rental_terms_alone_do_not_support_a_price_quote(tmp_path):
+    terms = Path(__file__).resolve().parents[1] / "examples/rental/docs/rental-terms.md"
+    (tmp_path / terms.name).write_bytes(terms.read_bytes())
+    model = ScriptedModel()
+    runtime = AgentRuntime(_definition(), load_corpus(tmp_path), model)
+    answer, trace = runtime.answer_with_trace("Quote 2 TL-04 units for 3 days.")
+    assert answer.status == "refuse" and "match to the rate card" in answer.text
+    assert not trace.tool_results and not model.calls
+
+
 def test_refundable_deposit_total_uses_the_matched_row_and_quantity_only():
     docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
     runtime = AgentRuntime(
@@ -621,6 +631,38 @@ def test_catalogue_clarification_resolves_only_a_supported_item_choice():
     question = trace.follow_up.resolve("The tripod one, please.")
     assert question == "quote 2 Tripod Area Light for 3 days."
     assert runtime.answer(question).text.endswith("Pickup total: INR 8,100")
+
+
+def test_confirmed_sku_uses_the_approved_daily_rate_without_another_scope_decision():
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    definition = _definition("csv_lookup", "calculator")
+    scope = {
+        "supported_topics": ["Calculate rental charge based on SKU, rental days, and quantity"],
+        "excluded_topics": [],
+    }
+    original_prompt = definition.system_prompt
+    definition.system_prompt = (
+        original_prompt + "\n\nScope restrictions from intake:\n" + json.dumps(scope)
+    )
+    model = ScriptedModel({"in_scope": True})
+    runtime = AgentRuntime(definition, load_corpus(docs), model)
+    answer, trace = runtime.answer_with_trace("What is the daily rate for a light?")
+    assert answer.status == "clarify" and trace.follow_up is not None
+    question = trace.follow_up.resolve("TL-09")
+    assert question == "What is the daily rate for Tripod Area Light?"
+    answer, trace = runtime.answer_with_trace(question)
+    assert answer.text == "Daily rate in INR for Tripod Area Light: 750"
+    assert [tool.tool_id for tool in trace.tool_results] == ["csv_lookup"]
+    assert len(model.calls) == 1
+
+    scope["excluded_topics"] = ["Provide daily rates"]
+    excluded = _definition("csv_lookup", "calculator")
+    excluded.system_prompt = (
+        original_prompt + "\n\nScope restrictions from intake:\n" + json.dumps(scope)
+    )
+    assert (
+        AgentRuntime(excluded, runtime.corpus, ScriptedModel()).answer(question).status == "refuse"
+    )
 
 
 @pytest.mark.parametrize(
