@@ -77,6 +77,7 @@ class StarterModel:
         self.replies = replies
         self.generation_inputs = []
         self.asked = []
+        self.reviews = []
 
     def generate(self, schema, *, system, user):
         payload = json.loads(user)
@@ -101,6 +102,18 @@ class StarterModel:
             )
         if schema is ScopeDecision:
             return schema.model_validate({"in_scope": True})
+        if schema.__name__ == "_StarterReview":
+            candidates = payload["candidates"]
+            self.reviews.extend(candidates)
+            return schema.model_validate(
+                {
+                    "accepted": [
+                        item["number"]
+                        for item in candidates
+                        if "after a replacement" not in item["question"]
+                    ],
+                }
+            )
         self.generation_inputs.append(payload)
         if isinstance(self.drafts, Exception):
             raise self.drafts
@@ -185,6 +198,17 @@ def test_suggestions_drop_questions_that_already_give_the_requested_value(worksh
     )
     assert generate(workshop, model) == []
     assert not model.asked
+
+
+def test_suggestions_reject_a_false_premise_before_running_the_agent(workshop):
+    question = "How long are orientation tickets valid after a replacement?"
+    compound = "When do orientation tickets expire, and where can they be replaced?"
+    model = StarterModel([draft(question), draft(compound)], {})
+    assert generate(workshop, model) == []
+    assert not model.asked
+    [review] = model.reviews
+    assert review["question"] == question
+    assert VALIDITY in review["source_context"][0]
 
 
 def test_budget_expiry_keeps_questions_that_already_passed(workshop):

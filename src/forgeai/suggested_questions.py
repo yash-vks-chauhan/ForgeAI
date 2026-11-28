@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import unicodedata
 from dataclasses import dataclass, field
 
@@ -28,6 +29,11 @@ MAX_CANDIDATES = 10
 SUGGESTION_RESERVE_TARGET = 4
 MAX_EVIDENCE_CHARS = 3900
 MAX_EXCERPT_CHARS = 380
+COMPOUND_QUESTION = re.compile(
+    r"\b(?:and|or)\s+(?:if (?:so|not)[, ]+)?(?:for\s+)?"
+    r"(?:how|what|where|when|which|who|why|can|could|do|does|will|would|should|may|must)\b",
+    re.IGNORECASE,
+)
 
 
 class SuggestionSource(Contract):
@@ -52,6 +58,12 @@ class _StarterBatch(Contract):
     model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 1100})
 
     questions: list[_StarterDraft] = Field(max_length=MAX_CANDIDATES)
+
+
+class _StarterReview(Contract):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"x-max-output-tokens": 128})
+
+    accepted: list[int] = Field(max_length=MAX_CANDIDATES)
 
 
 @dataclass
@@ -124,9 +136,9 @@ def _draft_case(draft: _StarterDraft, topic: _TopicEvidence) -> EvalCase:
         category="cross" if len(sources) > 1 else "single",
         expected_status="answer",
         expectation=(
-            "Answer the whole question directly using the supplied sources. Check every "
-            "assumption and material condition in the question and give a usable answer "
-            "without clarification, guesses, or unresolved details."
+            "Answer the question directly using the supplied sources. Every material statement "
+            "in the reply must be grounded, including side notes. The question's premise and "
+            "trigger must agree with the source without correction or reinterpretation."
         ),
         facts=[ExpectedFact(text=draft.answer, evidence=anchors)],
     )
@@ -187,8 +199,8 @@ def generate_suggested_questions(
         frozenset(_question_key(question).split()) - QUERY_STOP_WORDS
         for question in previous_suggestions
     }
-    seen_evidence = set()
-    accepted = []
+    candidates = []
+    review_cases = []
     # Check concise questions first so a long scenario cannot consume the verification window.
     for draft in sorted(
         batch.questions, key=lambda item: len(_question_key(item.question).split()) > 14
@@ -204,6 +216,7 @@ def generate_suggested_questions(
             or terms in seen_topics
             or not text.endswith(("?", "？", "؟"))
             or sum(text.count(mark) for mark in ("?", "？", "؟")) != 1
+            or COMPOUND_QUESTION.search(text)
             or (len(answer_key.split()) >= 2 and f" {answer_key} " in f" {key} ")
             or any(unicodedata.category(char).startswith("C") for char in text)
             or requests_excluded_action(text, exclusions)
@@ -214,6 +227,36 @@ def generate_suggested_questions(
             continue
         case = _draft_case(draft, topic)
         seen.add(key)
+        candidates.append((case, terms))
+        review_cases.append(
+            {
+                "number": len(candidates),
+                "question": text,
+                "proposed_answer": draft.answer,
+                "source_context": [topic.excerpts[ref].text for ref in dict.fromkeys(draft.refs)],
+            }
+        )
+
+    if not candidates:
+        return []
+    try:
+        review = model.generate(
+            _StarterReview,
+            system=read_prompt("review_suggested_questions"),
+            user=json.dumps(
+                {"previous_questions": previous_suggestions, "candidates": review_cases},
+                ensure_ascii=False,
+            ),
+        )
+    except (BudgetExceeded, ModelError):
+        return []
+
+    approved = set(review.accepted)
+    seen_evidence = set()
+    accepted = []
+    for number, (case, terms) in enumerate(candidates, 1):
+        if number not in approved or terms in seen_topics:
+            continue
         anchors = case.facts[0].evidence
         signature = frozenset((anchor.chunk_id, anchor.quote) for anchor in anchors)
         if signature in seen_evidence:
@@ -241,7 +284,7 @@ def generate_suggested_questions(
             continue
         seen_topics.add(terms)
         seen_evidence.add(signature)
-        accepted.append(SuggestedQuestion(question=text, sources=sources))
+        accepted.append(SuggestedQuestion(question=case.question, sources=sources))
         if len(accepted) >= MAX_SUGGESTIONS:
             break
     return accepted
