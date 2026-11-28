@@ -1,27 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
+import { AgentChat } from './AgentChat.jsx'
+import { WorkspaceSidebar } from './WorkspaceSidebar.jsx'
+import { agentTitle, readWorkspace, workspaceReducer, writeWorkspace } from './workspace-session.js'
 import './styles.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
-const runStorageKey = 'forgeai.activeRun'
-
-function savedRun() {
-  try {
-    return window.sessionStorage.getItem(runStorageKey)
-  } catch {
-    return null
-  }
-}
-
-function rememberRun(id) {
-  try {
-    if (id) window.sessionStorage.setItem(runStorageKey, id)
-    else window.sessionStorage.removeItem(runStorageKey)
-  } catch {
-    // The current run remains available in this page when storage is disabled.
-  }
-}
 
 async function request(path, token, options = {}) {
   const headers = new Headers(options.headers)
@@ -182,30 +167,97 @@ function Results({ job, onDownload, downloading }) {
   )
 }
 
+const emptyDraft = { text: '', suggestion: null }
+
+function BuildForm({ onSubmit, disabled, submitting, running }) {
+  return (
+    <section className="build-panel" aria-labelledby="build-heading">
+      <h2 id="build-heading">Build an agent</h2>
+      <form onSubmit={onSubmit}>
+        <label htmlFor="brief">Brief</label>
+        <textarea id="brief" name="brief" rows="5" maxLength="4000" required />
+        <label htmlFor="documents">Source documents</label>
+        <input id="documents" name="files" type="file" accept=".pdf,.txt,.md,.csv,.json" multiple required aria-describedby="upload-limits" />
+        <small id="upload-limits">PDF, TXT, MD or CSV. Add forgeai-sources.json for governed catalogues. Up to 12 files, 5 MB each and 12 MB total.</small>
+        <label className="checkbox">
+          <input type="checkbox" name="tournament" /> Compare two candidate prompts
+        </label>
+        <button disabled={disabled}>{submitting ? 'Uploading…' : running ? 'Building…' : 'Build agent'}</button>
+      </form>
+    </section>
+  )
+}
+
+function RunProgress({ job, error }) {
+  return (
+    <section aria-labelledby="progress-heading">
+      <h2 id="progress-heading">Run progress</h2>
+      <p role="status">{job.error || error || (job.status === 'running' ? 'Running' : job.status === 'failed' ? 'Failed' : 'Finished')}</p>
+      {job.events?.length > 0 && (
+        <>
+          <p>{job.events.at(-1)}</p>
+          <details>
+            <summary>Full progress log</summary>
+            <ol>{job.events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>
+          </details>
+        </>
+      )}
+    </section>
+  )
+}
+
 function App() {
+  const [workspace, dispatch] = useReducer(workspaceReducer, null, () => {
+    try {
+      return readWorkspace(window.sessionStorage)
+    } catch {
+      return readWorkspace(null)
+    }
+  })
+  const [storageAvailable, setStorageAvailable] = useState(true)
   const [health, setHealth] = useState(null)
   const [token, setToken] = useState('')
-  const [job, setJob] = useState(null)
-  const [resumeId, setResumeId] = useState(savedRun)
+  const [verifiedToken, setVerifiedToken] = useState(null)
+  const [snapshots, setSnapshots] = useState({})
+  const [drafts, setDrafts] = useState({})
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [resuming, setResuming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [downloading, setDownloading] = useState(false)
-  const [chatting, setChatting] = useState(false)
-  const [refilling, setRefilling] = useState(false)
-  const [transcript, setTranscript] = useState([])
-  const [question, setQuestion] = useState('')
-  const questionInput = useRef(null)
-  const draftSuggestion = useRef(null)
-  const refillRun = useRef(null)
-  const initialRefillRun = useRef(null)
+  const [answeringChat, setAnsweringChat] = useState(null)
+  const [refilling, setRefilling] = useState([])
   const [error, setError] = useState('')
-  const [pollError, setPollError] = useState('')
-  const running = job?.status === 'running'
-  const jobId = job?.id
-  const needsToken = health?.reviewer_token_required && !token.trim()
-  const lastAnswer = transcript.at(-1)?.answer
-  const selection = selectSuggestions(job?.suggested_questions || [], transcript)
-  const suggestions = lastAnswer?.status === 'clarify' ? [] : selection.visible
+  const [pollError, setPollError] = useState(null)
+  const questionInput = useRef(null)
+  const content = useRef(null)
+  const active = workspace.active
+  const selected = useRef(active)
+  selected.current = active
+  const refillRuns = useRef(new Set())
+  const initialRefills = useRef(new Set())
+
+  const agent = workspace.agents.find((item) => item.id === active?.runId)
+  const chat = agent?.chats.find((item) => item.id === active.chatId)
+  const job = snapshots[agent?.id]
+  const turns = chat?.turns || []
+  const draft = drafts[chat?.id] || emptyDraft
+  const runningId = workspace.agents.find((item) => item.status === 'running')?.id
+  const expired = agent?.status === 'expired'
+  const checkSelected = Boolean(agent && !expired && agent.status !== 'running')
+  const reviewerRequired = health?.reviewer_token_required
+  const authorized = Boolean(health && (!reviewerRequired || (token.trim() && token.trim() === verifiedToken)))
+  const historyLocked = workspace.agents.length > 0 && !authorized
+  const canStartChat = authorized && !expired && Boolean(job?.has_agent)
+  const showChat = expired || (active?.view === 'chat' && agent?.hasAgent)
+  const busy = Boolean(runningId || answeringChat || submitting || downloading)
+
+  useEffect(() => {
+    try {
+      setStorageAvailable(writeWorkspace(window.sessionStorage, workspace))
+    } catch {
+      setStorageAvailable(false)
+    }
+  }, [workspace])
 
   useEffect(() => {
     let timeout
@@ -222,52 +274,93 @@ function App() {
     return () => { controller.abort(); window.clearTimeout(timeout) }
   }, [])
 
+  const observe = useCallback((runId, snapshot) => {
+    setSnapshots((previous) => ({ ...previous, [runId]: snapshot }))
+    dispatch({ type: 'status', runId, status: snapshot.status, hasAgent: snapshot.has_agent })
+  }, [])
+
+  const expire = useCallback((runId) => {
+    dispatch({ type: 'status', runId, status: 'expired' })
+    setSnapshots((previous) => {
+      const { [runId]: _expired, ...remaining } = previous
+      return remaining
+    })
+  }, [])
+
   useEffect(() => {
-    if (!running || !jobId) return undefined
+    if (!authorized || !runningId) return undefined
     const controller = new AbortController()
     let timeout
     async function poll() {
-      let next
       try {
-        const response = await request(`/jobs/${jobId}`, token, { signal: controller.signal })
-        next = await response.json()
-        setJob(next)
-        setPollError('')
-      } catch (pollFailure) {
+        const response = await request('/jobs/' + runningId, token, { signal: controller.signal })
+        const next = await response.json()
         if (controller.signal.aborted) return
-        if (pollFailure.status === 404) {
-          rememberRun(null)
-          setJob((previous) => ({ ...previous, status: 'failed', error: pollFailure.message }))
+        observe(runningId, next)
+        setPollError(null)
+        if (next.status !== 'running') return
+      } catch (failure) {
+        if (controller.signal.aborted) return
+        if (failure.status === 404) {
+          expire(runningId)
           return
         }
-        setPollError(pollFailure.message)
+        setPollError({ runId: runningId, message: failure.message })
       }
-      if (!controller.signal.aborted && (!next || next.status === 'running')) {
-        timeout = window.setTimeout(poll, 1800)
-      }
+      timeout = window.setTimeout(poll, 1800)
     }
     poll()
     return () => { controller.abort(); window.clearTimeout(timeout) }
-  }, [jobId, running, token])
+  }, [authorized, runningId, token, observe, expire])
 
-  async function resume() {
+  const activeId = agent?.id
+  useEffect(() => {
+    if (!authorized || !activeId || !checkSelected) return undefined
+    const controller = new AbortController()
+    async function reopen() {
+      try {
+        const response = await request('/jobs/' + activeId, token, { signal: controller.signal })
+        const result = await response.json()
+        if (!controller.signal.aborted) observe(activeId, result)
+      } catch (failure) {
+        if (controller.signal.aborted) return
+        if (failure.status === 404) expire(activeId)
+        else setError(failure.message)
+      }
+    }
+    reopen()
+    return () => controller.abort()
+  }, [authorized, activeId, checkSelected, token, observe, expire])
+
+  function navigate(action, view) {
+    dispatch({ ...action, view })
+    setSidebarOpen(false)
+    setError('')
+    window.requestAnimationFrame(() => content.current?.focus())
+  }
+
+  async function resumeHistory(event) {
+    event.preventDefault()
+    const target = agent || workspace.agents[0]
+    if (!target || !token.trim()) return
     setResuming(true)
     setError('')
     try {
-      const response = await request(`/jobs/${resumeId}`, token)
-      setJob(await response.json())
-      setResumeId(null)
+      const response = await request('/jobs/' + target.id, token)
+      observe(target.id, await response.json())
+      setVerifiedToken(token.trim())
     } catch (failure) {
-      if (failure.status === 404) {
-        rememberRun(null)
-        setResumeId(null)
-        setError('This run has expired or the server restarted. Build a new agent to continue.')
-      } else {
+      if (failure.status !== 404) {
         setError(failure.message)
+        return
       }
+      // The API checks the reviewer token before returning a missing-run response.
+      setVerifiedToken(token.trim())
+      expire(target.id)
     } finally {
       setResuming(false)
     }
+    if (!active) navigate({ type: 'select-chat', runId: target.id, chatId: target.chats[0].id }, 'chat')
   }
 
   async function build(event) {
@@ -279,15 +372,13 @@ function App() {
     try {
       const response = await request('/jobs', token, { method: 'POST', body: form })
       const accepted = await response.json()
-      rememberRun(accepted.id)
-      setResumeId(null)
-      setJob(accepted)
-      setTranscript([])
-      setQuestion('')
-      draftSuggestion.current = null
-      setPollError('')
-      refillRun.current = null
-      setRefilling(false)
+      navigate({
+        type: 'add-agent', id: accepted.id, title: agentTitle(form.get('brief')),
+        status: accepted.status, chatId: crypto.randomUUID(),
+      }, 'overview')
+      setVerifiedToken(token.trim())
+      observe(accepted.id, accepted)
+      setPollError(null)
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -296,206 +387,193 @@ function App() {
   }
 
   async function download() {
+    const runId = agent.id
     setDownloading(true)
     setError('')
     try {
-      const response = await request(`/jobs/${jobId}/download`, token)
+      const response = await request('/jobs/' + runId + '/download', token)
       const url = URL.createObjectURL(await response.blob())
       const link = document.createElement('a')
       link.href = url
-      link.download = `forgeai-${jobId.slice(0, 8)}.zip`
+      link.download = 'forgeai-' + runId.slice(0, 8) + '.zip'
       document.body.appendChild(link)
       link.click()
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (failure) {
-      setError(failure.message)
+      if (failure.status === 404) {
+        try {
+          await request('/jobs/' + runId, token)
+        } catch (lookup) {
+          if (lookup.status === 404) expire(runId)
+        }
+      }
+      if (selected.current?.runId === runId) setError(failure.message)
     } finally {
       setDownloading(false)
     }
   }
 
-  const refillSuggestions = useCallback(async (turns) => {
-    if (!job?.can_refill_suggestions || refillRun.current === jobId) return
-    const { used, unusedCount } = selectSuggestions(job.suggested_questions || [], turns)
+  const refillSuggestions = useCallback(async (sourceJob, conversation) => {
+    const runId = sourceJob?.id
+    if (!sourceJob?.can_refill_suggestions || refillRuns.current.has(runId)) return
+    const { used, unusedCount } = selectSuggestions(sourceJob.suggested_questions || [], conversation)
     if (unusedCount > SUGGESTION_SLOTS) return
-    refillRun.current = jobId
-    setRefilling(true)
+    refillRuns.current.add(runId)
+    setRefilling((previous) => [...previous, runId])
     try {
-      const response = await request(`/jobs/${jobId}/suggestions`, token, {
+      const response = await request('/jobs/' + runId + '/suggestions', token, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ used }),
       })
       const reserve = await response.json()
-      setJob((previous) => previous?.id === jobId ? { ...previous, ...reserve } : previous)
+      setSnapshots((previous) => previous[runId]
+        ? { ...previous, [runId]: { ...previous[runId], ...reserve } } : previous)
     } catch {
-      // The last verified suggestions remain available if the refill cannot run.
+      // Existing verified suggestions can still be used.
     } finally {
-      if (refillRun.current === jobId) {
-        refillRun.current = null
-        setRefilling(false)
-      }
+      refillRuns.current.delete(runId)
+      setRefilling((previous) => previous.filter((id) => id !== runId))
     }
-  }, [job, jobId, token])
+  }, [token])
 
   useEffect(() => {
-    if (!job?.has_agent || initialRefillRun.current === jobId) return
-    initialRefillRun.current = jobId
-    void refillSuggestions([])
-  }, [jobId, job?.has_agent, refillSuggestions])
+    if (!authorized || !job?.has_agent || initialRefills.current.has(job.id)) return
+    initialRefills.current.add(job.id)
+    void refillSuggestions(job, turns)
+  }, [authorized, job, turns, refillSuggestions])
 
-  async function chat(event) {
+  function updateDraft(next) {
+    setDrafts((previous) => ({ ...previous, [chat.id]: next }))
+  }
+
+  async function ask(event) {
     event.preventDefault()
-    const asked = question.trim()
-    if (!asked) return
-    setChatting(true)
+    const asked = draft.text.trim()
+    if (!asked || busy || !canStartChat) return
+    const { runId, chatId } = active
+    setAnsweringChat(chatId)
     setError('')
     try {
-      const response = await request(`/jobs/${jobId}/chat`, token, {
+      const response = await request('/jobs/' + runId + '/chat', token, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question: asked,
-          clarification_id: transcript.at(-1)?.answer.clarification_id,
+          clarification_id: turns.at(-1)?.answer.clarification_id,
         }),
       })
       const answer = await response.json()
-      const turns = [...transcript, { question: asked, answer, suggestedQuestion: draftSuggestion.current }]
-      setTranscript(turns)
-      draftSuggestion.current = null
-      setQuestion('')
-      if (answer.status !== 'clarify') void refillSuggestions(turns)
+      const turn = { question: asked, answer, suggestedQuestion: draft.suggestion }
+      dispatch({ type: 'add-turn', runId, chatId, turn })
+      setDrafts((previous) => {
+        const { [chatId]: _answered, ...remaining } = previous
+        return remaining
+      })
+      if (answer.status !== 'clarify') void refillSuggestions(job, [...turns, turn])
     } catch (failure) {
-      setError(failure.message)
+      if (failure.status === 404) expire(runId)
+      if (selected.current?.chatId === chatId && failure.status !== 404) setError(failure.message)
     } finally {
-      setChatting(false)
+      setAnsweringChat(null)
     }
   }
 
   return (
-    <main>
-      <header>
+    <div className="workspace-shell">
+      <header className="workspace-header">
+        <button
+          className="sidebar-toggle"
+          type="button"
+          aria-controls="workspace-sidebar"
+          aria-expanded={sidebarOpen}
+          onClick={() => setSidebarOpen((open) => !open)}
+        >
+          {sidebarOpen ? 'Hide chats' : 'Show chats'}
+        </button>
         <h1>ForgeAI</h1>
         <p role="status">{health ? (health.provider === 'cloudflare' ? 'Hosted inference' : 'Local inference') : 'Connecting to the API…'}</p>
       </header>
 
-      {error && <p role="alert">{error}</p>}
-      {job && <Results job={job} onDownload={download} downloading={downloading} />}
+      <aside id="workspace-sidebar" className={`workspace-sidebar${sidebarOpen ? ' sidebar-open' : ''}`}>
+        <WorkspaceSidebar
+          agents={workspace.agents}
+          active={active}
+          historyLocked={historyLocked}
+          canStartChat={canStartChat}
+          onBuild={() => navigate({ type: 'build' }, 'overview')}
+          onNewChat={() => navigate({ type: 'new-chat', runId: agent.id, chatId: crypto.randomUUID() }, 'chat')}
+          onSelectChat={(runId, chatId) => navigate({ type: 'select-chat', runId, chatId }, 'chat')}
+        />
+      </aside>
 
-      <section aria-labelledby="build-heading">
-        <h2 id="build-heading">Build an agent</h2>
-        {health?.reviewer_token_required && (
-          <label htmlFor="reviewer-token">
-            Reviewer access token
-            <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
-          </label>
-        )}
-        {resumeId && (
-          <div className="resume-run">
-            <p>{health?.reviewer_token_required ? 'Enter your reviewer token to reopen your previous run.' : 'Your previous run can be reopened.'}</p>
-            <button type="button" onClick={resume} disabled={!health || needsToken || resuming || submitting}>
-              {resuming ? 'Reopening…' : 'Resume previous run'}
-            </button>
-          </div>
-        )}
-        <form onSubmit={build}>
-          <label htmlFor="brief">Brief</label>
-          <textarea id="brief" name="brief" rows="5" maxLength="4000" required />
-          <label htmlFor="documents">Source documents</label>
-          <input id="documents" name="files" type="file" accept=".pdf,.txt,.md,.csv,.json" multiple required aria-describedby="upload-limits" />
-          <small id="upload-limits">PDF, TXT, MD or CSV. Add forgeai-sources.json for governed catalogues. Up to 12 files, 5 MB each and 12 MB total.</small>
-          <label className="checkbox">
-            <input type="checkbox" name="tournament" /> Compare two candidate prompts
-          </label>
-          <button disabled={!health || needsToken || running || resuming || submitting || chatting || downloading}>
-            {submitting ? 'Uploading…' : running ? 'Building…' : 'Build agent'}
-          </button>
-        </form>
-      </section>
+      <main className="workspace-main" ref={content} tabIndex={-1}>
+        <div className="workspace-content">
+          {reviewerRequired && (
+            <form className="reviewer-access" onSubmit={resumeHistory}>
+              <label htmlFor="reviewer-token">Reviewer access token</label>
+              <div className="reviewer-controls">
+                <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
+                {historyLocked && (
+                  <button disabled={!token.trim() || resuming || submitting}>
+                    {resuming ? 'Reopening…' : 'Resume previous run'}
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+          {error && <p role="alert" className="workspace-error">{error}</p>}
+          {!storageAvailable && <p role="status">Browser storage is unavailable. Refreshing may clear your chat history.</p>}
 
-      {job && (
-        <section aria-labelledby="progress-heading">
-          <h2 id="progress-heading">Run progress</h2>
-          <p role="status">{job.error || pollError || (running ? 'Running' : job.status === 'failed' ? 'Failed' : 'Finished')}</p>
-          {job.events?.length > 0 && (
+          {!active && (
+            <BuildForm
+              onSubmit={build}
+              disabled={!health || (reviewerRequired && !token.trim()) || busy || resuming}
+              submitting={submitting}
+              running={Boolean(runningId)}
+            />
+          )}
+          {active && historyLocked && <p role="status">Reopen your saved conversation with the reviewer token.</p>}
+          {active && authorized && (
             <>
-              <p>{job.events.at(-1)}</p>
-              <details>
-                <summary>Full progress log</summary>
-                <ol>{job.events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>
-              </details>
+              <div className="agent-heading">
+                <h2>{agent.title}</h2>
+                {!expired && agent.hasAgent && (
+                  <nav className="agent-views" aria-label="Agent views">
+                    <button type="button" onClick={() => dispatch({ type: 'show', view: 'overview' })} aria-current={!showChat ? 'page' : undefined}>Build results</button>
+                    <button type="button" onClick={() => dispatch({ type: 'show', view: 'chat' })} aria-current={showChat ? 'page' : undefined}>Chat</button>
+                  </nav>
+                )}
+              </div>
+              {!expired && !job && <p role="status">Reopening the agent…</p>}
+              {job && !showChat && (
+                <>
+                  <Results job={job} onDownload={download} downloading={downloading} />
+                  <RunProgress job={job} error={pollError?.runId === agent.id ? pollError.message : null} />
+                  <DocumentReadiness report={job.document_readiness} />
+                </>
+              )}
+              {(expired || (showChat && job?.has_agent)) && (
+                <AgentChat
+                  key={chat.id}
+                  turns={turns}
+                  job={job}
+                  expired={expired}
+                  draft={draft}
+                  onDraft={updateDraft}
+                  questionInput={questionInput}
+                  onSubmit={ask}
+                  answering={answeringChat === chat.id}
+                  refilling={refilling.includes(agent.id)}
+                  disabled={!canStartChat || busy}
+                />
+              )}
             </>
           )}
-        </section>
-      )}
-      <DocumentReadiness report={job?.document_readiness} />
-
-      {job?.has_agent && (
-        <section aria-labelledby="chat-heading">
-          <h2 id="chat-heading">Chat with this agent</h2>
-          {transcript.map(({ question: asked, answer }, index) => (
-            <article key={index}>
-              <h3>{asked}</h3>
-              <p>{answer.text}</p>
-              {answer.citations.length > 0 && (
-                <ul aria-label="Sources">
-                  {answer.citations.map((source) => <li key={source.id}>{source.name}, {source.locator}</li>)}
-                </ul>
-              )}
-            </article>
-          ))}
-          {suggestions.length > 0 && (
-            <div className="suggested-questions" aria-labelledby="suggested-questions-heading">
-              <h3 id="suggested-questions-heading">Suggested questions</h3>
-              <ul>
-                {suggestions.map(({ question: suggested }) => (
-                  <li key={suggested}>
-                    <button
-                      type="button"
-                      disabled={chatting || submitting}
-                      onClick={() => {
-                        draftSuggestion.current = suggested
-                        setQuestion(suggested)
-                        questionInput.current?.focus()
-                      }}
-                    >
-                      {suggested}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {refilling && selection.unusedCount < SUGGESTION_SLOTS && (
-            <p role="status"><small>Finding more questions from your files…</small></p>
-          )}
-          <form onSubmit={chat}>
-            <label htmlFor="question">Question</label>
-            <textarea
-              id="question"
-              ref={questionInput}
-              rows={2}
-              value={question}
-              onChange={(event) => {
-                const value = event.target.value
-                if (!value.trim()) draftSuggestion.current = null
-                setQuestion(value)
-              }}
-              maxLength={2000}
-              aria-describedby="question-format"
-              required
-            />
-            <small id="question-format">
-              {transcript.at(-1)?.answer.clarification_id
-                ? 'Reply with one of the items above to continue your request.'
-                : 'For multiple questions, number each one on a separate line.'}
-            </small>
-            <button disabled={chatting || submitting || !question.trim()}>{chatting ? 'Answering…' : 'Ask'}</button>
-          </form>
-        </section>
-      )}
-    </main>
+        </div>
+      </main>
+    </div>
   )
 }
 

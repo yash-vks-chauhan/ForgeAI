@@ -729,6 +729,73 @@ def test_documented_rental_pickup_requirements_recover_missed_coverage():
     ]
 
 
+def test_documented_returns_recover_missed_coverage_and_keep_hours_unsupported():
+    docs = Path(__file__).resolve().parents[1] / "examples" / "library" / "docs"
+
+    class MissedCoverage:
+        def generate(self, schema_type, *, system, user):
+            return coverage_reply(
+                schema_type,
+                json.loads(user),
+                lambda _: {
+                    "supported": False,
+                    "reason": "Coverage was missed.",
+                    "evidence": [],
+                },
+            )
+
+    methods, with_fees, hours = _assess_topics(
+        [
+            "Return methods for books and activity kits",
+            "Return process, charges, and penalties",
+            "Branch opening hours",
+        ],
+        load_corpus(docs),
+        MissedCoverage(),
+    )
+    assert (methods.status, with_fees.status, hours.status) == (
+        "supported",
+        "supported",
+        "unsupported",
+    )
+    assert [item.quote for item in methods.evidence] == [
+        "Books may be returned to the desk or through the return slot at any Paperbridge branch.",
+        "Activity kits must go back to the desk at the branch that lent them so staff can check the pieces.",
+    ]
+    assert [item.quote for item in with_fees.evidence[2:]] == [
+        "An overdue book incurs INR 5 per calendar day, capped at INR 50 per book.",
+        "An overdue activity kit incurs INR 20 per calendar day, capped at INR 200 per kit.",
+    ]
+    assert all(item.source_path == "borrowing.md" for item in with_fees.evidence)
+    assert hours.evidence == []
+
+
+def test_return_coverage_requires_both_item_rules_and_does_not_guess_fees(tmp_path):
+    (tmp_path / "rules.md").write_text(
+        "Books may be returned to the desk. Activity kits can be borrowed for a week.",
+        encoding="utf-8",
+    )
+
+    class MissedCoverage:
+        def generate(self, schema_type, *, system, user):
+            return coverage_reply(
+                schema_type,
+                json.loads(user),
+                lambda _: {"supported": False, "reason": "No directly cited rule.", "evidence": []},
+            )
+
+    topics = ["Return methods for books", "Return methods for books and activity kits"]
+    book, combined = _assess_topics(topics, load_corpus(tmp_path), MissedCoverage())
+    assert book.status == "supported"
+    assert combined.status == "unsupported"
+    (tmp_path / "rules.md").write_text(
+        "Books may be returned to the desk. Activity kits must be returned to the tool counter.",
+        encoding="utf-8",
+    )
+    [fees] = _assess_topics(["Return process and charges"], load_corpus(tmp_path), MissedCoverage())
+    assert fees.status == "unsupported"
+
+
 def test_verified_rate_card_recovers_only_sku_and_item_listing_coverage():
     corpus = load_corpus(Path(__file__).resolve().parents[1] / "examples" / "rental" / "docs")
     topics = [

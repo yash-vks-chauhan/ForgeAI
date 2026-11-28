@@ -32,6 +32,7 @@ from forgeai.documents import QUERY_STOP_WORDS, Chunk, Corpus, find_exact_excerp
 from forgeai.intake_scope import preserve_explicit_topics
 from forgeai.model import ModelClient, ModelError, read_prompt
 from forgeai.policy_actions import documented_operation_clause
+from forgeai.policy_returns import documented_return_rules
 from forgeai.purchase_quote import purchase_pricing_evidence
 
 MAX_EVIDENCE_CHARS = 12_000
@@ -556,6 +557,18 @@ def _assess_topics(topics: list[str], corpus: Corpus, model: ModelClient) -> lis
                 supported = True
                 reason = "The supplied CSV pairs listed SKUs with their item names."
                 verified = catalogue
+            elif returns := documented_return_rules(topic, corpus):
+                supported = True
+                reason = "The source states the return rules for the requested items."
+                verified = [
+                    VerifiedExcerpt(
+                        chunk_id=chunk.id,
+                        quote=clause,
+                        source_path=paths[chunk.document_id],
+                        locator=chunk.locator,
+                    )
+                    for chunk, clause in returns
+                ]
             elif _RENTAL_PICKUP_PROCEDURE.fullmatch(topic.strip()) and (
                 procedure := rental_pickup_procedure(corpus)
             ):
