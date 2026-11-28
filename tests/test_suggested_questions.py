@@ -72,12 +72,14 @@ def draft(question, quote=VALIDITY, *, topic=1, ref=1):
 
 
 class StarterModel:
-    def __init__(self, drafts, replies):
+    def __init__(self, drafts, replies, *, ranks=None):
         self.drafts = drafts
         self.replies = replies
         self.generation_inputs = []
         self.asked = []
         self.reviews = []
+        self.ranks = ranks or [0]
+        self.options = []
 
     def generate(self, schema, *, system, user):
         payload = json.loads(user)
@@ -102,6 +104,9 @@ class StarterModel:
             )
         if schema is ScopeDecision:
             return schema.model_validate({"in_scope": True})
+        if schema.__name__ == "_CatalogueRecommendations":
+            self.options.extend(payload["options"].values())
+            return schema.model_validate({"choices": self.ranks})
         if schema.__name__ == "_StarterReview":
             candidates = payload["candidates"]
             self.reviews.extend(candidates)
@@ -239,6 +244,37 @@ def test_rental_suggestions_exclude_unknown_items_before_model_review(workshop):
     assert suggestions[0].sources[0].chunk_id == row.id
     assert model.generation_inputs[0]["rental_catalogue_items"][0] == ["LED Work Light", "TL-04"]
     assert model.generation_inputs[0]["topics"][0]["evidence"][0]["quote"] == "daily_rate_inr: 450"
+
+
+def test_model_ranks_new_rate_card_questions_without_generating_items(workshop):
+    docs = Path(__file__).resolve().parents[1] / "examples/rental/docs"
+    corpus = load_corpus(docs)
+    requirements = workshop[0].model_copy(
+        update={
+            "brief": "Look up daily rates and refundable deposits by SKU in the rate card.",
+            "must_answer_topics": ["Look up daily rates and refundable deposits by SKU"],
+        }
+    )
+    model = StarterModel([], {}, ranks=[2, 1, 2, 4, 5])
+    runtime = AgentRuntime(
+        AgentDefinition(system_prompt=requirements.brief, tool_ids=["csv_lookup", "calculator"]),
+        corpus,
+        model,
+    )
+    frozen = "What is the daily rate in INR for LED Work Light?"
+    choices = generate_suggested_questions(
+        requirements,
+        corpus,
+        runtime,
+        model,
+        RunBudget(10, 8000),
+        excluded_questions=[frozen],
+        previous_suggestions=("What happens if equipment is returned late?",),
+    )
+    assert frozen not in model.options
+    assert [item.question for item in choices] == [model.options[index] for index in (1, 0, 3, 4)]
+    assert all(item.sources[0].source_path == "rate-card.csv" for item in choices)
+    assert not model.generation_inputs and not model.asked
 
 
 def test_suggestions_drop_questions_that_already_give_the_requested_value(workshop):
