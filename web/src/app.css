@@ -10,32 +10,34 @@ body { background: var(--background); color: var(--foreground); }
 }
 .workspace-main .workspace-empty { padding-top: 12px; }
 .workspace-navigation [data-slot=tabs-trigger]::after { transition: opacity 100ms ease; }
-.forge-sign-in .account-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.forge-sign-in .account-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: start; font-size: 12px; font-weight: 570; }
 .forge-sign-in > svg { color: var(--muted-foreground); }
 .history-sheet [data-slot=sidebar-wrapper] { max-height: calc(100dvh - 57px); }
-.history-heading { padding-inline: 8px; font-size: .74rem; color: var(--muted-foreground); }
+.history-heading { padding-inline: 8px; font-size: 12px; font-weight: 560; color: var(--muted-foreground); }
 .sidebar-example { align-self: start; margin: 0 12px 12px; color: var(--muted-foreground); }
 .agent-history, .agent-history ul { margin: 0; padding: 0; list-style: none; }
 .agent-history > li + li { margin-top: 3px; }
-.agent-history .chat-branches { margin-block: 2px 6px; margin-inline-start: 14px; padding-inline-start: var(--branch-length); }
+.agent-history .chat-branches { margin-block: 3px 8px; margin-inline-start: 20px; padding-inline-start: var(--branch-length); }
 .agent-history li.history-chat { display: block; }
-.history-item-heading { display: flex; align-items: center; min-width: 0; min-height: 33px; gap: 2px; border-radius: 8px; }
+.history-item-heading { display: flex; align-items: center; min-width: 0; min-height: 34px; gap: 0; border-radius: 9px; }
+.history-agent > .history-item-heading { position: relative; min-height: 37px; }
 .history-item-heading h3 { flex: 1; min-width: 0; }
 .history-item-heading :is(.chat-link,.history-group-toggle,.history-options-toggle) {
   display: inline-flex; align-items: center; border-radius: 8px; min-height: 32px;
 }
 .history-item-heading .chat-link {
   display: flex; flex: 1; width: 100%; min-width: 0; gap: 6px; padding-inline: 7px; text-align: start;
-  font-size: .8rem; color: var(--muted-foreground); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 12px; color: var(--muted-foreground); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 .history-item-heading .chat-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.history-item-heading .agent-link { color: var(--foreground); font-weight: 550; }
-.history-item-heading .agent-link svg { flex: none; color: var(--muted-foreground); }
-.history-item-heading .history-group-toggle { width: 22px; justify-content: center; order: 1; color: var(--muted-foreground); }
+.history-item-heading .agent-link { gap: 9px; font-size: 14px; font-weight: 550; }
+.history-item-heading:is(:has([aria-expanded=true].history-group-toggle),:has([aria-current=page])) .agent-link { color: var(--foreground); }
+.history-item-heading .chat-link > .history-agent-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; color: var(--muted-foreground); }
+.history-item-heading .history-group-toggle { flex: none; width: 29px; justify-content: center; color: var(--muted-foreground); }
 .history-group-toggle svg { transition: transform 180ms ease; }
 .history-group-toggle[aria-expanded=true] svg { transform: rotate(90deg); }
-.history-options-toggle { flex: none; order: 2; width: 22px; justify-content: center; color: var(--muted-foreground); }
-.history-item-heading:has([aria-current=page]), .history-item-heading:hover { background: color-mix(in oklab,var(--foreground) 8%,transparent); }
+.history-item-heading .history-options-toggle { flex: none; width: 29px; justify-content: center; color: var(--muted-foreground); border-radius: 50%; }
+.history-item-heading:hover, .history-chat .history-item-heading:has([aria-current=page]) { background: var(--accent); }
 .history-item-heading [aria-current=page] { color: var(--foreground); font-weight: 560; }
 .history-item-heading :is(.history-group-toggle,.history-options-toggle):hover { color: var(--foreground); background: var(--accent); }
 .agent-status { color: var(--muted-foreground); font-size: .65rem; flex: none; }
@@ -47,7 +49,9 @@ body { background: var(--background); color: var(--foreground); }
 .history-rename-form input, .reviewer-access input { width: 100%; border: 1px solid var(--field-edge); border-radius: 7px; padding: 6px 8px; }
 .history-action-error { margin-top: 6px; color: var(--muted-foreground); }
 @media (hover: hover) and (pointer: fine) {
-  .history-item-heading:not(:hover):not(:focus-within):not(:has([aria-current=page])) .history-options-toggle[aria-expanded=false] { opacity: 0; }
+  .history-agent > .history-item-heading:has(.history-group-toggle) .history-options-toggle { position: absolute; inset-inline-end: 29px; background: var(--accent); }
+  .history-agent > .history-item-heading:has(.history-group-toggle):is(:hover,:focus-within,:has([data-state=open])) .agent-link { padding-inline-end: 29px; }
+  .history-agent > .history-item-heading:not(:hover):not(:focus-within) .history-options-toggle[aria-expanded=false] { opacity: 0; pointer-events: none; }
 }
 .builder-page { width: 100%; }
 .build-field > label, .source-field-heading label { font-size: .92rem; font-weight: 580; }
@@ -106,11 +110,6 @@ body { background: var(--background); color: var(--foreground); }
 .chat-copy { margin-top: 5px; color: var(--muted-foreground); }
 .chat-copy-status, .chat-answering { color: var(--muted-foreground); font-size: .78rem; }
 .chat-copy-fallback { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-.result-list > li { border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
-.result-list .result-case { border: 0; background: transparent; }
-.result-case-trigger { cursor: pointer; }
-.result-case[open] .result-case-chevron { transform: rotate(90deg); }
-.result-case + .result-issue { padding-top: 3px; }
 .quality-checks { margin-bottom: 14px; color: var(--muted-foreground); font-size: .83rem; }
 .result-note { margin-top: 10px; font-size: .83rem; color: var(--muted-foreground); }
 .access-action > p { font-size: .85rem; color: var(--muted-foreground); }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, ChevronRight, Download, FileText, Minus, X } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleMinus, CircleX, Download, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { SourceReader } from './IndexedPreview.jsx'
@@ -7,9 +7,17 @@ import { caseTarget } from './run-next-action.js'
 import { WorkspaceChoiceMenu } from './WorkspaceChoiceMenu.jsx'
 
 const outcomes = {
-  pass: { label: 'Passed', icon: Check },
-  fail: { label: 'Failed', icon: X },
-  unscored: { label: 'Unscored', icon: Minus },
+  pass: { label: 'Passed', icon: CircleCheck },
+  fail: { label: 'Failed', icon: CircleX },
+  unscored: { label: 'Unscored', icon: CircleMinus },
+}
+
+const failureLabels = {
+  retrieval_miss: 'Missing evidence',
+  prompt_defect: 'Instruction mismatch',
+  hallucination: 'Unsupported answer',
+  wrong_refusal: 'Incorrect refusal',
+  tool_defect: 'Tool check failed',
 }
 
 const emptyFilters = {
@@ -35,6 +43,7 @@ function JsonDetails({ label, value }) {
 
 function ResultCase({ row, section, expectation, indexedSources, loadPreview, onSources }) {
   const { label, icon: Icon } = outcomes[row.outcome]
+  const condition = row.outcome === 'unscored' ? 'No verdict' : failureLabels[row.failure]
   const evidence = row.trace?.evidence ?? []
   const cited = new Set(row.response?.citations ?? [])
   const sources = evidence.filter((source) => cited.has(source.chunk_id))
@@ -48,7 +57,9 @@ function ResultCase({ row, section, expectation, indexedSources, loadPreview, on
         <DialogTrigger asChild>
           <button type="button" className="result-case result-case-trigger" data-outcome={row.outcome} data-check-detail>
             <span className="result-badge"><Icon aria-hidden="true" />{label}</span>
-            <span className="result-case-title">{row.question || row.case_id}</span>
+            <span className="result-case-title"><strong>{row.question || row.case_id}</strong>
+              {condition && <small>{condition}</small>}
+            </span>
             <ChevronRight className="result-case-chevron" aria-hidden="true" />
           </button>
         </DialogTrigger>
@@ -97,9 +108,9 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
   const attention = counts.fail + counts.unscored
   const [filter, setFilter] = useState(attention ? 'attention' : 'all')
   const filters = [
-    ['attention', 'Needs attention', attention], ['fail', 'Failed', counts.fail],
-    ['unscored', 'Unscored', counts.unscored], ['pass', 'Passed', counts.pass],
+    ['attention', 'Needs attention', attention],
     ['all', 'All checks', partial && !report?.score ? partial.recorded : score?.total ?? 0],
+    ['pass', 'Passed', counts.pass], ['fail', 'Failed', counts.fail], ['unscored', 'Unscored', counts.unscored],
   ]
   const visible = cases.filter(({ outcome }) => filter === 'all' || filter === outcome || (filter === 'attention' && outcome !== 'pass'))
   const indexedSources = job.requirements?.sources ?? []
@@ -118,12 +129,13 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
 
   return (
     <section className="results-page" aria-labelledby="results-heading">
-      <div className="section-head results-heading">
-        <div><h2 id="results-heading" tabIndex={-1}>Evaluation results</h2>
-          <p>{score ? `${job.revision ? 'Replay of earlier checks' : 'Recorded evaluation'} · ${score.total} ${score.total === 1 ? 'case' : 'cases'}` : summary}</p>
+      <div className="workspace-page-heading">
+        <div><h2 id="results-heading" tabIndex={-1}>Build results</h2>
+          <p>{score ? `${job.revision ? 'Replay of earlier checks' : 'Latest evaluation'} · ${score.total} ${score.total === 1 ? 'check' : 'checks'}` : summary}</p>
         </div>
-        {job.can_download && <Button type="button" variant="outline" size="sm" onClick={onDownload} disabled={downloading}>
-          <Download aria-hidden="true" />{downloading ? 'Downloading…' : 'Download run ZIP'}
+        {job.can_download && <Button className="workspace-download-zip" type="button" variant="outline" size="sm" onClick={onDownload}
+          disabled={downloading} aria-label={downloading ? 'Downloading…' : 'Download run ZIP'}>
+          <Download aria-hidden="true" />{downloading ? 'Downloading…' : 'Download ZIP'}
         </Button>}
       </div>
       {score && <section className="workspace-results-summary" aria-label="Evaluation summary"><dl className="result-summary" aria-label="Evaluator verdicts">
@@ -145,13 +157,9 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
           {nextAction?.target && <Button type="button" size="sm" variant="outline" onClick={onReview}>{nextAction.label}</Button>}
         </div>
       )}
-      {qualityNotes.length > 0 && <details className="quality-checks">
-        <summary>Quality target unmet</summary>
-        <ul className="detail-list">{qualityNotes.map((note) => <li key={note}>{note}</li>)}</ul>
-      </details>}
       {score && <>
         <div className="results-filter-row">
-          <h3>Checks</h3>
+          <h3>Evaluation checks</h3>
           <div role="group" aria-label="Filter evaluation checks" className="workspace-check-filters">
             {filters.map(([id, label, count]) => <Button key={id} type="button" size="xs" variant="ghost"
               aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<small>{count}</small></Button>)}
@@ -159,19 +167,23 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
           <WorkspaceChoiceMenu className="results-filter" label="Filter checks" value={filter} onChange={setFilter}
             options={filters.map(([id, label, count]) => [id, `${label} (${count})`])} />
         </div>
-        {visible.length > 0 ? <ul className="result-list" aria-label="Evaluation cases">
+        {visible.length > 0 ? <ul className="result-list workspace-row-list" aria-label="Evaluation cases">
           {visible.map((row) => <ResultCase key={row.case_id} row={row} section={report?.score ? 'replay' : 'partial'}
             expectation={job.case_expectations?.[row.case_id]} indexedSources={indexedSources} loadPreview={loadPreview} onSources={onSources} />)}
         </ul> : <p className="result-empty">{filters.find(([id]) => id === filter)?.[2] === 0
           ? emptyFilters[filter] : 'Case details are unavailable for this saved run.'}</p>}
         {card && partial && partial.failures.length > 0 && <details className="run-technical-details">
           <summary>Interrupted evaluation cases</summary>
-          <ul className="result-list">
+          <ul className="result-list workspace-row-list">
             {partial.failures.map((row) => <ResultCase key={row.case_id} row={row} section="partial"
               expectation={job.case_expectations?.[row.case_id]} indexedSources={indexedSources} loadPreview={loadPreview} onSources={onSources} />)}
           </ul>
         </details>}
       </>}
+      {qualityNotes.length > 0 && <details className="quality-checks">
+        <summary>Quality target unmet</summary>
+        <ul className="detail-list">{qualityNotes.map((note) => <li key={note}>{note}</li>)}</ul>
+      </details>}
       {gaps.length > 0 && <div className="results-context results-source-gap">
         <div><p>Source coverage needs review</p><p>{gaps[0].evidence_requested || gaps[0].topic}</p></div>
         <Button type="button" size="sm" variant="outline" onClick={onSources}>View sources</Button>

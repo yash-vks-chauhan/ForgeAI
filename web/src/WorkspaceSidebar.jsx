@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, ChevronRight, Ellipsis, FileText, LogOut, Moon, Plus, SquarePen, Sun } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronRight, Ellipsis, ListChecks, LogOut, MessageCircle, Moon, Pencil, Plus, Sun, Trash2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -7,6 +7,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarProvider 
 import { ForgeGlyph, Mark } from './Brand.jsx'
 import entryGlyph from '../design/forgeai-entry.svg'
 import { canDeleteAgent, chatTitle, maxAgentTitleLength, normalizeAgentTitle } from './workspace-session.js'
+import { agentIdentity } from './agent-identity.js'
 
 function agentStatus(version) {
   if (version?.status === 'running') return 'Building'
@@ -78,9 +79,9 @@ function HistoryItem({ kind, title, label, disclosure, status, onRename, onDelet
   return (
     <li className={kind === 'agent' ? 'history-agent' : 'history-chat'}>
       <div className="history-item-heading">
-        {disclosure}
         {label}
         {status && <small className="agent-status">{status}</small>}
+        {disclosure}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button ref={optionsButton} type="button" size="icon-xs" variant="ghost" className="history-options-toggle"
@@ -88,11 +89,11 @@ function HistoryItem({ kind, title, label, disclosure, status, onRename, onDelet
           </DropdownMenuTrigger>
           <DropdownMenuContent className="workspace-menu" align="end">
             {kind === 'agent' && <>
-              <DropdownMenuItem disabled={!onNewChat} onSelect={onNewChat}>New chat</DropdownMenuItem>
-              <DropdownMenuItem onSelect={onBuildResults}>Build results</DropdownMenuItem>
+              <DropdownMenuItem disabled={!onNewChat} onSelect={onNewChat}><MessageCircle aria-hidden="true" />New chat</DropdownMenuItem>
+              <DropdownMenuItem onSelect={onBuildResults}><ListChecks aria-hidden="true" />Build results</DropdownMenuItem>
             </>}
-            <DropdownMenuItem disabled={!onRename} onSelect={() => selectPanel('rename')}>Rename {kind}</DropdownMenuItem>
-            <DropdownMenuItem disabled={!onDelete} onSelect={() => selectPanel('delete')}>Delete {kind}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!onRename} onSelect={() => selectPanel('rename')}><Pencil aria-hidden="true" />Rename {kind}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!onDelete} onSelect={() => selectPanel('delete')}><Trash2 aria-hidden="true" />Delete {kind}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -150,6 +151,7 @@ function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSe
   const canDelete = !deletionDisabled && canDeleteAgent(agent)
   const canStartChat = current?.status === 'completed' && current.hasAgent
   const isActive = active?.runId === agent.currentId && active.view !== 'chat'
+  const { title: displayTitle, Icon } = agentIdentity(agent.title)
   const activeChatId = active?.view === 'chat' && agent.chats.some((chat) =>
     chat.id === active.chatId && chat.runId === active.runId) ? active.chatId : null
 
@@ -201,7 +203,7 @@ function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSe
             aria-current={isActive ? 'page' : undefined}
             onClick={openBuildResults}
           >
-            <FileText size={15} aria-hidden="true" /><span>{agent.title}</span>
+            <span className="history-agent-icon"><Icon size={15} aria-hidden="true" /></span><span>{displayTitle}</span>
           </button>
         </h3>
       )}
@@ -332,7 +334,7 @@ export function WorkspaceSidebar({
           <div className="history-compose">
             <Button type="button" variant="ghost" className="history-new-chat" disabled={!canStartChat && !defaultAgent}
               onClick={canStartChat ? onNewChat : () => onAgentNewChat(defaultAgent.id)}>
-              <SquarePen aria-hidden="true" />New chat
+              <Plus aria-hidden="true" />New chat
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -345,11 +347,12 @@ export function WorkspaceSidebar({
                 onAgentNewChat(selectedAgent.current)
                 selectedAgent.current = null
               }}>
-                {eligible.map((agent) => (
-                  <DropdownMenuItem key={agent.id} onSelect={() => { selectedAgent.current = agent.id }}>
-                    <FileText aria-hidden="true" />{agent.title}
+                {eligible.map((agent) => {
+                  const { title, Icon } = agentIdentity(agent.title)
+                  return <DropdownMenuItem key={agent.id} onSelect={() => { selectedAgent.current = agent.id }}>
+                    <Icon aria-hidden="true" />{title}
                   </DropdownMenuItem>
-                ))}
+                })}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

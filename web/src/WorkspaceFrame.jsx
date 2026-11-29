@@ -1,14 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Ellipsis, FileText, ListChecks, MessageSquare } from 'lucide-react'
+import { CircleCheck, Ellipsis, Files, ListChecks, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Mark } from './Brand.jsx'
 import { WorkspaceChoiceMenu } from './WorkspaceChoiceMenu.jsx'
+import { agentIdentity } from './agent-identity.js'
 
 export function WorkspaceFrame({
-  title, subtitle, onHome, sidebar, view, onView, views, onVersion, versions,
+  title, onHome, sidebar, view, onView, views, onVersion, versions,
   versionId, currentId, canDownload, onDownload, downloading, onRun, runReady, contentRef, children,
 }) {
   const [open, setOpen] = useState(() => {
@@ -20,6 +21,7 @@ export function WorkspaceFrame({
   const skipReturnFocus = useRef(false)
   const sidebarLabel = open ? 'Collapse sidebar' : 'Expand sidebar'
   const index = versions?.findIndex(({ id }) => id === versionId) ?? -1
+  const { title: displayTitle, subtitle, Icon } = agentIdentity(title)
   const versionOptions = versions?.map((entry, position) => [
     entry.id, `v${position + 1} · ${entry.id === currentId ? 'Current' : entry.approved ? 'Previous' : 'Draft'}`,
   ])
@@ -52,7 +54,7 @@ export function WorkspaceFrame({
       <aside className="workspace-sidebar" id={sidebarId} inert={!open} aria-hidden={!open} aria-label="Chat history">
         <div className="workspace-rail">
           <div className="workspace-home">
-            <button type="button" className="forge-logo" onClick={onHome} aria-label="ForgeAI home"><Mark size={22} />ForgeAI</button>
+            <button type="button" className="forge-logo" onClick={onHome} aria-label="ForgeAI home"><Mark size={24} />ForgeAI</button>
           </div>
           {sidebar()}
         </div>
@@ -72,7 +74,7 @@ export function WorkspaceFrame({
                 event.preventDefault()
               }}>
               <SheetHeader className="history-sheet-heading">
-                <button type="button" className="forge-logo" onClick={onHome} aria-label="ForgeAI home"><Mark size={22} />ForgeAI</button>
+                <button type="button" className="forge-logo" onClick={onHome} aria-label="ForgeAI home"><Mark size={24} />ForgeAI</button>
                 <SheetClose asChild>
                   <Button type="button" variant="ghost" size="icon-sm" className="workspace-toggle" aria-label="Close sidebar">
                     <span className="workspace-panel-icon is-open" aria-hidden="true" />
@@ -85,10 +87,10 @@ export function WorkspaceFrame({
             </SheetContent>
           </Sheet>
           <div className={`workspace-identity${title ? '' : ' sr-only'}`}>
-            <span className="workspace-identity-icon"><FileText size={17} aria-hidden="true" /></span>
+            <span className="workspace-identity-icon"><Icon size={17} aria-hidden="true" /></span>
             <div>
-              <h1 className="workspace-agent-title" title={title || undefined}>{title || 'Agent workspace'}</h1>
-              {subtitle && <p>{subtitle}</p>}
+              <h1 className="workspace-agent-title" title={title || undefined}>{displayTitle || 'Agent workspace'}</h1>
+              {versions?.length > 0 && <p>{subtitle}</p>}
             </div>
           </div>
           <div className="workspace-topbar-tools">
@@ -118,9 +120,9 @@ export function WorkspaceFrame({
         {views && (
           <div className="workspace-navigation workspace-inner">
             <TabsList variant="line" aria-label="Workspace views">
-              {views.chat && <TabsTrigger value="chat"><MessageSquare aria-hidden="true" />Test chat</TabsTrigger>}
-              <TabsTrigger value="sources"><FileText aria-hidden="true" />Sources</TabsTrigger>
-              <TabsTrigger value="overview"><ListChecks aria-hidden="true" />Build results</TabsTrigger>
+              {views.chat && <TabsTrigger value="chat"><MessageCircle aria-hidden="true" />Test chat</TabsTrigger>}
+              <TabsTrigger value="sources"><Files aria-hidden="true" />Sources</TabsTrigger>
+              <TabsTrigger value="overview"><CircleCheck aria-hidden="true" />Build results</TabsTrigger>
             </TabsList>
           </div>
         )}

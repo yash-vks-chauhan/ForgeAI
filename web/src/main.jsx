@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronDown, CircleAlert, CircleCheck, ListChecks } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TabsContent } from '@/components/ui/tabs'
-import { Header, FileRow } from './Brand.jsx'
+import { Header } from './Brand.jsx'
 import { WorkspaceFrame } from './WorkspaceFrame.jsx'
 import { BuildResults } from './BuildResults.jsx'
-import { SourceReader } from './IndexedPreview.jsx'
+import { DocumentReadiness } from './DocumentReadiness.jsx'
 import { RecoveryNotice } from './RecoveryNotice.jsx'
 import { uploadRequest } from './upload.js'
-import readinessArt from '../design/forgeai-readiness-documents.webp'
 import { createRoot } from 'react-dom/client'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 import { AgentChat } from './AgentChat.jsx'
@@ -43,94 +41,6 @@ async function apiRequest(path, token, options = {}) {
     throw failure
   }
   return response
-}
-
-function DocumentReadiness({ report, sources = [], topics = [], actions, loadPreview, embedded = false }) {
-  const {
-    coverage_reviewed, usable_files, duplicate_files = [], pdf_page_issues = [], skipped_inputs = [],
-  } = report || {}
-  const topicGaps = report?.topic_gaps ?? topics.filter(({ status }) => status === 'unsupported')
-  const issueCount = duplicate_files.length + pdf_page_issues.length + skipped_inputs.length
-  return (
-    <section className="source-readiness" aria-labelledby={embedded ? undefined : "readiness-heading"}>
-      {!embedded && <div className="section-head results-heading">
-        <div><h2 id="readiness-heading" tabIndex={-1}>Source documents</h2>
-          <p>Manage the files this agent uses to answer questions.</p></div>
-        {actions}
-      </div>}
-      {(topicGaps.length > 0 || coverage_reviewed) && <div className="workspace-coverage">
-        <div>
-          <span className="coverage-status">{topicGaps.length > 0 ? <CircleAlert aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
-            {topicGaps.length > 0 ? 'Evidence needed' : 'Coverage reviewed'}
-          </span>
-          <h3>{topicGaps.length === 1 ? topicGaps[0].topic : topicGaps.length > 0 ? 'Source coverage needs review' : 'No evidence gaps flagged'}</h3>
-          <p>{topicGaps.length === 1 ? topicGaps[0].evidence_requested || topicGaps[0].reason
-            : topicGaps.length > 0 ? `Add evidence for ${topicGaps.length} topics in the brief.`
-              : 'The coverage review found supporting evidence for the topics in this brief.'}</p>
-        </div>
-        {!embedded && <img src={readinessArt} width={90} height={82} alt="" />}
-      </div>}
-      {sources.length > 0 && <>
-        <div className="workspace-document-heading"><h3>Indexed documents</h3><span>{sources.length} {sources.length === 1 ? 'file' : 'files'}</span></div>
-        <ul className="document-list" aria-label="Indexed source documents">
-        {sources.map((source) => {
-          const { id, path, kind } = source
-          return (
-          <FileRow key={id || path} name={path} type={kind === 'source_policy' ? 'JSON' : undefined}>
-            <span className="document-status">{kind === 'source_policy' ? 'Source catalogue' : 'Indexed'}</span>
-            {id && loadPreview && <SourceReader source={source} load={loadPreview}>
-              <Button type="button" size="xs" variant="ghost"
-                aria-label={`Preview ${path}`}>Preview</Button>
-            </SourceReader>}
-          </FileRow>
-          )
-        })}
-        </ul>
-      </>}
-      {Number.isInteger(usable_files) && sources.length === 0 && <p>{usable_files} {usable_files === 1 ? 'file' : 'files'} usable for indexing.</p>}
-      {!report && sources.length === 0 && topicGaps.length === 0 && <p>Source details are unavailable for this run.</p>}
-      {report && <details className="workspace-file-checks">
-        <summary><ListChecks size={15} aria-hidden="true" /><strong>File checks</strong>
-          <span>{issueCount ? `${issueCount} to review` : 'No issues'}</span><ChevronDown size={14} aria-hidden="true" /></summary>
-        <dl>{[['Duplicates skipped', duplicate_files.length], ['Pages with extraction issues', pdf_page_issues.length], ['Other skipped files', skipped_inputs.length]].map(([label, count]) =>
-          <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
-      {duplicate_files.length > 0 && (
-        <>
-          <h3>Exact duplicates</h3>
-          <ul>{duplicate_files.map(({ path, matches }) => <li key={path}>{path} matches {matches}.</li>)}</ul>
-        </>
-      )}
-      {pdf_page_issues.length > 0 && (
-        <>
-          <h3>PDF pages that need attention</h3>
-          <ul>{pdf_page_issues.map(({ path, page, reason, action }) => (
-            <li key={`${path}:${page}`}>{path}, page {page}. {reason} {action}</li>
-          ))}</ul>
-        </>
-      )}
-      {skipped_inputs.length > 0 && (
-        <>
-          <h3>Skipped inputs</h3>
-          <ul>{skipped_inputs.map(({ path, reason, action }) => <li key={`${path}:${reason}`}>{path}. {reason} {action}</li>)}</ul>
-        </>
-      )}
-      </details>}
-      {topicGaps.length > 1 && (
-        <>
-          <h3>Topic coverage to review</h3>
-          <p>ForgeAI could not verify supporting evidence for {topicGaps.length === 1 ? 'this topic' : 'these topics'} during the build.</p>
-          {topicGaps.map(({ topic, reason, evidence_requested }) => (
-            <details key={topic} className="coverage-item" open={topicGaps.length === 1 ? true : undefined}>
-              <summary>{topic}</summary>
-              <p>{reason}</p>
-              {evidence_requested && <p>{evidence_requested}</p>}
-            </details>
-          ))}
-        </>
-      )}
-      {report && !coverage_reviewed && <p>Coverage of the requested topics has yet to be reviewed.</p>}
-    </section>
-  )
 }
 
 const emptyDraft = { text: '', suggestion: null }
@@ -885,7 +795,6 @@ function App({
   return (
     <div className="forge-app">
       <WorkspaceFrame title={agentVisible ? agent.title : sampleOpen ? 'Try a sample' : undefined}
-        subtitle={agentVisible ? 'Document assistant' : undefined}
         onHome={() => setPage('landing')} sidebar={renderSidebar}
         view={runView} onView={changeView} views={completed && !justFinished ? { chat: version.hasAgent } : null}
         versions={versions} versionId={activeId} currentId={agent?.currentId} onVersion={openVersion}
@@ -923,9 +832,8 @@ function App({
             {completed && showSources && (
               <TabsContent value="sources" className="workspace-pane">
                 <DocumentReadiness report={job.document_readiness} sources={job.requirements?.sources} topics={job.requirements?.topics}
-                  loadPreview={loadPreview} actions={isCurrent && job.can_revise && (
-                    <Button type="button" variant="outline" size="sm" onClick={() => { setRevisionUpload(null); setUpdateOpen(true) }} disabled={busy}>Update sources</Button>
-                  )} />
+                  loadPreview={loadPreview} updatingDisabled={busy}
+                  onUpdate={isCurrent && job.can_revise ? () => { setRevisionUpload(null); setUpdateOpen(true) } : undefined} />
                 <RevisionPanel key={activeId} job={job} isCurrent={isCurrent} approved={version.approved}
                   canApprove={version.parentId === agent.currentId} saved={version.stored} busy={busy} submitting={submitting}
                   onRevise={revise} onApprove={approveRevision} dark={dark} upload={revisionUpload} open={updateOpen} onOpenChange={setUpdateOpen} />

@@ -4,6 +4,13 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
+const formats = { md: 'Markdown', csv: 'CSV', pdf: 'PDF', txt: 'Plain text', json: 'JSON', source_policy: 'JSON' }
+
+export function sourceFormat({ kind, path }) {
+  const extension = path?.split('.').at(-1)?.toLowerCase()
+  return formats[kind] ?? formats[extension] ?? 'Document'
+}
+
 function csvRows(text) {
   const rows = []
   let row = []
@@ -71,11 +78,32 @@ export function CopyText({ text, label }) {
   </>
 }
 
-function IndexedText({ source, load }) {
+function excerptFrom(preview, markdown) {
+  if (!preview?.text.trim()) return null
+  const blocks = preview.text.trim().split(/\r?\n[ \t]*\r?\n/)
+  let locator = preview.location
+  for (const block of blocks) {
+    const heading = markdown && /^#{1,6}[ \t]+([^\r\n]+)/.exec(block)
+    const body = heading ? block.slice(heading[0].length).trim() : block
+    if (heading) locator = heading[1].trim()
+    if (!body) continue
+    const excerpt = body.length > 480 ? `${body.slice(0, 480).replace(/\s+\S*$/, '')}…` : body
+    return { locator, excerpt }
+  }
+  return null
+}
+
+function ReaderContent({ source, citation, load }) {
+  const name = source.path || citation?.name
+  const format = sourceFormat(source)
+  const canLoad = Boolean(source.id && load)
+  const markdown = format === 'Markdown'
+  const [view, setView] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const [preview, setPreview] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
+    if (!canLoad) return
     const controller = new AbortController()
     setError('')
     load(source.id, controller.signal).then(
@@ -83,52 +111,58 @@ function IndexedText({ source, load }) {
       (failure) => { if (!controller.signal.aborted) setError(failure.message) },
     )
     return () => controller.abort()
-  }, [source.id, load, attempt])
+  }, [canLoad, source.id, load, attempt])
 
-  if (error) return <div className="reader-body">
-    <p role="alert">{error}</p>
-    <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>Retry preview</Button>
-  </div>
-  if (!preview) return <p className="reader-body" role="status">Opening the source…</p>
+  const title = (markdown && /^#[ \t]+([^\r\n]+)/.exec(preview?.text.trimStart() ?? '')?.[1]) || name
+  const passage = citation?.excerpt ? citation : format !== 'CSV' ? excerptFrom(preview, markdown) : null
+  const activeView = view ?? (passage ? 'excerpt' : 'document')
+  const copyContent = activeView === 'excerpt' ? passage?.excerpt : preview?.text
+  const documentLabel = preview?.truncated === false ? 'Full document' : 'Document preview'
 
   return (
-    <div className="reader-body">
-      <div className="reader-toolbar">
-        <p>{preview.location}{preview.truncated && ' · Partial preview'}</p>
-        {preview.text && <CopyText text={preview.text} label="Copy document text" />}
-      </div>
-      {preview.text ? <DocumentText name={source.path} text={preview.text} />
-        : <p>No extractable text was found in this part of the file.</p>}
-    </div>
+    <>
+      <DialogHeader className="reader-identity">
+        <span className="reader-file-icon"><FileText size={18} aria-hidden="true" /></span>
+        <div>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{title !== name ? `${name} · ` : ''}{format}</DialogDescription>
+        </div>
+      </DialogHeader>
+      <Tabs value={activeView} onValueChange={setView} className="document-reader-tabs">
+        <div className="reader-bar">
+          <TabsList variant="line" aria-label="Document view">
+            {passage && <TabsTrigger value="excerpt">Excerpt</TabsTrigger>}
+            {canLoad && <TabsTrigger value="document">{documentLabel}</TabsTrigger>}
+          </TabsList>
+          {copyContent && <CopyText key={activeView} text={copyContent} label={activeView === 'excerpt' ? 'Copy excerpt' : 'Copy document text'} />}
+        </div>
+        {passage && <TabsContent value="excerpt" className="reader-body">
+          <div className="reader-passage">
+            <h3>{passage.locator || 'Cited passage'}</h3>
+            <blockquote>{passage.excerpt}</blockquote>
+          </div>
+        </TabsContent>}
+        {canLoad && <TabsContent value="document" className="reader-body">
+          {error ? <>
+            <p role="alert">{error}</p>
+            <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>Retry preview</Button>
+          </> : preview ? <>
+            {preview.truncated && <p className="reader-location">{preview.location} · Partial preview</p>}
+            {preview.text ? <DocumentText name={name} text={preview.text} />
+              : <p>No extractable text was found in this part of the file.</p>}
+          </> : <p role="status">Opening the source…</p>}
+        </TabsContent>}
+      </Tabs>
+    </>
   )
 }
 
 export function SourceReader({ source, citation, load, children }) {
-  const canLoad = Boolean(source.id && load)
-  const excerpt = citation?.excerpt
-  const name = source.path || citation?.name
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="workspace-reader forge-modal">
-        <DialogHeader>
-          <DialogTitle><FileText size={17} aria-hidden="true" />{name}</DialogTitle>
-          <DialogDescription>{citation?.locator || 'Indexed source document'}</DialogDescription>
-        </DialogHeader>
-        <Tabs defaultValue={canLoad ? 'document' : 'excerpt'}>
-            {excerpt && canLoad && <TabsList variant="line" aria-label="Document view">
-              <TabsTrigger value="excerpt">Excerpt</TabsTrigger>
-              <TabsTrigger value="document">Document</TabsTrigger>
-            </TabsList>}
-            {excerpt && <TabsContent value="excerpt" className="reader-body">
-              <div className="reader-toolbar">
-                <p>{citation.locator || 'Cited passage'}</p>
-                <CopyText text={excerpt} label="Copy excerpt" />
-              </div>
-              <blockquote>{excerpt}</blockquote>
-            </TabsContent>}
-            {canLoad && <TabsContent value="document"><IndexedText source={source} load={load} /></TabsContent>}
-        </Tabs>
+        <ReaderContent source={source} citation={citation} load={load} />
       </DialogContent>
     </Dialog>
   )
