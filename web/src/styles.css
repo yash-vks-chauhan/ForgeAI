@@ -163,47 +163,19 @@ html:has(#root).dark {
 .forge-header-actions { justify-self: end; display: flex; gap: 7px; align-items: center; }
 .forge-header-actions .theme-btn { border: 1px solid var(--border); }
 .forge-content { padding: 0 clamp(12px,4.35%,48px) 40px; }
-.proof-stage {
-  position: relative; isolation: isolate; min-width: 0;
-  padding: clamp(24px,4.7vw,52px) clamp(12px,2.9vw,33px);
-  border: 1px solid var(--proof-stage-line); border-radius: 25px;
-  background: linear-gradient(156deg,var(--proof-stage-surface),var(--background));
-}
-:is(.proof-background,.access-threads) { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
-:is(.proof-background,.access-threads) :is(.threads-container,canvas) { display: block; width: 100%; height: 100%; }
-:is(.proof-background,.access-threads) canvas { position: absolute; inset: 0; }
-:is(.proof-background,.access-threads):not(:has(canvas[data-live=true]))::before {
+.access-threads { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.access-threads :is(.threads-container,canvas) { display: block; width: 100%; height: 100%; }
+.access-threads canvas { position: absolute; inset: 0; }
+.access-threads:not(:has(canvas[data-live=true]))::before {
   content: "";
   position: absolute; inset: 0;
   background: var(--foreground); opacity: .5;
   mask: url("./backdrops/threads-example-still.webp") center / 100% 100% no-repeat;
 }
-.proof-card { padding: 0 !important; gap: 0 !important; border-radius: 16px; box-shadow: 0 12px 32px -16px oklch(0 0 0 / 23%), 0 1px 2px oklch(0 0 0 / 6%); }
-.proof-card [data-slot=card-header] { padding: 15px 17px !important; }
-.proof-header { display: flex !important; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 9px 12px; border-bottom: 1px solid var(--border); }
-.proof-title { display: flex; align-items: center; gap: 9px; }
-.proof-logo-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--muted); border: 1px solid var(--border); }
-.proof-title h2 { font-weight: 640; font-size: .925rem; line-height: 1.18; }
-.proof-title p { color: var(--muted-foreground); font-size: .73rem; margin-top: 2px !important; }
-.proof-picker { min-height: 32px; height: 32px; border-radius: 99px; }
-.proof-picker [data-slot=tabs-trigger] { border-radius: 99px; }
-.proof-picker [data-slot=tabs-trigger] { font-size: .75rem; padding-inline: 9px; }
-.proof-content { display: grid; gap: 15px; padding: 16px 17px 17px; }
-.proof-question {
-  width: 100%; max-width: 100%; min-height: 44px; height: auto; padding-block: 8px; border-radius: 9px; box-shadow: none;
-  justify-content: space-between; text-align: start; white-space: normal; line-height: 1.3;
-}
-.proof-question span:last-child { color: var(--secondary-foreground); background: var(--secondary); border-radius: 99px; padding: 4px 8px; font-size: .75rem; font-weight: 500; }
-.proof-question-menu { width: var(--radix-dropdown-menu-trigger-width); }
 .small-heading { color: var(--muted-foreground); font-size: .76rem; font-weight: 600; letter-spacing: -.013em; }
-.proof-result { display: grid; gap: 15px; }
-.proof-result article { min-width: 0; }
-.proof-evidence { border: 1px solid var(--border); border-radius: 10px; background: var(--proof-source); padding: 12px 13px; }
-.answer-copy { font-size: .91rem; font-weight: 480; line-height: 1.54; margin-top: 5px !important; }
 .evidence-file { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .8rem; margin-top: 8px !important; }
 .evidence-copy { font-size: .81rem; color: var(--muted-foreground); line-height: 1.55; border-left: 2px solid var(--proof-line); padding-left: 9px; margin-top: 7px !important; }
 .evidence-area + .evidence-area { margin-top: 11px; }
-.proof-next { margin-top: 8px !important; font-size: .82rem; color: var(--muted-foreground); }
 .page-title { max-width: 666px; margin-inline: auto; padding: 31px 0 16px; }
 .page-title h1 { font-size: clamp(1.65rem,3.7vw,2.13rem); font-weight: 660; letter-spacing: -.052em; line-height: 1.13; }
 .page-title p { color: var(--muted-foreground); margin-top: 5px !important; font-size: .9rem; }
@@ -657,9 +629,6 @@ html:has(#root).dark {
   .forge-header { grid-template-columns: minmax(0,1fr) auto; min-height: 54px; }
   .forge-nav { display: none; }
   .forge-header-actions { gap: 4px; }
-  .proof-stage { padding: 24px 10px; border-radius: 19px; }
-  .proof-card [data-slot=card-header] { padding: 12px 13px !important; }
-  .proof-content { padding: 13px; }
   .builder-title { padding-bottom: 21px; }
   .builder-form { gap: 19px; }
   .drop-zone { grid-template-columns: auto minmax(0,1fr); padding: 12px; gap: 9px; }
@@ -681,7 +650,6 @@ html:has(#root).dark {
 }
 @media (pointer: coarse) {
   #root button[data-slot=button], #root [data-slot=tabs-trigger] { min-height: 41px; }
-  .proof-picker { min-height: 44px; }
   .workspace-toggle[data-slot=button], .history-section-heading .history-new-agent { min-width: 44px; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -24,6 +24,11 @@
   mask-image: linear-gradient(transparent, #000 24%, #000 67%, transparent);
   opacity: .68;
 }
+html:not(.dark) .landing-waves {
+  inset-block-start: 25%; height: min(540px, 63%); opacity: .58;
+  background: radial-gradient(ellipse at 50% 64%, #e8e8e8, transparent 70%);
+  mask-image: linear-gradient(transparent, #000 32%, #000 63%, transparent);
+}
 .landing-waves > div, .landing-waves canvas { width: 100%; height: 100%; display: block; }
 .landing-hero-copy { text-align: center; }
 .landing-hero h1 {
@@ -56,7 +61,7 @@
 }
 .landing-window img {
   display: block; width: 100%; height: auto; aspect-ratio: auto;
-  border: 1px solid #303030; border-radius: 12px; background: #101010;
+  border: 1px solid var(--landing-line); border-radius: 12px; background: var(--workspace-panel);
 }
 .landing-feature figcaption {
   margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted-foreground);
@@ -84,19 +89,15 @@
 }
 .landing-screen[data-state=active] { animation: landing-enter 230ms ease-out both; }
 .landing-screen h3 { font-size: clamp(21px, 3vw, 33px); font-weight: 630; line-height: 1.1; letter-spacing: -.04em; }
-.landing-screen p, .landing-example p { color: var(--muted-foreground); line-height: 1.6; }
+.landing-screen-copy p, .landing-section-copy p { color: var(--muted-foreground); line-height: 1.6; }
 .landing-screen-copy p, .landing-section-copy p { margin-top: 12px !important; }
 .landing-screen-copy a {
   display: inline-flex; align-items: center; gap: 6px; margin-top: 18px;
   text-underline-offset: 4px; font-size: 13px; font-weight: 560;
 }
 .landing-screen-copy a:hover, .landing-footer a:hover { text-decoration: underline; }
-.landing-example {
-  display: grid; grid-template-columns: minmax(0, .39fr) minmax(0, 1fr);
-  align-items: center; gap: clamp(24px, 5vw, 70px);
-}
-.landing-example .proof-stage { min-width: 0; }
-.landing-example .landing-section-copy p { max-width: 33ch; }
+.landing-example .sample-panel { margin-top: 23px; }
+.landing-example .landing-section-copy p { max-width: 60ch; }
 .landing-close {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 23px;
 }
@@ -113,7 +114,7 @@
   to { opacity: 1; transform: none; }
 }
 @media (max-width: 740px) {
-  .landing-screen, .landing-example { grid-template-columns: 1fr; }
+  .landing-screen { grid-template-columns: 1fr; }
   .landing-workflow [data-slot=tabs-list] { justify-content: space-between; gap: 8px; }
   .landing-workflow [data-slot=tabs-trigger] { gap: 5px; font-size: 12px; }
   .landing-workflow [data-slot=tabs-trigger] svg { width: 13px; height: 13px; }

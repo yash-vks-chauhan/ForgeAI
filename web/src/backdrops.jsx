@@ -6,7 +6,7 @@ import DotGrid from "./backdrops/DotGrid.vue"
 import Threads from "./backdrops/Threads.vue"
 import "./backdrops/ghost-fibers.css"
 
-export function ThreadsBackdrop({ dark, className = "proof-background", build = false, still = false }) {
+export function ThreadsBackdrop({ dark, className = "access-threads", build = false, still = false }) {
   const host = useRef(null)
   useEffect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)")
@@ -113,8 +113,8 @@ export function LandingBackdrop({ dark }) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     let visible = true
     const settings = reactive({
-      horizonColor: dark ? '#515151' : '#a4a4a4',
-      waveColor: dark ? '#171717' : '#898989',
+      horizonColor: dark ? '#515151' : '#b4b4b4',
+      waveColor: dark ? '#171717' : '#9a9a9a',
       crestColor: dark ? '#c2c2c2' : '#f9f9f9',
       backgroundColor: dark ? '#101010' : 'transparent',
       lightMode: !dark, amplitude: 2, waveScale: .82, tilt: 48, zoom: 1.36,

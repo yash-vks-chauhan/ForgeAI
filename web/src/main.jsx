@@ -808,7 +808,7 @@ function App({
             <Button type="button" size="xs" variant="ghost" onClick={() => setDownloadNotice(null)}>Dismiss</Button>
           </div>
         )}
-        {sampleOpen ? <PublicSample dark={dark} /> : <>
+        {sampleOpen ? <PublicSample /> : <>
           {reviewerAccess}
           {ready && !active && <section className="builder-page workspace-empty">
             <div className="page-title builder-title"><h2>Your workspace</h2>

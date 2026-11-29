@@ -1,75 +1,63 @@
-import { BookOpen, Package, FileText } from 'lucide-react'
+import { BookOpen, ChevronRight, FileText, Package } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ThreadsBackdrop } from './backdrops.jsx'
 import { publicSamples } from './public-samples.js'
+import './public-sample.css'
 
 const publicExamples = [
-  { key: 'paperbridge', short: 'Library', icon: BookOpen, ...publicSamples.paperbridge },
-  { key: 'spares', short: 'Ship spares', icon: Package, ...publicSamples.spares },
+  { key: 'paperbridge', Icon: BookOpen, ...publicSamples.paperbridge },
+  { key: 'spares', Icon: Package, ...publicSamples.spares },
 ]
 
 function SourceExcerpt({ source }) {
   return (
-    <div className="evidence-area">
-      <p className="evidence-file"><FileText size={13} aria-hidden="true" /><span className="font-medium">{source.file}</span><span className="muted-copy text-xs">{source.location}</span></p>
-      <blockquote className="evidence-copy">{source.excerpt}</blockquote>
+    <div className="sample-source">
+      <p><FileText size={14} aria-hidden="true" /><strong>{source.file}</strong><span>{source.location}</span></p>
+      <blockquote>{source.excerpt}</blockquote>
     </div>
   )
 }
 
-export function PublicSample({ dark }) {
+export function PublicSample() {
   const [selectedExample, setExample] = useState(publicExamples[0].key)
   const [selectedQuestion, setQuestion] = useState(0)
   const example = publicExamples.find(item => item.key === selectedExample)
   const answer = example.cases[selectedQuestion]
-  const Icon = example.icon
+  const catalogue = selectedExample === 'spares'
 
   return (
-    <section className="proof-stage" id="forge-example" aria-label="Try a public example">
-      <ThreadsBackdrop dark={dark} />
+    <section className="sample-panel" aria-label="Sample agents">
       <Tabs value={selectedExample} onValueChange={value => { setExample(value); setQuestion(0) }}>
-        <Card className="proof-card">
-          <CardHeader className="proof-header">
-            <div className="proof-title">
-              <span className="proof-logo-icon"><Icon size={16} aria-hidden="true" /></span>
-              <div><h2>{example.title}</h2><p>Sample agent</p></div>
+        <TabsList variant="line" className="sample-agents" aria-label="Example agents">
+          {publicExamples.map(({ key, title, Icon }) => (
+            <TabsTrigger key={key} value={key}><Icon aria-hidden="true" />{title}</TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value={selectedExample} className="sample-body">
+          <div className="sample-cases" role="group" aria-label={catalogue ? 'Catalogue versions' : 'Sample questions'}>
+            <h3>{catalogue ? 'Catalogue versions' : 'Questions'}</h3>
+            {catalogue && <p>Quote 3 units of SP-042.</p>}
+            {example.cases.map((item, index) => (
+              <button key={item.id} type="button" aria-pressed={index === selectedQuestion}
+                onClick={() => setQuestion(index)}>
+                {item.label}<ChevronRight size={14} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <article className="sample-response" aria-live="polite" aria-atomic="true">
+            <div className="sample-response-content" key={answer.id}>
+              <h3>Agent answer</h3>
+              <p className="sample-reply">{answer.reply}</p>
+              {answer.sources.length > 0 && answer.followUp && <p className="sample-note">{answer.followUp}</p>}
+              <section className="sample-evidence" aria-label={answer.sources.length ? 'Supporting sources' : 'Evidence needed'}>
+                <h3>{answer.sources.length ? 'Sources' : 'Evidence needed'}</h3>
+                {answer.sources.length > 0
+                  ? answer.sources.map(source => <SourceExcerpt key={source.file} source={source} />)
+                  : <p className="sample-note">{answer.followUp}</p>}
+              </section>
             </div>
-            <TabsList className="proof-picker" aria-label="Example agents">
-              {publicExamples.map(item => <TabsTrigger key={item.key} value={item.key}>{item.short}</TabsTrigger>)}
-            </TabsList>
-          </CardHeader>
-          <CardContent className="p-0">
-            <TabsContent value={selectedExample} className="proof-content">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button className="proof-question" type="button" variant="outline" aria-label={`Change ${selectedExample === "spares" ? "catalogue version" : "question"}. ${answer.label}`}>
-                    <span>{answer.label}</span><span aria-hidden="true">Change</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="proof-question-menu" align="start">
-                  <DropdownMenuRadioGroup value={String(selectedQuestion)} onValueChange={value => setQuestion(Number(value))}>
-                    {example.cases.map((item, index) => <DropdownMenuRadioItem key={item.id} value={String(index)}>{item.label}</DropdownMenuRadioItem>)}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <div className="proof-result" aria-live="polite">
-                <article>
-                  <h3 className="small-heading">Agent answer</h3>
-                  <p className="answer-copy">{answer.reply}</p>
-                  {answer.sources.length > 0 && answer.followUp && <p className="proof-next">{answer.followUp}</p>}
-                </article>
-                <article className="proof-evidence">
-                  <h3 className="small-heading">{answer.sources.length ? "Supporting source" : "Evidence needed"}</h3>
-                  {answer.sources.length ? answer.sources.map((source,i) => <SourceExcerpt key={source.file + i} source={source} />) : <p className="proof-next">{answer.followUp ?? "The supplied documents leave this question open."}</p>}
-                </article>
-              </div>
-            </TabsContent>
-          </CardContent>
-        </Card>
+          </article>
+        </TabsContent>
       </Tabs>
     </section>
   )

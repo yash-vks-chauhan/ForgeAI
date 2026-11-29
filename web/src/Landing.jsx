@@ -5,25 +5,29 @@ import { LandingBackdrop } from './backdrops.jsx'
 import { Mark } from './Brand.jsx'
 import { PublicSample } from './PublicSample.jsx'
 import builder from '../design/landing/build.webp'
+import builderLight from '../design/landing/build-light.webp'
 import chat from '../design/landing/chat.webp'
+import chatLight from '../design/landing/chat-light.webp'
 import sources from '../design/landing/sources.webp'
+import sourcesLight from '../design/landing/sources-light.webp'
 import results from '../design/landing/checks.webp'
+import resultsLight from '../design/landing/checks-light.webp'
 import './landing.css'
 
 const screens = [
-  { id: 'build', label: 'Build', Icon: SquarePen, image: builder,
+  { id: 'build', label: 'Build', Icon: SquarePen, image: builder, lightImage: builderLight,
     title: 'Describe the job. Add the sources.',
     detail: 'Set the agent’s scope in a brief and upload the policies, guides, or catalogues it should use.',
     alt: 'The ForgeAI builder with a library assistant brief and two Markdown source files.' },
-  { id: 'sources', label: 'Sources', Icon: Files, image: sources,
+  { id: 'sources', label: 'Sources', Icon: Files, image: sources, lightImage: sourcesLight,
     title: 'See what your documents cover.',
     detail: 'Preview indexed files and find out which parts of the brief need more evidence.',
     alt: 'The Sources tab flags missing evidence for branch opening hours and lists the two indexed files.' },
-  { id: 'checks', label: 'Build results', Icon: CircleCheck, image: results,
+  { id: 'checks', label: 'Build results', Icon: CircleCheck, image: results, lightImage: resultsLight,
     title: 'Review the checks before you share.',
     detail: 'See which checks passed, inspect each recorded answer, and download the run as a ZIP.',
     alt: 'The Build results tab reports passed and failed checks and shows the question that needs attention.' },
-  { id: 'chat', label: 'Test chat', Icon: MessageCircle, image: chat,
+  { id: 'chat', label: 'Test chat', Icon: MessageCircle, image: chat, lightImage: chatLight,
     title: 'Open the evidence behind an answer.',
     detail: 'Ask the agent a real question and inspect the cited passage alongside its reply.',
     height: 720, alt: 'Paperbridge Library answers a question about borrowing books and shows its supporting loan policy.' },
@@ -36,6 +40,8 @@ function BuildButton({ access, canBuild }) {
 }
 
 export function Landing({ access, canBuild, dark }) {
+  const heroImage = dark ? chat : chatLight
+
   return (
     <>
       <main className="landing">
@@ -53,7 +59,7 @@ export function Landing({ access, canBuild, dark }) {
           </div>
           <figure className="landing-feature landing-in">
             <div className="landing-window">
-              <img src={chat} width="1440" height="720" alt={screens[3].alt} fetchPriority="high" />
+              <img src={heroImage} width="1440" height="720" alt={screens[3].alt} fetchPriority="high" />
             </div>
             <figcaption>Paperbridge Library in ForgeAI’s test chat</figcaption>
           </figure>
@@ -67,25 +73,28 @@ export function Landing({ access, canBuild, dark }) {
                 <TabsTrigger key={id} value={id}><Icon aria-hidden="true" />{label}</TabsTrigger>
               ))}
             </TabsList>
-            {screens.map(({ id, label, image, title, detail, height = 900, alt }) => (
-              <TabsContent key={id} value={id} className="landing-screen">
-                <div className="landing-screen-copy">
-                  <h3>{title}</h3>
-                  <p>{detail}</p>
-                  <a href={image} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
-                </div>
-                <div className="landing-window"><img src={image} loading="lazy" decoding="async" width="1440" height={height} alt={alt} /></div>
-              </TabsContent>
-            ))}
+            {screens.map(({ id, label, image, lightImage, title, detail, height = 900, alt }) => {
+              const screenshot = dark ? image : lightImage
+              return (
+                <TabsContent key={id} value={id} className="landing-screen">
+                  <div className="landing-screen-copy">
+                    <h3>{title}</h3>
+                    <p>{detail}</p>
+                    <a href={screenshot} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
+                  </div>
+                  <div className="landing-window"><img src={screenshot} loading="lazy" decoding="async" width="1440" height={height} alt={alt} /></div>
+                </TabsContent>
+              )
+            })}
           </Tabs>
         </section>
 
-        <section className="landing-section landing-example" aria-labelledby="landing-example-title">
+        <section className="landing-section landing-example" id="forge-example" aria-labelledby="landing-example-title">
           <div className="landing-section-copy">
             <h2 id="landing-example-title">Try a sample agent.</h2>
-            <p>Pick a question and see the answer beside its supporting source.</p>
+            <p>Explore how ForgeAI answers from sources and handles missing information.</p>
           </div>
-          <PublicSample dark={dark} />
+          <PublicSample />
         </section>
 
         <section className="landing-section landing-close" aria-labelledby="landing-close-title">
