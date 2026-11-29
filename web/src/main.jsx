@@ -21,10 +21,12 @@ import { Landing, PublicSample } from './PublicSample.jsx'
 import { BuildForm } from './BuildForm.jsx'
 import { RevisionPanel } from './RevisionPanel.jsx'
 import { RunProgress } from './RunProgress.jsx'
+import { runClockOrigin } from './run-progress.js'
 import { GoogleSignIn, googleSessionUser } from './GoogleSignIn.jsx'
 import { nextRunAction, runDetailView, runSummary } from './run-next-action.js'
 import './styles.css'
 import './app.css'
+import './build-progress.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
@@ -44,18 +46,18 @@ async function apiRequest(path, token, options = {}) {
   return response
 }
 
-function DocumentReadiness({ report, sources = [], topics = [], dark, actions, loadPreview }) {
+function DocumentReadiness({ report, sources = [], topics = [], dark, actions, loadPreview, embedded = false }) {
   const [previewId, setPreviewId] = useState(null)
   const {
     coverage_reviewed, usable_files, duplicate_files = [], pdf_page_issues = [], skipped_inputs = [],
   } = report || {}
   const topicGaps = report?.topic_gaps ?? topics.filter(({ status }) => status === 'unsupported')
   return (
-    <section className="source-readiness" aria-labelledby="readiness-heading">
-      <div className="section-head workspace-source-heading">
+    <section className="source-readiness" aria-labelledby={embedded ? undefined : "readiness-heading"}>
+      {!embedded && <div className="section-head workspace-source-heading">
         <div><img src={dark ? silverDocuments : graphiteDocuments} width={34} height={34} alt="" /><h2 id="readiness-heading" tabIndex={-1}>Source documents</h2></div>
         {actions}
-      </div>
+      </div>}
       {topicGaps.length > 0 && <Alert className="source-gap">
         <CircleAlert aria-hidden="true" />
         <AlertTitle>{topicGaps.length === 1 ? topicGaps[0].topic : 'Source coverage needs review'}</AlertTitle>
@@ -230,7 +232,13 @@ function App({
     if (snapshot.status === 'completed' && snapshot.has_agent && snapshot.run_status === 'completed' && submittedBuild.current?.runId === runId) {
       submittedBuild.current = null
     }
-    setJobs((previous) => ({ ...previous, [runId]: snapshot }))
+    const receivedAt = performance.now()
+    setJobs(previous => ({
+      ...previous,
+      [runId]: snapshot.status === 'running'
+        ? { ...snapshot, clockOrigin: runClockOrigin(previous[runId]?.clockOrigin, snapshot.elapsed_seconds, receivedAt) }
+        : snapshot,
+    }))
     dispatch({ type: 'status', runId, status: snapshot.status, hasAgent: snapshot.has_agent })
   }, [dispatch])
 
@@ -798,32 +806,33 @@ function App({
         }}
         onRun={returnToRun} runReady={!runningId} />
       <main className="forge-content" ref={content} tabIndex={-1}>
-        <div className={showRun ? 'build-stage' : 'builder-page'}>
+        <div className={showRun ? 'build-progress-stage' : 'builder-page'}>
           {statusAlerts}
-          {reviewerAccess}
+          {!showRun && reviewerAccess}
           {showRun ? (
             <>
-              <RunProgress job={job} error={pollError?.runId === activeId ? pollError.message : null} dark={dark}
-                title={agent.title} sourceCount={job.document_readiness?.usable_files ?? submittedBuild.current?.inputs.files.length}
-                onBuild={openBuilder}
-                readiness={job.status === 'running' && job.document_readiness && (
-                  <details className="run-readiness">
-                    <summary>Source readiness</summary>
-                    <DocumentReadiness report={job.document_readiness} dark={dark} />
-                  </details>
+              <RunProgress key={activeId} job={job} error={pollError?.runId === activeId ? pollError.message : null}
+                title={agent.title} isRevision={Boolean(version.parentId)}
+                sourceCount={submittedBuild.current?.runId === activeId ? submittedBuild.current.inputs.files.length : undefined}
+                readiness={(job.document_readiness || job.requirements?.sources?.length > 0) && (
+                  <DocumentReadiness embedded report={job.document_readiness} dark={dark}
+                    sources={job.requirements?.sources ?? job.document_readiness?.indexed_paths?.map(path => ({ path }))}
+                    topics={job.requirements?.topics} loadPreview={job.status === 'completed' ? loadPreview : undefined} />
                 )}>
-                {job.status !== 'running' && <div className="run-actions">
-                  {job.status === 'failed' ? (
-                    canReuseInputs ? <Button type="button" onClick={reuseBuildInputs}>Edit original inputs</Button>
-                      : version.parentId ? <Button type="button" onClick={() => openVersion(version.parentId)}>Open previous version</Button>
-                        : <Button type="button" onClick={openBuilder}>Back to builder</Button>
-                  ) : <>
-                    {job.has_agent && <Button variant={needsRecovery ? 'outline' : 'default'} type="button" onClick={openTestChat}>Open test chat</Button>}
-                    <Button type="button" variant={needsRecovery && !nextAction?.target ? 'default' : 'outline'} onClick={() => changeView('overview')}>View build results</Button>
-                    {nextAction?.target && <Button type="button" variant={needsRecovery ? 'default' : 'outline'} onClick={followNextAction}>{nextAction.label}</Button>}
-                    {canReuseInputs && <Button type="button" variant="outline" onClick={reuseBuildInputs}>Edit original inputs</Button>}
-                  </>}
-                </div>}
+                {job.status !== 'running' && <>
+                  {needsRecovery && (canReuseInputs
+                    ? <Button type="button" onClick={reuseBuildInputs}>Edit build inputs</Button>
+                    : version.parentId
+                      ? <Button type="button" onClick={() => openVersion(version.parentId)}>Open previous version</Button>
+                      : <Button type="button" onClick={openBuilder}>Back to builder</Button>)}
+                  {job.has_agent && <Button variant={needsRecovery ? 'outline' : 'default'} type="button" onClick={openTestChat}>Open test chat</Button>}
+                  {job.status === 'completed' && (!needsRecovery || job.report?.partial_evaluation || job.report?.score || job.revision) &&
+                    <Button type="button" variant="outline" onClick={() => changeView('overview')}>
+                      {needsRecovery ? 'View partial results' : 'View build results'}
+                    </Button>}
+                  {job.status === 'completed' && nextAction?.target && (needsRecovery || job.revision) &&
+                    <Button type="button" variant="outline" onClick={followNextAction}>{nextAction.label}</Button>}
+                </>}
               </RunProgress>
             </>
           ) : ready && !googleGate && (

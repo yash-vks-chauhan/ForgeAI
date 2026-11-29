@@ -1,4 +1,4 @@
-import { FileText, ListChecks, Moon, Sun } from 'lucide-react'
+import { FileText, ListChecks, Moon, PanelLeft, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import graphiteMark from '../design/forgeai-symbol.svg'
 import silverMark from '../design/forgeai-symbol-dark.svg'
@@ -37,7 +37,7 @@ export function Header({ view, go, dark, theme, openExample, openHow, showWorksp
           <ListChecks aria-hidden="true" /><span>{runReady ? 'View latest build' : 'Build run'}</span>
         </Button>}
         <ThemeButton dark={dark} theme={theme} />
-        {showWorkspace && <Button type="button" variant="outline" size="sm" onClick={() => go("workspace")}>Workspace</Button>}
+        {showWorkspace && <Button type="button" variant="outline" size="sm" onClick={() => go("workspace")}>{view === "run" && <PanelLeft aria-hidden="true" />}Workspace</Button>}
       </div>
     </header>
   )

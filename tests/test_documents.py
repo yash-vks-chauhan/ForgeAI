@@ -196,6 +196,7 @@ def test_document_preflight_flags_duplicates_pdf_pages_and_skipped_inputs(tmp_pa
     assert not report.coverage_reviewed
     assert not report.topic_gaps
     assert report.usable_files == 3
+    assert set(report.indexed_paths) == {"a.md", "copy.txt", "manual.pdf"}
     assert len({doc.id for doc in corpus.documents}) == 3
     assert [(item.path, item.matches) for item in report.duplicate_files] == [("copy.txt", "a.md")]
     assert [(item.path, item.page, item.code) for item in report.pdf_page_issues] == [

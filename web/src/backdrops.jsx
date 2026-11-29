@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createApp, h, reactive } from "vue"
-import Dither from "./backdrops/Dither.vue"
+import GradientWaves from "./backdrops/GradientWaves.vue"
 import DotGrid from "./backdrops/DotGrid.vue"
 import Threads from "./backdrops/Threads.vue"
 
@@ -53,29 +53,23 @@ export function DocumentBackdrop({ dark }) {
 }
 
 
-export function BuildBackdrop({ dark, still }) {
+// The preview's Vue Bits Gradient Waves settings. Keep the canvas mounted across polls.
+export function BuildBackdrop({ paused }) {
   const host = useRef(null)
+  const [settings] = useState(() => reactive({
+    horizonColor: "#717cb2", waveColor: "#363e6e", crestColor: "#c0c8ea", backgroundColor: "#141623",
+    quality: "low", dpr: .6, speed: .26, opacity: .96, amplitude: 2.15, waveScale: .73,
+    waveRatio: .82, swell: 22, turbulence: 10, relief: .88, tilt: 54, zoom: 1.71,
+    sheen: .14, fogDepth: 20, grain: .07, lightAngle: 151, brightness: .98,
+    intro: false, mouseInteraction: false, swellOnClick: false, paused,
+  }))
   useEffect(() => {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)")
-    const settings = reactive({
-      waveColor: dark ? "#8f8f8f" : "#717171",
-      backgroundColor: dark ? "#111111" : "#f4f4f4",
-      colorNum: 5, pixelSize: 2, waveSpeed: .11, waveFrequency: 2.4,
-      waveAmplitude: .24, scale: .85, contrast: .9, brightness: .61,
-      ditherMode: "bayer4", dpr: 1, intro: false, clickRipple: false,
-      enableMouseInteraction: false, disableAnimation: still || reduce.matches,
-    })
-    const app = createApp({ render: () => h(Dither, settings) })
+    settings.paused = paused
+  }, [paused, settings])
+  useEffect(() => {
+    const app = createApp({ render: () => h(GradientWaves, settings) })
     app.mount(host.current)
-    const pause = () => { settings.disableAnimation = true }
-    const limit = settings.disableAnimation ? 0 : setTimeout(pause, 3200)
-    const onPreference = event => { if (event.matches) pause() }
-    reduce.addEventListener("change", onPreference)
-    return () => {
-      clearTimeout(limit)
-      reduce.removeEventListener("change", onPreference)
-      app.unmount()
-    }
-  }, [dark, still])
-  return <div className="build-backdrop" ref={host} aria-hidden="true" />
+    return () => app.unmount()
+  }, [settings])
+  return <div className="build-art" ref={host} aria-hidden="true" />
 }

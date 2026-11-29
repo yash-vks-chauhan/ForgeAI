@@ -143,6 +143,7 @@ def test_browser_build_progress_archive_and_chat(monkeypatch):
         result = wait_for_job(client, job_id, headers)
         assert result["status"] == "completed"
         assert result["has_agent"] is True
+        assert result["elapsed_seconds"] >= current["elapsed_seconds"] >= 0
         assert result["requirements"] == {"scope": "books"}
         assert result["document_readiness"]["coverage_reviewed"] is True
         assert result["scorecards"] == [{"passed": 1}]

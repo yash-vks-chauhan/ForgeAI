@@ -35,6 +35,7 @@ class DocumentReadiness(Contract):
     schema_version: Literal[1] = 1
     coverage_reviewed: bool
     usable_files: int = Field(ge=0)
+    indexed_paths: list[str] = Field(default_factory=list)
     duplicate_files: list[DuplicateFile]
     pdf_page_issues: list[PdfPageFinding]
     skipped_inputs: list[SkippedInputFinding]
@@ -128,9 +129,11 @@ def document_readiness(
     """Report file checks, optionally enriched with a completed coverage assessment."""
     page_failures = {(issue.path, issue.reason) for issue in corpus.pdf_page_issues}
     topics = requirements.topics if requirements else []
+    indexed_paths = [doc.path for doc in corpus.documents if doc.kind != "source_policy"]
     return DocumentReadiness(
         coverage_reviewed=bool(topics),
-        usable_files=sum(doc.kind != "source_policy" for doc in corpus.documents),
+        usable_files=len(indexed_paths),
+        indexed_paths=indexed_paths,
         duplicate_files=corpus.duplicate_files,
         pdf_page_issues=[
             PdfPageFinding(

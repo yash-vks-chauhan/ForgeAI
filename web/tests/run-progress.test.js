@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildLog, buildProgress } from '../src/run-progress.js'
+import { buildLog, buildProgress, formatRunTime, runClockOrigin, runPresentation } from '../src/run-progress.js'
 
 const states = (view) => view.steps.map(({ state }) => state)
 const running = (...events) => ({ status: 'running', events })
@@ -122,4 +122,30 @@ test('the readable log groups real scoring updates without hiding different pass
     '6 of 20 cases scored', '3 of 20 cases scored',
   ])
   assert.equal(log.at(-1).detail, 'Time limit reached')
+})
+
+test('latest activity distinguishes a partial pass, a finished evaluation and a ready agent', () => {
+  const events = ['Generating the initial agent', 'Evaluating baseline', 'Scored 3 of 20 cases (baseline)']
+  const view = runPresentation(running(...events))
+  assert.equal(view.heading, 'Testing responses')
+  assert.deepEqual(view.milestones.map(item => item.label), ['Baseline evaluation', 'Agent instructions drafted'])
+  assert.equal(view.milestones[1].done, true)
+  assert.equal(runPresentation(running(...events), 'Offline').status, 'reconnecting')
+  assert.equal(runPresentation(running(...events, 'Run finished (no_improvement)')).status, 'running')
+  const partial = runPresentation({ status: 'completed', run_status: 'incomplete', stop_reason: 'seconds_budget', events,
+    report: {partial_evaluation: { revision: 'baseline', total: 20, recorded: 3 }} })
+  assert.equal(partial.status, 'stopped')
+  assert.match(partial.description, /3 of 20/)
+  assert.equal(partial.milestones[1].done, false)
+  const ready = runPresentation({ status: 'completed', has_agent: true, report: {score: {passed: 18, total: 20}} })
+  assert.equal(ready.heading, 'Your agent is ready')
+  assert.match(ready.description, /18 of 20/)
+})
+
+test('elapsed time anchors to server observations and survives a delayed poll', () => {
+  const origin = runClockOrigin(undefined, 138, 3000)
+  assert.equal(formatRunTime((4000 - origin) / 1000), '02:19')
+  assert.equal(runClockOrigin(origin, 139, 4900), origin)
+  assert.equal(runClockOrigin(origin, 147, 10000), -137000)
+  assert.equal(formatRunTime(undefined), '—')
 })

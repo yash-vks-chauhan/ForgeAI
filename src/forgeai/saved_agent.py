@@ -27,6 +27,7 @@ _SIGNATURE_BYTES = sha256().digest_size
 
 class SnapshotMetadata(Contract):
     id: str = Field(pattern=r"\A[A-Za-z0-9_-]{32}\z")
+    elapsed_seconds: int | None = Field(default=None, ge=0)
     run_status: str | None = None
     stop_reason: str | None = None
     events: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=60)

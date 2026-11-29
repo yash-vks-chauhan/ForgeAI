@@ -110,8 +110,16 @@ class Job:
     being_revised: bool = False
     owner: str = "reviewer"
     started_at: float | None = None
+    restored_elapsed_seconds: int | None = None
     submission_id: str | None = None
     parent_id: str | None = None
+
+    @property
+    def elapsed_seconds(self) -> int | None:
+        if self.started_at is None:
+            return self.restored_elapsed_seconds
+        end = self.finished_at if self.finished_at is not None else time.monotonic()
+        return int(end - self.started_at)
 
     @property
     def output(self) -> Path:
@@ -594,8 +602,8 @@ def create_app() -> FastAPI:
                 "error": job.error,
                 "document_readiness": _read_json(job.output / "document-readiness.json"),
             }
-            if job.status == "running" and job.started_at is not None:
-                result["elapsed_seconds"] = int(time.monotonic() - job.started_at)
+            if (elapsed := job.elapsed_seconds) is not None:
+                result["elapsed_seconds"] = elapsed
             if job.status == "completed":
                 result.update(
                     run_status=job.run_status,
@@ -676,6 +684,7 @@ def create_app() -> FastAPI:
                 run_status=job.run_status,
                 stop_reason=job.stop_reason,
                 events=list(job.events),
+                elapsed_seconds=job.elapsed_seconds,
                 additional_suggestions=job.additional_suggestions,
                 suggestion_refills=job.suggestion_refills,
             )
@@ -728,6 +737,7 @@ def create_app() -> FastAPI:
                     status="completed",
                     events=deque(metadata.events, maxlen=60),
                     finished_at=time.monotonic(),
+                    restored_elapsed_seconds=metadata.elapsed_seconds,
                     run_status=metadata.run_status,
                     stop_reason=metadata.stop_reason,
                     additional_suggestions=[
