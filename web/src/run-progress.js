@@ -147,7 +147,8 @@ function milestone(event, isRevision) {
     return { key: 'accepted', label: 'Files received', detail: isRevision ? 'Updated files were accepted.' : 'Your brief and source files were accepted.', done: true }
   }
   const prepared = /^Validated (\d+) cases \((.+)\)$/.exec(event)
-  if (prepared) return { key: 'cases', label: 'Preparing test cases', detail: `${prepared[1]} validated · ${prepared[2]}` }
+  if (prepared) return { key: 'cases', verified: Number(prepared[1]), label: 'Preparing test cases',
+    detail: `${prepared[1]} test ${prepared[1] === '1' ? 'case' : 'cases'} verified.` }
   if (event.startsWith('Document checks available.')) return { key: 'coverage', label: 'Checking source coverage', detail: step.detail }
   if (event.startsWith('Checked revised evidence for ')) return { key: 'revision-evidence', label: 'Checked revised evidence', detail: event.slice('Checked revised evidence for '.length), done: true }
   const labels = {
@@ -201,8 +202,13 @@ export function runPresentation(job, error, revision) {
     description = 'ForgeAI is checking the agent’s responses against your sources and requirements.'
   }
   const entries = buildLog(job.events ?? [], isRevision)
+  const scoringStarted = entries.some(entry => entry.pass)
   for (const entry of entries) {
-    if (entry.key === 'instructions' && (stage >= 2 || status === 'ready')) {
+    if (entry.key === 'cases' && scoringStarted) {
+      entry.label = 'Test cases prepared'
+      entry.done = true
+      if (entry.verified == null) entry.detail = 'The evaluation is using the verified test cases.'
+    } else if (entry.key === 'instructions' && (stage >= 2 || status === 'ready')) {
       Object.assign(entry, { label: 'Agent instructions drafted', detail: 'Created from your brief and source files.', done: true })
     } else if (entry.key === 'coverage' && job.document_readiness?.coverage_reviewed) {
       const n = job.document_readiness.usable_files

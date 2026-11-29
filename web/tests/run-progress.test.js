@@ -149,3 +149,14 @@ test('elapsed time anchors to server observations and survives a delayed poll', 
   assert.equal(runClockOrigin(origin, 147, 10000), -137000)
   assert.equal(formatRunTime(undefined), '—')
 })
+
+test('case preparation becomes a finished milestone only after scoring starts', () => {
+  const validation = 'Validated 20 cases (cross 3/3)'
+  const preparing = runPresentation(running(validation))
+  assert.equal(preparing.milestones[0].label, 'Preparing test cases')
+  const scoring = runPresentation(running(validation, 'Evaluating baseline', 'Scored 1 of 20 cases (baseline)'))
+  const prepared = scoring.milestones[1]
+  assert.equal(prepared.label, 'Test cases prepared')
+  assert.equal(prepared.detail, '20 test cases verified.')
+  assert.equal(prepared.done, true)
+})
