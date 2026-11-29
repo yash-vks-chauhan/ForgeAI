@@ -25,7 +25,7 @@ export function ThemeButton({ dark, theme }) {
   )
 }
 
-export function Header({ view, go, dark, theme, openExample, openHow, showWorkspace, onRun }) {
+export function Header({ view, go, dark, theme, openExample, openHow, showWorkspace, onRun, runReady }) {
   return (
     <header className="forge-header">
       <button type="button" className="forge-logo" onClick={() => go("home")} aria-label="ForgeAI home"><Mark />ForgeAI</button>
@@ -33,8 +33,8 @@ export function Header({ view, go, dark, theme, openExample, openHow, showWorksp
         {view === "home" && <><Button type="button" variant="ghost" size="sm" onClick={openExample}>Examples</Button><Button type="button" variant="ghost" size="sm" onClick={openHow}>How it works</Button></>}
       </nav>
       <div className="forge-header-actions">
-        {onRun && <Button type="button" variant="ghost" size="sm" className="header-run" aria-label="Build run" onClick={onRun}>
-          <ListChecks aria-hidden="true" /><span>Build run</span>
+        {onRun && <Button type="button" variant="ghost" size="sm" className="header-run" aria-label={runReady ? 'View latest build' : 'Build run'} onClick={onRun}>
+          <ListChecks aria-hidden="true" /><span>{runReady ? 'View latest build' : 'Build run'}</span>
         </Button>}
         <ThemeButton dark={dark} theme={theme} />
         {showWorkspace && <Button type="button" variant="outline" size="sm" onClick={() => go("workspace")}>Workspace</Button>}

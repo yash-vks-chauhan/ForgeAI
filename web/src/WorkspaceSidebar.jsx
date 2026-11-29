@@ -260,7 +260,7 @@ function ChatHistoryItem({ chat, active, onSelectChat, onRenameChat, onDeleteCha
           onClick={() => onSelectChat(chat.runId, chat.id)}
           title={chat.title || chat.turns[0]?.question || label}
         >
-          {label}
+          <span>{label}</span>
         </button>
       )}
       onRename={onRenameChat && renameChat}

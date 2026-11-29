@@ -7,6 +7,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import secrets
 import shutil
 import time
@@ -36,7 +37,12 @@ from forgeai.catalogue_quote import unverified_rental_price_request
 from forgeai.chat_sources import chat_sources
 from forgeai.comparisons import regression
 from forgeai.contracts import AgentDefinition, Requirements
-from forgeai.documents import SOURCE_POLICY_FILENAME, SUPPORTED_KINDS, load_corpus
+from forgeai.documents import (
+    SOURCE_POLICY_FILENAME,
+    SUPPORTED_KINDS,
+    load_corpus,
+    read_source_preview,
+)
 from forgeai.evalset import EvalSuite
 from forgeai.model import CloudflareModel, ModelError, OllamaModel
 from forgeai.pipeline import BuildOptions, build_run, load_runtime
@@ -103,6 +109,9 @@ class Job:
     suggestion_refills: int = 0
     being_revised: bool = False
     owner: str = "reviewer"
+    started_at: float | None = None
+    submission_id: str | None = None
+    parent_id: str | None = None
 
     @property
     def output(self) -> Path:
@@ -463,7 +472,12 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=origins,
             allow_methods=["GET", "POST"],
-            allow_headers=["Authorization", "Content-Type", "X-ForgeAI-Workspace"],
+            allow_headers=[
+                "Authorization",
+                "Content-Type",
+                "X-ForgeAI-Workspace",
+                "X-ForgeAI-Submission",
+            ],
         )
 
     @application.get("/api/health")
@@ -479,6 +493,19 @@ def create_app() -> FastAPI:
         request: Request, principal: Principal, parent_id: str | None = None
     ) -> dict:
         prune_jobs()
+        submission = request.headers.get("X-ForgeAI-Submission")
+        if submission is not None:
+            if not re.fullmatch(r"[a-zA-Z0-9-]{16,64}", submission):
+                raise HTTPException(422, "The upload identifier is invalid.")
+            with jobs_lock:
+                for job_id, job in jobs.items():
+                    if (
+                        job.owner == principal.workspace_id
+                        and job.submission_id == submission
+                        and job.parent_id == parent_id
+                    ):
+                        return {"id": job_id, "status": job.status}
+
         if not inference_lock.acquire(blocking=False):
             raise HTTPException(409, "The server is busy with another build or chat request.")
         job_id = secrets.token_urlsafe(24)
@@ -510,7 +537,13 @@ def create_app() -> FastAPI:
                 model = configured_model()
             except ModelError as error:
                 raise HTTPException(503, str(error)) from error
-            job = Job(home, owner=principal.workspace_id)
+            job = Job(
+                home,
+                owner=principal.workspace_id,
+                started_at=time.monotonic(),
+                submission_id=submission,
+                parent_id=parent_id,
+            )
             job.events.append(
                 "Revised sources accepted." if parent is not None else "Inputs accepted."
             )
@@ -561,6 +594,8 @@ def create_app() -> FastAPI:
                 "error": job.error,
                 "document_readiness": _read_json(job.output / "document-readiness.json"),
             }
+            if job.status == "running" and job.started_at is not None:
+                result["elapsed_seconds"] = int(time.monotonic() - job.started_at)
             if job.status == "completed":
                 result.update(
                     run_status=job.run_status,
@@ -576,6 +611,39 @@ def create_app() -> FastAPI:
                     **_suggestion_state(job),
                 )
             return result
+
+    @application.get("/api/jobs/{job_id}/source-preview")
+    def source_preview(
+        job_id: str,
+        source_id: str,
+        response: Response,
+        principal: Principal = Depends(authenticate),
+    ) -> dict:
+        response.headers["Cache-Control"] = "no-store"
+        prune_jobs()
+        with jobs_lock:
+            job = job_for(job_id, principal)
+            if job.status != "completed":
+                raise HTTPException(409, "Source previews are available after the build.")
+            requirements = _read_json(job.output / "requirements.json") or {}
+            source = next(
+                (item for item in requirements.get("sources", []) if item.get("id") == source_id),
+                None,
+            )
+            if source is None:
+                raise HTTPException(404, "That source is not indexed for this agent.")
+            root = (job.output / "sources").resolve()
+            path = (root / source["path"]).resolve()
+            if (
+                not root.is_relative_to(job.output.resolve())
+                or not path.is_relative_to(root)
+                or not path.is_file()
+            ):
+                raise HTTPException(422, "The source file is unavailable for preview.")
+        try:
+            return read_source_preview(path)
+        except (OSError, ValueError) as error:
+            raise HTTPException(422, "An excerpt could not be opened for this file.") from error
 
     snapshot_secret = os.environ.get("FORGEAI_SNAPSHOT_SECRET", "").strip()
     if not snapshot_secret and provider == "cloudflare":

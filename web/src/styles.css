@@ -170,10 +170,10 @@ html:has(#root).dark {
   border: 1px solid var(--proof-stage-line); border-radius: 25px;
   background: linear-gradient(156deg,var(--proof-stage-surface),var(--background));
 }
-:is(.proof-background,.run-threads,.access-threads) { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
-:is(.proof-background,.run-threads,.access-threads) :is(.threads-container,canvas) { display: block; width: 100%; height: 100%; }
-:is(.proof-background,.run-threads,.access-threads) canvas { position: absolute; inset: 0; }
-:is(.proof-background,.run-threads,.access-threads):not(:has(canvas[data-live=true]))::before {
+:is(.proof-background,.access-threads) { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+:is(.proof-background,.access-threads) :is(.threads-container,canvas) { display: block; width: 100%; height: 100%; }
+:is(.proof-background,.access-threads) canvas { position: absolute; inset: 0; }
+:is(.proof-background,.access-threads):not(:has(canvas[data-live=true]))::before {
   content: "";
   position: absolute; inset: 0;
   background: var(--foreground); opacity: .5;
@@ -271,7 +271,6 @@ html:has(#root).dark {
   border-radius: 27px; border: 1px solid var(--proof-stage-line);
   background: linear-gradient(145deg,var(--proof-stage-surface),var(--background));
 }
-.run-threads:not(:has(canvas[data-live=true]))::before { transform: scaleX(-1); }
 .run-object {
   position: relative; display: grid; place-items: center; inline-size: 43%; aspect-ratio: 1; min-inline-size: 114px;
   border: 1px solid var(--proof-stage-line); border-radius: 24%; background: var(--card);

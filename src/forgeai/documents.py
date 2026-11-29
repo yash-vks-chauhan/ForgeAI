@@ -350,6 +350,38 @@ def _text_chunks(
     return chunks
 
 
+def read_source_preview(path: Path, limit: int = 8_192) -> dict:
+    """Read a bounded sample of the text visible to a reviewer."""
+    if path.suffix.lower() != ".pdf":
+        with path.open("rb") as handle:
+            data = handle.read(limit + 1)
+        return {
+            "text": data[:limit].decode("utf-8-sig", errors="replace"),
+            "location": "Start of file",
+            "truncated": len(data) > limit,
+        }
+
+    try:
+        reader = PdfReader(path)
+        if reader.is_encrypted:
+            raise ValueError("encrypted PDF")
+        page_count = len(reader.pages)
+        for index in range(min(12, page_count)):
+            try:
+                text = reader.pages[index].extract_text() or ""
+            except (KeyError, OSError, PyPdfError, ValueError):
+                continue
+            if text.strip():
+                return {
+                    "text": text[:limit],
+                    "location": f"Page {index + 1}",
+                    "truncated": len(text) > limit or index + 1 < page_count,
+                }
+    except PyPdfError as error:
+        raise ValueError("unreadable PDF") from error
+    return {"text": "", "location": "First 12 pages", "truncated": page_count > 12}
+
+
 def _pdf_chunks(
     data: bytes,
     document_id: str,

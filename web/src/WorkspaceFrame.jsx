@@ -8,7 +8,7 @@ import { Mark, ThemeButton } from './Brand.jsx'
 
 export function WorkspaceFrame({
   title, dark, theme, onHome, sidebar, view, onView, views, onVersion, versions,
-  versionId, currentId, canDownload, onDownload, downloading, contentRef, children,
+  versionId, currentId, canDownload, onDownload, downloading, onRun, runReady, contentRef, children,
 }) {
   const [open, setOpen] = useState(() => {
     try { return sessionStorage.getItem('forgeai-sidebar') !== 'closed' } catch { return true }
@@ -96,6 +96,10 @@ export function WorkspaceFrame({
                 <ChevronDown aria-hidden="true" />
               </label>
             )}
+            {onRun && <Button type="button" variant="ghost" size="icon-sm" onClick={onRun}
+              aria-label={runReady ? 'View latest build' : 'Build run'} title={runReady ? 'View latest build' : 'Build run'}>
+              <ListChecks aria-hidden="true" />
+            </Button>}
             <ThemeButton dark={dark} theme={theme} />
             {canDownload && (
               <DropdownMenu>

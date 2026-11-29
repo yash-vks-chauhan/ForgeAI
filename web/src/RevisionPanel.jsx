@@ -1,28 +1,34 @@
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import React, { useId } from 'react'
+import { useRef, useState } from 'react'
+import { SourceTray } from './SourceTray.jsx'
+import { UploadStatus } from './UploadStatus.jsx'
+import { uploadSizeError } from './build-inputs.js'
 import { caseTarget } from './run-next-action.js'
 
-function RevisionSources({ busy, submitting, onRevise }) {
-  const helpId = useId()
+function RevisionSources({ busy, submitting, onRevise, dark, sources, upload }) {
+  const [files, setFiles] = useState([])
+  const [attempted, setAttempted] = useState(false)
+  const chooseRef = useRef(null)
+
+  function submit(event) {
+    event.preventDefault()
+    if (busy || submitting) return
+    if (!files.length || uploadSizeError(files, '')) {
+      setAttempted(true)
+      chooseRef.current?.focus()
+      return
+    }
+    onRevise(files)
+  }
+
   return (
-    <form onSubmit={onRevise}>
-      <label htmlFor="revision-source-files">Added or replacement source files</label>
-      <input
-        id="revision-source-files"
-        name="files"
-        type="file"
-        accept=".pdf,.txt,.md,.csv,.json"
-        aria-describedby={helpId}
-        disabled={busy || submitting}
-        multiple
-        required
-      />
-      <small id={helpId}>
-        Matching filenames replace old files. Other sources stay with the agent. ForgeAI tests the updated sources in a separate revision.
-      </small>
+    <form className="revision-upload" onSubmit={submit} noValidate>
+      <SourceTray files={files} onFiles={setFiles} existing={sources} dark={dark}
+        disabled={busy || submitting} requiredError={attempted && !files.length} chooseRef={chooseRef} />
+      <UploadStatus upload={upload} />
       <Button type="submit" disabled={busy || submitting}>
-        {submitting ? 'Uploading…' : 'Replay checks'}
+        {submitting ? 'Starting…' : upload?.phase === 'failed' ? 'Retry replay' : 'Replay checks'}
       </Button>
     </form>
   )
@@ -127,7 +133,7 @@ function RevisionSummary({ revision, job }) {
 }
 
 export function RevisionPanel({
-  job, isCurrent, approved = false, canApprove, saved, busy, submitting, onRevise, onApprove, open, onOpenChange,
+  job, isCurrent, approved = false, canApprove, saved, busy, submitting, onRevise, onApprove, open, onOpenChange, dark, upload,
 }) {
   const showUploader = isCurrent && job?.can_revise === true
   const revision = job?.revision
@@ -163,12 +169,13 @@ export function RevisionPanel({
       )}
     </section>}
     {showUploader && <Dialog open={open} onOpenChange={(value) => { if (!submitting) onOpenChange(value) }}>
-      <DialogContent className="forge-modal">
+      <DialogContent className="forge-modal source-dialog">
         <DialogHeader>
           <DialogTitle>Update sources</DialogTitle>
           <DialogDescription>Replay the earlier checks against a draft with the new documents.</DialogDescription>
         </DialogHeader>
-        <RevisionSources busy={busy} submitting={submitting} onRevise={onRevise} />
+        <RevisionSources busy={busy} submitting={submitting} onRevise={onRevise} dark={dark}
+          sources={job.requirements?.sources ?? []} upload={upload} />
       </DialogContent>
     </Dialog>}
     </>

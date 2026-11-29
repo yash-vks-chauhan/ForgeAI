@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 import { createApp, h, reactive } from "vue"
+import Dither from "./backdrops/Dither.vue"
 import DotGrid from "./backdrops/DotGrid.vue"
 import Threads from "./backdrops/Threads.vue"
 
@@ -49,4 +50,32 @@ export function DocumentBackdrop({ dark }) {
     }
   }, [dark])
   return <div className="document-backdrop" ref={host} aria-hidden="true" />
+}
+
+
+export function BuildBackdrop({ dark, still }) {
+  const host = useRef(null)
+  useEffect(() => {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)")
+    const settings = reactive({
+      waveColor: dark ? "#8f8f8f" : "#717171",
+      backgroundColor: dark ? "#111111" : "#f4f4f4",
+      colorNum: 5, pixelSize: 2, waveSpeed: .11, waveFrequency: 2.4,
+      waveAmplitude: .24, scale: .85, contrast: .9, brightness: .61,
+      ditherMode: "bayer4", dpr: 1, intro: false, clickRipple: false,
+      enableMouseInteraction: false, disableAnimation: still || reduce.matches,
+    })
+    const app = createApp({ render: () => h(Dither, settings) })
+    app.mount(host.current)
+    const pause = () => { settings.disableAnimation = true }
+    const limit = settings.disableAnimation ? 0 : setTimeout(pause, 3200)
+    const onPreference = event => { if (event.matches) pause() }
+    reduce.addEventListener("change", onPreference)
+    return () => {
+      clearTimeout(limit)
+      reduce.removeEventListener("change", onPreference)
+      app.unmount()
+    }
+  }, [dark, still])
+  return <div className="build-backdrop" ref={host} aria-hidden="true" />
 }

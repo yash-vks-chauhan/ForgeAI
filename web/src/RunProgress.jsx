@@ -1,34 +1,54 @@
-import { Check, CircleAlert, FileText, ListChecks, PackageCheck } from 'lucide-react'
+import { Check, ChevronDown, CircleAlert, Clock3, FileText, ListChecks, PackageCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { buildProgress } from './run-progress.js'
+import { buildLog, buildProgress, formatRunTime } from './run-progress.js'
 import { Mark } from './Brand.jsx'
-import { ThreadsBackdrop } from './backdrops.jsx'
+import { BuildBackdrop } from './backdrops.jsx'
+import { RecoveryNotice } from './RecoveryNotice.jsx'
 import graphiteDocuments from '../design/forgeai-source-documents.svg'
 import silverDocuments from '../design/forgeai-source-documents-dark.svg'
 import graphiteSeal from '../design/forgeai-check-seal.svg'
 import silverSeal from '../design/forgeai-check-seal-dark.svg'
 
 const stageIcons = [<FileText />, <Mark size={21} />, <ListChecks />, <PackageCheck />]
+const stageLabels = { pending: 'Queued', stopped: 'Stopped', complete: 'Done', current: 'In progress' }
 
-export function RunProgress({ job, error, dark, title, sourceCount, onBuild, compact = false, children }) {
-  const { message, detail, steps, count } = buildProgress(job, error)
-  const complete = steps.filter(({ state }) => state === 'complete').length
-  const ready = complete === steps.length
-  const stopped = steps.some(({ state }) => state === 'stopped')
-  const heading = ready && job.has_agent ? (job.revision ? 'Revision ready to review' : 'Your agent is ready') : job.status === 'running' && !error ? (job.revision ? 'Checking your revision' : 'Building your agent') : message
-  const log = job.events?.length > 0 && (
+function ProgressLog({ events, isRevision }) {
+  if (!events?.length) return null
+  const entries = buildLog(events, isRevision)
+  return (
     <details className="run-progress-log">
-      <summary>Progress log</summary>
-      <ol>{job.events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>
+      <summary><ListChecks aria-hidden="true" /><span>Progress log</span><ChevronDown aria-hidden="true" /></summary>
+      <ol className="run-timeline" aria-label="Recent run updates">
+        {entries.map(({ label, detail }, index) => (
+          <li key={index}><strong>{label}</strong><p>{detail}</p></li>
+        ))}
+      </ol>
+      <details className="run-raw-events">
+        <summary>Raw events</summary>
+        <ol>{events.map((entry, index) => <li key={index}>{entry}</li>)}</ol>
+      </details>
     </details>
   )
+}
+
+export function RunProgress({ job, error, dark, title, sourceCount, onBuild, compact = false, children, readiness }) {
+  const { message, detail, steps, count, isRevision, state } = buildProgress(job, error)
+  const complete = steps.filter((step) => step.state === 'complete').length
+  const ready = state === 'complete'
+  const stopped = state === 'stopped'
+  const reconnecting = Boolean(error && job.status === 'running')
+  const heading = ready ? (job.has_agent ? (isRevision ? 'Revision ready to review' : 'Your agent is ready') : message)
+    : stopped ? message : isRevision ? 'Checking your revision' : 'Building your agent'
+  const time = formatRunTime(job.elapsed_seconds ?? job.report?.usage?.elapsed_seconds)
+  const activity = count ? `${count.pass} · ${count.checked} of ${count.total} cases scored` : detail
+  const log = <ProgressLog events={job.events} isRevision={isRevision} />
   if (compact) return log
 
   return (
     <section className="run-page" data-build-state={ready ? 'ready' : stopped ? 'stopped' : 'running'} aria-label="Run progress">
       <div className="run-art" data-stage={complete} aria-hidden="true">
-        <ThreadsBackdrop dark={dark} className="run-threads" build still={ready || stopped} />
+        <BuildBackdrop dark={dark} still={ready || stopped} />
         <div className="run-object">
           <img className="run-documents" src={dark ? silverDocuments : graphiteDocuments} width={116} height={116} alt="" />
           <div className="run-mark"><Mark size={112} /></div>
@@ -36,26 +56,41 @@ export function RunProgress({ job, error, dark, title, sourceCount, onBuild, com
         </div>
       </div>
       <div className="run-details">
-        <div className="run-heading"><h2>{heading}</h2><p>{title}{sourceCount > 0 && ` · ${sourceCount} source ${sourceCount === 1 ? 'document' : 'documents'}`}</p></div>
-        <Progress className="run-progress" aria-label="Build stages completed" aria-valuetext={`${complete} of ${steps.length} stages complete`} value={100 * complete / steps.length} />
+        <div className="run-heading">
+          <h2>{heading}</h2>
+          <p>{title}{sourceCount > 0 && ` · ${sourceCount} source ${sourceCount === 1 ? 'document' : 'documents'}`}</p>
+        </div>
+        <div className="run-meter">
+          <Progress className="run-progress" aria-label="Build stages completed"
+            aria-valuetext={`${complete} of ${steps.length} stages complete`} value={100 * complete / steps.length} />
+          {time && <span><Clock3 aria-hidden="true" />{time}<span className="sr-only"> elapsed</span></span>}
+        </div>
         <ol className="run-stages" aria-label="Build stages">
-          {steps.map(({ label, state }, index) => (
-            <li key={label} data-status={state === 'current' ? 'active' : state}
-              aria-current={state === 'current' ? 'step' : undefined}>
-              <span className="run-stage-icon" aria-hidden="true">{state === 'complete' ? <Check /> : state === 'stopped' ? <CircleAlert /> : stageIcons[index]}</span>
-              <div><span className="run-stage-title">{label}</span>
-                {(state === 'current' || state === 'stopped') && detail && <p>{detail}</p>}
+          {steps.map((step, index) => (
+            <li key={step.label} data-status={step.state === 'current' ? 'active' : step.state}
+              aria-current={step.state === 'current' ? 'step' : undefined}>
+              <span className="run-stage-icon" aria-hidden="true">{step.state === 'complete' ? <Check /> : step.state === 'stopped' ? <CircleAlert /> : stageIcons[index]}</span>
+              <div>
+                <span className="run-stage-title">{step.label}</span>
+                {step.state === 'current' && !reconnecting && activity && <p role="status">{activity}</p>}
+                {step.state === 'stopped' && count && <p>{activity}</p>}
               </div>
-              {state === 'current' && <span className="run-stage-status">In progress</span>}
+              {step.state === 'current' || step.state === 'stopped'
+                ? <span className="run-stage-status">{stageLabels[step.state]}</span>
+                : <span className="sr-only">{stageLabels[step.state]}</span>}
             </li>
           ))}
         </ol>
-        <div className="run-next">
-          <p role="status">{count ? `${count.pass} · ${count.checked} of ${count.total} cases scored` : message === heading ? detail : message}</p>
-          {job.status === 'running' && <Button type="button" variant="outline" size="sm" onClick={onBuild}>Back to builder</Button>}
-          {children}
-          {log}
-        </div>
+        {reconnecting && <RecoveryNotice title={message} detail="The last known stage is shown above. ForgeAI will check again automatically." reconnecting />}
+        {stopped && <RecoveryNotice title="Next step" detail={detail}>{children}</RecoveryNotice>}
+        {ready && children}
+        {job.status === 'running' && (
+          <div className="run-resume">
+            <p>Return from Build run in the header.</p>
+            <Button type="button" variant="outline" size="sm" onClick={onBuild}>Back to builder</Button>
+          </div>
+        )}
+        <div className="run-disclosures">{readiness}{log}</div>
       </div>
     </section>
   )

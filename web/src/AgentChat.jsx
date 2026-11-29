@@ -66,9 +66,10 @@ function ChatTurn({ question, answer, title, version }) {
 }
 
 export function AgentChat({
-  turns, job, expired, draft, onDraft, questionInput, onSubmit, disabled, answering, refilling,
+  turns, job, expired, draft, onDraft, questionInput, onSubmit, disabled, pendingText, refilling,
   title, version, dark, sourceCount, onSources,
 }) {
+  const answering = Boolean(pendingText)
   const lastAnswer = turns.at(-1)?.answer
   const selection = selectSuggestions(job?.suggested_questions || [], turns)
   const suggestions = lastAnswer?.status === 'clarify' ? [] : selection.visible
@@ -101,10 +102,14 @@ export function AgentChat({
 
   return (
     <section className="chat-column" aria-label="Chat with this agent">
-      {expired && <p className="expired-notice" role="status">This run has expired. You can still read its saved chats. Build an agent to ask new questions.</p>}
       <div className="chat-flow" ref={transcript} role="log" aria-label="Conversation" onScroll={onScroll}>
         {turns.map(({ question, answer }, index) => <ChatTurn key={index} question={question} answer={answer} title={title} version={version} />)}
-        {answering && <p role="status" className="chat-answering">Checking the sources…</p>}
+        {answering && (
+          <article className="chat-turn pending-turn" aria-label="Question being answered">
+            <p className="chat-question">{pendingText}</p>
+            <div className="chat-pending" role="status"><Mark size={21} /><span>Checking the sources…</span></div>
+          </article>
+        )}
         {!expired && !turns.length && !answering && (
           <div className="chat-welcome">
             <DocumentBackdrop dark={dark} />

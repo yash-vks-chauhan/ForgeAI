@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildProgress } from '../src/run-progress.js'
+import { buildLog, buildProgress } from '../src/run-progress.js'
 
 const states = (view) => view.steps.map(({ state }) => state)
 const running = (...events) => ({ status: 'running', events })
@@ -104,4 +104,22 @@ test('keeps last known progress during a reconnect and distinguishes a terminal 
   assert.equal(failed.steps[2].state, 'stopped')
   assert.equal(failed.count.checked, 9)
   assert.equal(failed.detail, 'The build stopped unexpectedly.')
+})
+
+
+test('the readable log groups real scoring updates without hiding different passes', () => {
+  const events = [
+    'Inputs accepted.',
+    'Scored 1 of 20 cases (baseline)',
+    'Scored 6 of 20 cases (baseline)',
+    'Evaluating repair-1',
+    'Scored 3 of 20 cases (repair-1)',
+    'Run finished (seconds_budget)',
+  ]
+  const log = buildLog(events, false)
+  assert.equal(log[0].label, 'Files received')
+  assert.deepEqual(log.filter((entry) => entry.pass).map(({ detail }) => detail), [
+    '6 of 20 cases scored', '3 of 20 cases scored',
+  ])
+  assert.equal(log.at(-1).detail, 'Time limit reached')
 })

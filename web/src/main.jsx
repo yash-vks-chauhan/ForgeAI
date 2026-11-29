@@ -6,6 +6,9 @@ import { TabsContent } from '@/components/ui/tabs'
 import { Header, FileRow } from './Brand.jsx'
 import { WorkspaceFrame } from './WorkspaceFrame.jsx'
 import { BuildResults } from './BuildResults.jsx'
+import { IndexedPreview } from './IndexedPreview.jsx'
+import { RecoveryNotice } from './RecoveryNotice.jsx'
+import { uploadRequest } from './upload.js'
 import graphiteDocuments from '../design/forgeai-source-documents.svg'
 import silverDocuments from '../design/forgeai-source-documents-dark.svg'
 import { createRoot } from 'react-dom/client'
@@ -28,7 +31,10 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 async function apiRequest(path, token, options = {}) {
   const headers = new Headers(options.headers)
   if (token.trim()) headers.set('Authorization', `Bearer ${token.trim()}`)
-  const response = await fetch(`${apiBase}/api${path}`, { ...options, headers })
+  const url = `${apiBase}/api${path}`
+  const response = options.onUpload
+    ? await uploadRequest(url, { ...options, headers })
+    : await fetch(url, { ...options, headers })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     const failure = new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status}).`)
@@ -38,7 +44,8 @@ async function apiRequest(path, token, options = {}) {
   return response
 }
 
-function DocumentReadiness({ report, sources = [], topics = [], dark, actions }) {
+function DocumentReadiness({ report, sources = [], topics = [], dark, actions, loadPreview }) {
+  const [previewId, setPreviewId] = useState(null)
   const {
     coverage_reviewed, usable_files, duplicate_files = [], pdf_page_issues = [], skipped_inputs = [],
   } = report || {}
@@ -60,6 +67,13 @@ function DocumentReadiness({ report, sources = [], topics = [], dark, actions })
         {sources.map(({ id, path, kind }) => (
           <FileRow key={id || path} name={path} type={kind === 'source_policy' ? 'JSON' : undefined}>
             <span className="document-status">{kind === 'source_policy' ? 'Source catalogue' : 'Indexed'}</span>
+            {id && loadPreview && <>
+              <Button type="button" size="xs" variant="ghost"
+                aria-label={`${previewId === id ? 'Close preview of' : 'Preview'} ${path}`}
+                aria-expanded={previewId === id}
+                onClick={() => setPreviewId(previewId === id ? null : id)}>{previewId === id ? 'Close preview' : 'Preview'}</Button>
+              {previewId === id && <IndexedPreview key={id} source={{ id }} load={loadPreview} />}
+            </>}
           </FileRow>
         ))}
       </ul>}
@@ -133,6 +147,11 @@ function App({
   const [jobs, setJobs] = useState({})
   const [drafts, setDrafts] = useState({})
   const [buildDraft, setBuildDraft] = useState(emptyBuild)
+  const [buildUpload, setBuildUpload] = useState(null)
+  const [revisionUpload, setRevisionUpload] = useState(null)
+  const [downloadNotice, setDownloadNotice] = useState(null)
+  const buildSubmission = useRef(null)
+  const revisionSubmission = useRef(null)
   const [accessOpen, setAccessOpen] = useState(false)
   const [showBuildFinish, setShowBuildFinish] = useState(null)
   const [updateOpen, setUpdateOpen] = useState(false)
@@ -140,7 +159,8 @@ function App({
   const [resuming, setResuming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [downloading, setDownloading] = useState(false)
-  const [answeringChat, setAnsweringChat] = useState(null)
+  const [pendingQuestion, setPendingQuestion] = useState(null)
+  const answeringChat = pendingQuestion?.chatId
   const [refilling, setRefilling] = useState([])
   const [error, setError] = useState('')
   const [pollError, setPollError] = useState(null)
@@ -179,11 +199,12 @@ function App({
   const runView = showChat ? 'chat' : showSources ? 'sources' : 'overview'
   const busy = Boolean(runningId || answeringChat || submitting || downloading)
   const isCurrent = activeId === agent?.currentId
+  const resumeRunId = runningId ?? showBuildFinish
   const nextAction = job && runView === 'overview' ? nextRunAction(job, { isCurrent, approved: version?.approved }) : null
-  const stoppedWithoutAgent = (expired && !version?.hasAgent) ||
-    (job && !job.has_agent && (job.status === 'failed' || job.status === 'completed'))
+  const needsRecovery = expired || job?.status === 'failed' ||
+    (job?.status === 'completed' && (!job.has_agent || job.report?.partial_evaluation || job.run_status === 'incomplete'))
   const justFinished = showBuildFinish === activeId && job?.status === 'completed' && runView === 'overview'
-  const canReuseInputs = stoppedWithoutAgent && submittedBuild.current?.runId === activeId &&
+  const canReuseInputs = needsRecovery && submittedBuild.current?.runId === activeId &&
     !buildDraft.brief && !buildDraft.files.length && !buildDraft.tournament
   const buildBlockedReason = !health ? 'Connecting to ForgeAI…'
     : googleGate ? 'Sign in to build an agent.'
@@ -206,7 +227,7 @@ function App({
   }, [activeId, job, runDetail, runView])
 
   const observe = useCallback((runId, snapshot) => {
-    if (snapshot.status === 'completed' && snapshot.has_agent && submittedBuild.current?.runId === runId) {
+    if (snapshot.status === 'completed' && snapshot.has_agent && snapshot.run_status === 'completed' && submittedBuild.current?.runId === runId) {
       submittedBuild.current = null
     }
     setJobs((previous) => ({ ...previous, [runId]: snapshot }))
@@ -283,7 +304,8 @@ function App({
     let timeout
     async function poll() {
       try {
-        const response = await request('/jobs/' + runningId, token, { signal: controller.signal })
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)])
+        const response = await request('/jobs/' + runningId, token, { signal })
         const next = await response.json()
         if (controller.signal.aborted) return
         observe(runningId, next)
@@ -328,13 +350,15 @@ function App({
 
   function focusContent(target = content) {
     setError('')
-    window.requestAnimationFrame(() => target.current?.focus())
+    window.requestAnimationFrame(() => target.current?.focus({ preventScroll: true }))
   }
 
   function navigate(action, view, focusTarget) {
     setPage('workspace')
     setReopenNeeded(null)
     setRunDetail(null)
+    setUpdateOpen(false)
+    setRevisionUpload(null)
     dispatch({ ...action, view })
     focusContent(focusTarget)
   }
@@ -373,15 +397,25 @@ function App({
     if (!active) navigate({ type: 'select-version', runId, chatId: crypto.randomUUID() }, 'overview')
   }
 
-  async function requestForRun(runId, action, init) {
+  const requestForRun = useCallback(async (runId, action, init) => {
     const path = '/jobs/' + runId + action
     try {
       return await request(path, token, init)
     } catch (failure) {
       if (failure.status !== 404) throw failure
-      if (!await restoreRun(runId, token)) throw failure
+      if (!await restoreRun(runId, token, init?.signal)) throw failure
       return await request(path, token, init)
     }
+  }, [request, restoreRun, token])
+
+  const loadPreview = useCallback(async (sourceId, signal) => {
+    const response = await requestForRun(activeId, '/source-preview?source_id=' + encodeURIComponent(sourceId), { signal })
+    return response.json()
+  }, [activeId, requestForRun])
+
+  function changeBuildDraft(next) {
+    setBuildDraft(next)
+    if (buildUpload?.phase === 'failed') setBuildUpload(null)
   }
 
   async function build(event) {
@@ -391,10 +425,17 @@ function App({
     form.set('brief', buildDraft.brief)
     form.set('tournament', String(buildDraft.tournament))
     for (const file of buildDraft.files) form.append('files', file)
+    if (buildSubmission.current?.draft !== buildDraft) {
+      buildSubmission.current = { draft: buildDraft, id: crypto.randomUUID() }
+    }
     setSubmitting(true)
+    setBuildUpload({ phase: 'sending', progress: null })
     setError('')
     try {
-      const response = await request('/jobs', token, { method: 'POST', body: form })
+      const response = await request('/jobs', token, {
+        method: 'POST', body: form, onUpload: setBuildUpload,
+        headers: { 'X-ForgeAI-Submission': buildSubmission.current.id },
+      })
       const accepted = await response.json()
       submittedBuild.current = { runId: accepted.id, inputs: buildDraft }
       setShowBuildFinish(accepted.id)
@@ -404,26 +445,37 @@ function App({
       }, 'overview')
       setVerifiedToken(token.trim())
       setBuildDraft(emptyBuild)
+      setBuildUpload(null)
+      buildSubmission.current = null
       observe(accepted.id, accepted)
       setPollError(null)
     } catch (failure) {
-      setError(failure.message)
+      setBuildUpload({ phase: 'failed', error: failure.message })
     } finally {
       setSubmitting(false)
     }
   }
 
-  async function revise(event) {
-    event.preventDefault()
+  async function revise(files) {
     if (!isCurrent || busy || !job?.can_revise) return
     const runId = activeId
-    const form = new FormData(event.currentTarget)
+    const form = new FormData()
+    for (const file of files) form.append('files', file)
+    if (revisionSubmission.current?.files !== files || revisionSubmission.current?.runId !== runId) {
+      revisionSubmission.current = { files, runId, id: crypto.randomUUID() }
+    }
     setSubmitting(true)
+    setRevisionUpload({ phase: 'sending', progress: null })
     setError('')
     try {
-      const response = await requestForRun(runId, '/revisions', { method: 'POST', body: form })
+      const response = await requestForRun(runId, '/revisions', {
+        method: 'POST', body: form, onUpload: setRevisionUpload,
+        headers: { 'X-ForgeAI-Submission': revisionSubmission.current.id },
+      })
       const accepted = await response.json()
       setUpdateOpen(false)
+      setRevisionUpload(null)
+      revisionSubmission.current = null
       setShowBuildFinish(accepted.id)
       navigate({
         type: 'add-revision', runId, id: accepted.id,
@@ -432,7 +484,7 @@ function App({
       observe(accepted.id, accepted)
       setPollError(null)
     } catch (failure) {
-      if (selected.current?.runId === runId) setError(failure.message)
+      if (selected.current?.runId === runId) setRevisionUpload({ phase: 'failed', error: failure.message })
     } finally {
       setSubmitting(false)
     }
@@ -441,7 +493,7 @@ function App({
   async function download() {
     const runId = activeId
     setDownloading(true)
-    setError('')
+    setDownloadNotice(null)
     try {
       const response = await requestForRun(runId, '/download')
       const url = URL.createObjectURL(await response.blob())
@@ -452,8 +504,9 @@ function App({
       link.click()
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setDownloadNotice({ runId, message: 'Download started. Check your browser’s downloads.' })
     } catch (failure) {
-      if (selected.current?.runId === runId) setError(failure.message)
+      setDownloadNotice({ runId, failed: true, message: failure.message })
     } finally {
       setDownloading(false)
     }
@@ -504,7 +557,7 @@ function App({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: asked, clarification_id: clarificationId }),
     }
-    setAnsweringChat(chatId)
+    setPendingQuestion({ chatId, text: asked })
     setError('')
     try {
       let response
@@ -530,7 +583,7 @@ function App({
       if (failure.status === 404) expire(runId)
       if (selected.current?.chatId === chatId && failure.status !== 404) setError(failure.message)
     } finally {
-      setAnsweringChat(null)
+      setPendingQuestion(null)
     }
   }
 
@@ -559,6 +612,7 @@ function App({
     const versions = new Set(savedAgent.versions.map(({ id }) => id))
     const chats = new Set(savedAgent.chats.map(({ id }) => id))
     if (versions.has(submittedBuild.current?.runId)) submittedBuild.current = null
+    if (versions.has(showBuildFinish)) setShowBuildFinish(null)
     setJobs((previous) => removeEntries(previous, versions))
     setDrafts((previous) => removeEntries(previous, chats))
     setSaveErrors((previous) => removeEntries(previous, versions))
@@ -577,7 +631,7 @@ function App({
   }
 
   function openTestChat() {
-    setShowBuildFinish(null)
+    if (showBuildFinish === activeId) setShowBuildFinish(null)
     if (showChat) {
       questionInput.current?.focus()
       return
@@ -589,13 +643,15 @@ function App({
   function reuseBuildInputs() {
     if (!canReuseInputs) return
     setBuildDraft(submittedBuild.current.inputs)
+    setBuildUpload(null)
+    if (showBuildFinish === activeId) setShowBuildFinish(null)
     navigate({ type: 'build' }, 'overview')
     setPage('builder')
   }
 
   function followNextAction() {
     if (!nextAction?.target) return
-    setShowBuildFinish(null)
+    if (showBuildFinish === activeId) setShowBuildFinish(null)
     const view = runDetailView(nextAction.target)
     setRunDetail({ runId: activeId, view, target: nextAction.target })
     if (view !== runView) dispatch({ type: 'show', view })
@@ -646,7 +702,7 @@ function App({
   }
 
   function changeView(view) {
-    setShowBuildFinish(null)
+    if (showBuildFinish === activeId) setShowBuildFinish(null)
     dispatch({ type: 'show', view })
   }
 
@@ -671,6 +727,7 @@ function App({
   const completed = agentVisible && job?.status === 'completed'
   const versions = agentVisible ? agent.versions : undefined
   const showRun = agentVisible && job && !showChat && (job.status !== 'completed' || justFinished)
+  const returnToRun = resumeRunId && (resumeRunId !== activeId || !showRun) ? () => openVersion(resumeRunId) : undefined
   const versionNumber = (versions?.findIndex(({ id }) => id === activeId) ?? -1) + 1
 
   function renderSidebar(close, trigger) {
@@ -722,7 +779,7 @@ function App({
     <div className="forge-app">
       <Header view="home" go={(destination) => setPage(destination === 'home' ? 'landing' : destination)}
         dark={dark} theme={changeTheme} showWorkspace={Boolean(health)}
-        openExample={() => scrollTo('forge-example')} openHow={() => scrollTo('forge-how')} />
+        onRun={returnToRun} runReady={!runningId} openExample={() => scrollTo('forge-example')} openHow={() => scrollTo('forge-how')} />
       <Landing access={openBuilder} canBuild={Boolean(health)} dark={dark} openExample={() => scrollTo('forge-example', true)} />
       {auth}
     </div>
@@ -739,7 +796,7 @@ function App({
             setPage('workspace')
           }
         }}
-        onRun={!showRun && runningId ? () => openVersion(runningId) : undefined} />
+        onRun={returnToRun} runReady={!runningId} />
       <main className="forge-content" ref={content} tabIndex={-1}>
         <div className={showRun ? 'build-stage' : 'builder-page'}>
           {statusAlerts}
@@ -748,20 +805,29 @@ function App({
             <>
               <RunProgress job={job} error={pollError?.runId === activeId ? pollError.message : null} dark={dark}
                 title={agent.title} sourceCount={job.document_readiness?.usable_files ?? submittedBuild.current?.inputs.files.length}
-                onBuild={openBuilder}>
-                {justFinished && <div className="run-actions">
-                  {job.has_agent && <Button type="button" onClick={openTestChat}>Open test chat</Button>}
-                  <Button type="button" variant="outline" onClick={() => changeView('overview')}>View build results</Button>
-                  {nextAction?.target && <Button type="button" variant="outline" onClick={followNextAction}>{nextAction.label}</Button>}
+                onBuild={openBuilder}
+                readiness={job.status === 'running' && job.document_readiness && (
+                  <details className="run-readiness">
+                    <summary>Source readiness</summary>
+                    <DocumentReadiness report={job.document_readiness} dark={dark} />
+                  </details>
+                )}>
+                {job.status !== 'running' && <div className="run-actions">
+                  {job.status === 'failed' ? (
+                    canReuseInputs ? <Button type="button" onClick={reuseBuildInputs}>Edit original inputs</Button>
+                      : version.parentId ? <Button type="button" onClick={() => openVersion(version.parentId)}>Open previous version</Button>
+                        : <Button type="button" onClick={openBuilder}>Back to builder</Button>
+                  ) : <>
+                    {job.has_agent && <Button variant={needsRecovery ? 'outline' : 'default'} type="button" onClick={openTestChat}>Open test chat</Button>}
+                    <Button type="button" variant={needsRecovery && !nextAction?.target ? 'default' : 'outline'} onClick={() => changeView('overview')}>View build results</Button>
+                    {nextAction?.target && <Button type="button" variant={needsRecovery ? 'default' : 'outline'} onClick={followNextAction}>{nextAction.label}</Button>}
+                    {canReuseInputs && <Button type="button" variant="outline" onClick={reuseBuildInputs}>Edit original inputs</Button>}
+                  </>}
                 </div>}
               </RunProgress>
-              {canReuseInputs && <Button type="button" variant="outline" onClick={reuseBuildInputs}>Edit original inputs</Button>}
-              {job.status !== 'completed' && job.document_readiness && (
-                <DocumentReadiness report={job.document_readiness} dark={dark} />
-              )}
             </>
           ) : ready && !googleGate && (
-            <BuildForm draft={buildDraft} onDraftChange={setBuildDraft} onSubmit={build}
+            <BuildForm draft={buildDraft} onDraftChange={changeBuildDraft} upload={buildUpload} onSubmit={build}
               disabled={Boolean(buildBlockedReason || submitting)} blockedReason={buildBlockedReason}
               submitting={submitting} running={Boolean(runningId)} dark={dark} />
           )}
@@ -777,8 +843,15 @@ function App({
         dark={dark} theme={changeTheme} onHome={() => setPage('landing')} sidebar={renderSidebar}
         view={runView} onView={changeView} views={completed && !justFinished ? { chat: version.hasAgent } : null}
         versions={versions} versionId={activeId} currentId={agent?.currentId} onVersion={openVersion}
-        canDownload={agentVisible && job?.can_download} onDownload={download} downloading={downloading} contentRef={content}>
+        canDownload={agentVisible && job?.can_download} onDownload={download} downloading={downloading} onRun={returnToRun} runReady={!runningId} contentRef={content}>
         {statusAlerts}
+        {downloadNotice && downloadNotice.runId === activeId && (
+          <div className="download-notice" role={downloadNotice.failed ? 'alert' : 'status'}>
+            <span>{downloadNotice.failed ? `Couldn’t download the ZIP. ${downloadNotice.message}` : downloadNotice.message}</span>
+            {downloadNotice.failed && <Button type="button" size="xs" variant="outline" onClick={download}>Retry download</Button>}
+            <Button type="button" size="xs" variant="ghost" onClick={() => setDownloadNotice(null)}>Dismiss</Button>
+          </div>
+        )}
         {sampleOpen ? <PublicSample dark={dark} /> : <>
           {reviewerAccess}
           {ready && !active && <section className="builder-page workspace-empty">
@@ -796,18 +869,20 @@ function App({
               <Button type="button" size="sm" onClick={() => void saveRun(activeId)}>Retry save</Button>
             </p>}
             {!expired && !job && reopenNeeded !== activeId && <p role="status">Reopening the agent…</p>}
-            {reopenNeeded === activeId && <Button type="button" onClick={resumeHistory} disabled={resuming}>
-              {resuming ? 'Reopening…' : 'Retry opening this agent'}
-            </Button>}
+            {reopenNeeded === activeId && (
+              <RecoveryNotice title="Couldn’t reopen this agent" detail="Try again to load its saved documents and results.">
+                <Button type="button" size="sm" disabled={resuming} onClick={resumeHistory}>{resuming ? 'Reopening…' : 'Retry opening'}</Button>
+              </RecoveryNotice>
+            )}
             {completed && showSources && (
               <TabsContent value="sources" className="workspace-pane">
                 <DocumentReadiness report={job.document_readiness} sources={job.requirements?.sources} topics={job.requirements?.topics}
-                  dark={dark} actions={isCurrent && job.can_revise && (
-                    <Button type="button" variant="outline" size="sm" onClick={() => setUpdateOpen(true)} disabled={busy}>Update sources</Button>
+                  dark={dark} loadPreview={loadPreview} actions={isCurrent && job.can_revise && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => { setRevisionUpload(null); setUpdateOpen(true) }} disabled={busy}>Update sources</Button>
                   )} />
                 <RevisionPanel key={activeId} job={job} isCurrent={isCurrent} approved={version.approved}
                   canApprove={version.parentId === agent.currentId} saved={version.stored} busy={busy} submitting={submitting}
-                  onRevise={revise} onApprove={approveRevision} open={updateOpen} onOpenChange={setUpdateOpen} />
+                  onRevise={revise} onApprove={approveRevision} dark={dark} upload={revisionUpload} open={updateOpen} onOpenChange={setUpdateOpen} />
               </TabsContent>
             )}
             {completed && runView === 'overview' && !justFinished && (
@@ -820,10 +895,15 @@ function App({
             )}
             {(expired || (showChat && job?.has_agent && chat)) && (
               <TabsContent value="chat" className="workspace-pane">
-                {expired && canReuseInputs && <Button type="button" variant="outline" onClick={reuseBuildInputs}>Edit original inputs</Button>}
+                {expired && <RecoveryNotice title="This run expired"
+                  detail={turns.length ? 'This conversation is saved. Build a new agent to ask more questions.' : 'Start a new build to run this agent again.'}>
+                  <Button type="button" size="sm" onClick={canReuseInputs ? reuseBuildInputs : openBuilder}>
+                    {canReuseInputs ? 'Edit original inputs' : 'Open builder'}
+                  </Button>
+                </RecoveryNotice>}
                 {!expired && !version.approved && <p role="status" className="chat-draft-note">You’re testing a draft revision. Open Sources to review it.</p>}
                 <AgentChat key={chat?.id} turns={turns} job={job} expired={expired} draft={draft} onDraft={updateDraft}
-                  questionInput={questionInput} onSubmit={ask} answering={answeringChat === chat?.id}
+                  questionInput={questionInput} onSubmit={ask} pendingText={answeringChat === chat?.id ? pendingQuestion?.text : undefined}
                   refilling={refilling.includes(activeId)} disabled={!canStartChat || busy}
                   title={agent.title} version={versionNumber} dark={dark}
                   sourceCount={job?.requirements?.sources?.length ?? 0} onSources={openSources} />

@@ -106,6 +106,8 @@ export function buildProgress(job, pollError) {
 
   return {
     message,
+    isRevision,
+    state,
     detail,
     count: stage === 2 ? count : null,
     steps: STAGES.map((label, index) => ({
@@ -114,4 +116,59 @@ export function buildProgress(job, pollError) {
         : index > stage ? 'pending' : state === 'stopped' ? 'stopped' : 'current',
     })),
   }
+}
+
+const stopLabels = {
+  quality_target: 'Quality target met',
+  no_improvement: 'Best available candidate selected',
+  no_targeted_repair: 'No targeted repair available',
+  iteration_limit: 'Review limit reached',
+  regression_evaluated: 'Earlier checks replayed',
+  eval_generation_incomplete: 'Case preparation ended early',
+  seconds_budget: 'Time limit reached',
+  token_budget: 'Model usage limit reached',
+  cancelled: 'Run cancelled',
+}
+
+export function buildLog(events, isRevision) {
+  const entries = []
+  for (const event of events) {
+    const step = readEvent(event, isRevision)
+    if (step?.count) {
+      const { pass, total, checked } = step.count
+      const item = { pass, label: pass, detail: `${checked} of ${total} cases scored` }
+      if (entries.at(-1)?.pass === pass) entries[entries.length - 1] = item
+      else entries.push(item)
+      continue
+    }
+    const finished = /^(Run|Frozen replay) finished \((.+)\)$/.exec(event)
+    if (finished) {
+      entries.push({
+        label: finished[1] === 'Run' ? 'Evaluation finished' : 'Replay finished',
+        detail: stopLabels[finished[2]] ?? finished[2].replaceAll('_', ' '),
+      })
+      continue
+    }
+    const prepared = /^Validated (\d+) cases \((.+)\)$/.exec(event)
+    if (prepared) {
+      const count = { key: 'validated', label: 'Test cases prepared', detail: `${prepared[1]} validated · ${prepared[2]}` }
+      if (entries.at(-1)?.key === count.key) entries[entries.length - 1] = count
+      else entries.push(count)
+      continue
+    }
+    const received = /^(Inputs|Revised sources) accepted\.$/.exec(event)
+    entries.push({
+      label: received ? 'Files received' : step ? STAGES[step.stage] : 'Run update',
+      detail: received ? (isRevision ? 'Updated files are ready to check.' : 'The brief and documents were accepted.')
+        : step?.detail || event,
+    })
+  }
+  return entries
+}
+
+export function formatRunTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return ''
+  const elapsed = Math.floor(seconds)
+  const minutes = Math.floor(elapsed / 60)
+  return minutes ? `${minutes}m ${String(elapsed % 60).padStart(2, '0')}s` : `${elapsed}s`
 }

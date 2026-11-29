@@ -31,7 +31,8 @@ def google_workspace(monkeypatch):
         (sources / "policy.md").write_bytes((docs / "policy.md").read_bytes())
         (out / "brief.md").write_text(brief, encoding="utf-8")
         write_json(out / "agent.json", AgentDefinition(system_prompt=brief))
-        for name in ("requirements.json", "evals.json", "scorecards.json"):
+        write_json(out / "requirements.json", {"sources": [{"id": "policy", "path": "policy.md"}]})
+        for name in ("evals.json", "scorecards.json"):
             write_json(out / name, {})
         return SimpleNamespace(status="completed", stop_reason="quality_target")
 
@@ -94,6 +95,33 @@ def finish_build(client, headers):
             return path
         time.sleep(0.01)
     raise AssertionError("The test build did not complete.")
+
+
+def test_build_retry_reuses_the_same_job_and_previews_are_account_scoped(google_workspace):
+    _, sign_in = google_workspace
+    alice, alice_headers = sign_in("Alice")
+    bob, bob_headers = sign_in("Bob")
+    retry_headers = {**alice_headers, "X-ForgeAI-Submission": "library-upload-12345678"}
+    path = finish_build(alice, retry_headers)
+    retried = start_build(alice, retry_headers)
+    assert retried.status_code == 202
+    assert retried.json() == {"id": path.rsplit("/", 1)[-1], "status": "completed"}
+
+    endpoint = path + "/source-preview"
+    params = {"source_id": "policy"}
+    preview = alice.get(endpoint, params=params, headers=alice_headers)
+    assert preview.status_code == 200
+    assert preview.headers["cache-control"] == "no-store"
+    assert preview.json() == {
+        "text": "Members may borrow three books.",
+        "location": "Start of file",
+        "truncated": False,
+    }
+    assert bob.get(endpoint, params=params, headers=bob_headers).status_code == 404
+    assert (
+        alice.get(endpoint, params={"source_id": "../policy.md"}, headers=alice_headers).status_code
+        == 404
+    )
 
 
 def test_google_workspace_owns_jobs_and_snapshots(google_workspace, monkeypatch):

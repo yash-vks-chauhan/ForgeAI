@@ -9,6 +9,14 @@ const outcomes = {
   unscored: { label: 'Unscored', icon: Minus },
 }
 
+const emptyFilters = {
+  attention: 'No checks need attention.',
+  fail: 'No checks failed.',
+  unscored: 'No checks are unscored.',
+  pass: 'No checks passed.',
+  all: 'No checks were recorded.',
+}
+
 const nextSteps = {
   retrieval_miss: 'Check that the source contains the required passage, then update the sources and replay this case.',
   prompt_defect: 'Review the expected behavior and the recorded reply. Test the question again after updating the brief.',
@@ -131,8 +139,8 @@ export function BuildResults({ job, onDownload, downloading, onSources, onChat, 
         </div>
         {visible.length > 0 ? <ul className="result-list" aria-label="Evaluation cases">
           {visible.map((row) => <ResultCase key={row.case_id} row={row} section={report?.score ? 'replay' : 'partial'} expectation={job.case_expectations?.[row.case_id]} />)}
-        </ul> : <p className="result-empty">{filter === 'attention' && !attention
-          ? 'No recorded checks need attention.' : 'No case details are available for this outcome.'}</p>}
+        </ul> : <p className="result-empty">{filters.find(([id]) => id === filter)?.[2] === 0
+          ? emptyFilters[filter] : 'Case details are unavailable for this saved run.'}</p>}
         {card && partial && partial.failures.length > 0 && <details className="run-technical-details">
           <summary>Interrupted evaluation cases</summary>
           <ul className="result-list">

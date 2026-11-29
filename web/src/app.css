@@ -71,8 +71,7 @@ body { background: var(--background); color: var(--foreground); }
 .reviewer-access form { margin-top: 8px; }
 .reviewer-access form button { justify-self: start; }
 .run-heading h2 { font-size: clamp(1.7rem,4.6vw,2.5rem); line-height: 1.08; font-weight: 640; letter-spacing: -.05em; }
-.run-progress-log { color: var(--muted-foreground); font-size: .83rem; margin-top: 12px; }
-.run-progress-log ol, .detail-list { margin: 6px 0 0 18px; list-style: revert; }
+.detail-list { margin: 6px 0 0 18px; list-style: revert; }
 .workspace-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 12px; }
 .source-gap { margin-bottom: 9px; }
 .source-readiness, .revision-details { overflow-wrap: anywhere; }
@@ -135,3 +134,86 @@ body { background: var(--background); color: var(--foreground); }
 .build-stage { max-width: 880px; margin-inline: auto; }
 .build-stage > :is(.source-readiness,.workspace-error) { max-width: 704px; margin-inline: auto; }
 .forge-content:focus { outline: none; }
+
+.upload-state, .recovery-notice {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px;
+  padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: 13px; background: var(--proof-source); font-size: .84rem;
+}
+.upload-state-icon {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px;
+  background: var(--secondary); color: var(--foreground);
+}
+.upload-state-icon svg { width: 15px; height: 15px; }
+.upload-state p + p, .recovery-notice p + p {
+  margin-top: 3px !important; line-height: 1.45; color: var(--muted-foreground); overflow-wrap: anywhere;
+}
+.upload-state [data-slot=progress] { height: 3px; max-width: 280px; margin-top: 8px; }
+.recovery-actions { margin-top: 9px; }
+.recovery-actions button { border-radius: 99px; }
+.workspace-main .recovery-notice { margin-bottom: 12px; }
+.run-details .recovery-notice { margin-top: 14px; }
+.run-page { align-items: start; }
+.run-art { overflow: hidden; }
+.build-backdrop { position: absolute; inset: 0; pointer-events: none; }
+.build-backdrop .dither-container { opacity: .46; mask-image: radial-gradient(ellipse at 52% 55%, #000, transparent 83%); }
+.build-backdrop:not(:has(canvas[data-live=true])) {
+  background-image: radial-gradient(circle, var(--document-dot) .5px, transparent 1px);
+  background-size: 5px 5px; opacity: .4;
+  mask-image: radial-gradient(ellipse at 55% 56%, #000, transparent 74%);
+}
+.run-meter { display: flex; align-items: center; gap: 11px; margin-block: 20px 10px; }
+.run-details .run-meter .run-progress { flex: 1; margin: 0; }
+.run-meter > span { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.run-meter svg { width: 13px; height: 13px; }
+.run-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 10px; margin-block: 12px; }
+.run-resume p { font-size: .82rem; color: var(--muted-foreground); }
+.run-resume button { border-radius: 99px; }
+.run-details > .run-actions { margin-top: 14px; }
+.run-actions button { border-radius: 99px; }
+.run-disclosures { display: grid; gap: 6px; margin-top: 11px; }
+.run-progress-log, .run-readiness {
+  border: 1px solid var(--border); border-radius: 12px; background: var(--proof-source); font-size: .81rem;
+}
+.results-page + .run-progress-log { margin-top: 11px; }
+.run-progress-log > summary, .run-readiness > summary {
+  padding: 9px 11px; cursor: pointer; font-weight: 540; border-radius: 10px;
+}
+.run-progress-log > summary { display: flex; align-items: center; gap: 8px; list-style: none; }
+.run-progress-log > summary::-webkit-details-marker { display: none; }
+.run-progress-log > summary svg { width: 15px; height: 15px; color: var(--muted-foreground); }
+.run-progress-log > summary svg:last-child { margin-inline-start: auto; transition: transform 170ms ease; }
+.run-progress-log[open] > summary svg:last-child { transform: rotate(180deg); }
+.run-readiness .source-readiness { padding: 8px 12px 12px; }
+.run-timeline {
+  list-style: none; overflow-y: auto; max-block-size: 230px; margin: 2px 12px 7px 16px;
+  padding: 0 6px 0 11px; border-inline-start: 1px solid var(--border); scrollbar-width: thin;
+}
+.run-timeline li { position: relative; padding: 4px 8px 8px 0; }
+.run-timeline li::before {
+  content: ''; position: absolute; inset-inline-start: -9px; top: 10px;
+  border-radius: 50%; width: 6px; height: 6px; background: var(--muted-foreground);
+}
+.run-timeline li strong { font-size: .79rem; font-weight: 600; }
+.run-timeline li p, .run-raw-events { color: var(--muted-foreground); overflow-wrap: anywhere; }
+.run-raw-events { margin: 5px 11px 9px; border-top: 1px solid var(--border); padding-top: 7px; }
+.run-raw-events ol { list-style: decimal; max-block-size: 185px; overflow-y: auto; padding-left: 21px; scrollbar-width: thin; }
+.source-dialog { max-height: 90dvh; overflow-y: auto; }
+.source-dialog .revision-upload { gap: 13px; }
+.source-dialog .drop-zone { grid-template-columns: auto minmax(0, 1fr); padding: 11px; }
+.source-dialog .drop-zone .choose-files { grid-column: 2; justify-self: start; }
+.source-dialog .source-art { width: 41px; height: 41px; }
+.local-pdf { display: block; width: 100%; height: min(380px, 48dvh); border: 1px solid var(--border); border-radius: 8px; }
+.build-source-preview a { display: inline-block; margin-top: 6px; text-decoration: underline; }
+.indexed-preview > p { font-size: .82rem; color: var(--muted-foreground); }
+.download-notice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; margin-bottom: 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--proof-source); font-size: .83rem;
+}
+.download-notice > span { margin-inline-end: auto; min-width: 0; overflow-wrap: anywhere; }
+.chat-pending { display: flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: .85rem; }
+.history-item-heading .chat-link > span { display: block; }
+@media (max-width: 540px) {
+  .run-page { padding-block-start: 20px; }
+  .run-resume { justify-content: start; }
+}
