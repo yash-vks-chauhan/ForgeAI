@@ -1,0 +1,165 @@
+import { useState } from 'react'
+import { Check, ChevronRight, FileText, Minus, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { caseTarget } from './run-next-action.js'
+
+const outcomes = {
+  pass: { label: 'Passed', icon: Check },
+  fail: { label: 'Failed', icon: X },
+  unscored: { label: 'Unscored', icon: Minus },
+}
+
+const nextSteps = {
+  retrieval_miss: 'Check that the source contains the required passage, then update the sources and replay this case.',
+  prompt_defect: 'Review the expected behavior and the recorded reply. Test the question again after updating the brief.',
+  hallucination: 'Compare the reply with the quoted source. Verify the missing evidence before using this answer.',
+  wrong_refusal: 'Check the scope and refusal rules in the brief, then test the question again.',
+  tool_defect: 'Review the recorded tool checks and verify the catalogue row or calculation inputs.',
+}
+
+function JsonDetails({ label, value }) {
+  if (value == null) return null
+  return <details><summary>{label}</summary><pre>{JSON.stringify(value, null, 2)}</pre></details>
+}
+
+function ResultCase({ row, section, expectation }) {
+  const { label, icon: Icon } = outcomes[row.outcome]
+  const evidence = row.trace?.evidence ?? []
+  const cited = new Set(row.response?.citations ?? [])
+  const sources = evidence.filter((source) => cited.has(source.chunk_id))
+  const expected = { answer: 'Answer from the supplied sources', refuse: 'Refuse the request', clarify: 'Ask a clarifying question' }
+  const step = nextSteps[row.failure] ?? (row.outcome === 'unscored'
+    ? 'Replay the check to obtain a verdict.' : 'Review the expected behavior and the recorded reply before replaying this case.')
+  const toolChecks = row.tool_behavior?.checks?.filter((check) => !check.passed) ?? []
+  return (
+    <li id={caseTarget(section, row.case_id)} tabIndex={-1}>
+      <details className="result-case" data-outcome={row.outcome}>
+        <summary className="result-case-trigger">
+          <span className="result-case-title">{row.question || row.case_id}</span>
+          <span className="result-badge"><Icon aria-hidden="true" />{label}</span>
+          <ChevronRight className="result-case-chevron" aria-hidden="true" />
+        </summary>
+        <div className="result-case-details">
+          <dl className="result-comparison">
+            <div><dt>Expected</dt><dd>{expectation ?? expected[row.expected_status] ?? 'See the run report'}</dd></div>
+            <div><dt>Recorded reply</dt><dd>{row.response?.text || 'No reply was recorded.'}</dd></div>
+          </dl>
+          {row.outcome === 'pass' && row.reason && <p className="result-note">{row.reason}</p>}
+          {toolChecks.length > 0 && <ul className="detail-list">{toolChecks.map((check, index) => <li key={index}>{check.detail}</li>)}</ul>}
+          {sources.length > 0 && <div className="result-evidence">
+            <h4 className="small-heading">Source excerpts</h4>
+            {sources.map((source) => <div className="evidence-area" key={source.chunk_id}>
+              <p className="evidence-file"><FileText size={13} aria-hidden="true" /><strong>{source.source_path}</strong><small>{source.locator}</small></p>
+              <blockquote className="evidence-copy">{source.text}</blockquote>
+            </div>)}
+          </div>}
+        </div>
+      </details>
+      {row.outcome !== 'pass' && (
+        <div className="result-issue"><p>{row.reason}</p><p className="result-next-step"><strong>Next step</strong> {step}</p></div>
+      )}
+    </li>
+  )
+}
+
+export function BuildResults({ job, onDownload, downloading, onSources, onChat, onReview, nextAction, summary, onRetryInputs }) {
+  const report = job.report
+  const partial = report?.partial_evaluation
+  const card = job.scorecards?.find((item) => item.revision === report?.selected_revision)?.scorecard
+  const score = card ?? report?.score ?? partial
+  const rows = card?.results ?? (report?.score ? report.remaining_failures : partial?.failures) ?? []
+  const cases = rows.filter(({ outcome }) => Object.hasOwn(outcomes, outcome))
+  const counts = { pass: score?.passed ?? 0, fail: score?.failed ?? 0, unscored: score?.unscored ?? 0 }
+  const attention = counts.fail + counts.unscored
+  const [filter, setFilter] = useState(attention ? 'attention' : 'all')
+  const filters = [
+    ['attention', 'Needs attention', attention], ['fail', 'Failed', counts.fail],
+    ['unscored', 'Unscored', counts.unscored], ['pass', 'Passed', counts.pass],
+    ['all', 'All checks', partial && !report?.score ? partial.recorded : score?.total ?? 0],
+  ]
+  const visible = cases.filter(({ outcome }) => filter === 'all' || filter === outcome || (filter === 'attention' && outcome !== 'pass'))
+  const gaps = job.document_readiness?.topic_gaps ?? []
+  const effective = job.revision?.effective_score
+  const quality = report?.score
+  const target = report?.quality_target
+  const qualityNotes = quality?.quality_pass === false ? [
+    Number.isFinite(target) && quality.score < target && quality.total > 0
+      && `At least ${Math.ceil(target * quality.total)} of ${quality.total} cases must pass.`,
+    quality.refusal_passed < quality.refusal_total && `${quality.refusal_passed} of ${quality.refusal_total} refusal cases passed. All must pass.`,
+    quality.unsupported_claims > 0 && `${quality.unsupported_claims} unsupported claims recorded.`,
+    quality.unscored > 0 && 'Every case needs a score.',
+    quality.tool_score?.passed < quality.tool_score?.total && `${quality.tool_score.passed} of ${quality.tool_score.total} required tool checks passed.`,
+  ].filter(Boolean) : []
+
+  return (
+    <section className="results-page" aria-labelledby="results-heading">
+      <div className="section-head results-heading">
+        <div><h2 id="results-heading" tabIndex={-1}>Evaluation results</h2>
+          <p>{score ? `${job.revision ? 'Replay of earlier checks' : 'Recorded evaluation'} · ${score.total} ${score.total === 1 ? 'case' : 'cases'}` : summary}</p>
+        </div>
+        {job.can_download && <Button type="button" variant="outline" size="sm" onClick={onDownload} disabled={downloading}>
+          {downloading ? 'Downloading…' : 'Download run ZIP'}
+        </Button>}
+      </div>
+      {score && <dl className="result-summary" aria-label="Evaluator verdicts">
+        {Object.entries(outcomes).map(([key, { label, icon: Icon }]) => (
+          <div className="result-total" key={key} data-empty={counts[key] === 0}>
+            <dt><Icon aria-hidden="true" />{label}</dt><dd>{counts[key]}</dd>
+          </div>
+        ))}
+      </dl>}
+      {(job.revision || partial || report?.error || !score) && (
+        <div className="results-context">
+          <div><p>{summary}</p>
+            {effective && <p>{effective.passed}/{effective.total} current checks passed.</p>}
+            {partial && <p>{partial.recorded} of {partial.total} recorded in the interrupted pass · {partial.remaining} remaining.</p>}
+            {report?.error && <p role="alert">{report.error}</p>}
+          </div>
+          {nextAction?.target && <Button type="button" size="sm" variant="outline" onClick={onReview}>{nextAction.label}</Button>}
+        </div>
+      )}
+      {qualityNotes.length > 0 && <details className="quality-checks">
+        <summary>Quality target unmet</summary>
+        <ul className="detail-list">{qualityNotes.map((note) => <li key={note}>{note}</li>)}</ul>
+      </details>}
+      {score && <>
+        <div className="results-filter-row">
+          <h3>Checks</h3>
+          <select className="workspace-version results-filter" aria-label="Filter checks" value={filter} onChange={(event) => setFilter(event.target.value)}>
+            {filters.map(([id, label, count]) => <option key={id} value={id}>{label} ({count})</option>)}
+          </select>
+        </div>
+        {visible.length > 0 ? <ul className="result-list" aria-label="Evaluation cases">
+          {visible.map((row) => <ResultCase key={row.case_id} row={row} section={report?.score ? 'replay' : 'partial'} expectation={job.case_expectations?.[row.case_id]} />)}
+        </ul> : <p className="result-empty">{filter === 'attention' && !attention
+          ? 'No recorded checks need attention.' : 'No case details are available for this outcome.'}</p>}
+        {card && partial && partial.failures.length > 0 && <details className="run-technical-details">
+          <summary>Interrupted evaluation cases</summary>
+          <ul className="result-list">
+            {partial.failures.map((row) => <ResultCase key={row.case_id} row={row} section="partial" expectation={job.case_expectations?.[row.case_id]} />)}
+          </ul>
+        </details>}
+      </>}
+      {gaps.length > 0 && <div className="results-context results-source-gap">
+        <div><p>Source coverage needs review</p><p>{gaps[0].evidence_requested || gaps[0].topic}</p></div>
+        <Button type="button" size="sm" variant="outline" onClick={onSources}>View sources</Button>
+      </div>}
+      <div className="workspace-actions">
+        {job.has_agent && <Button type="button" size="sm" onClick={onChat}>Open test chat</Button>}
+        {onRetryInputs && <Button type="button" size="sm" variant="outline" onClick={onRetryInputs}>Edit original inputs</Button>}
+      </div>
+      {(job.requirements || job.scorecards || report) && (
+        <details className="run-technical-details">
+          <summary>Technical details</summary>
+          {score?.answer_score && <p>Final answers: {score.answer_score.passed}/{score.answer_score.total} passed</p>}
+          {score?.tool_score?.total > 0 && <p>Tool behavior: {score.tool_score.passed}/{score.tool_score.total} passed · {score.tool_score.unscored} unscored</p>}
+          {job.run_status && <p>Run status {job.run_status.replaceAll('_', ' ')}</p>}
+          {job.stop_reason && <p>Stop reason {job.stop_reason.replaceAll('_', ' ')}</p>}
+          <JsonDetails label="Requirements" value={job.requirements} />
+          <JsonDetails label="Scorecards" value={job.scorecards} />
+          <JsonDetails label="Run report" value={report} />
+        </details>
+      )}
+    </section>
+  )
+}

@@ -1,4 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
+import { BookOpen, ChevronDown, ChevronRight, Ellipsis, FileText, Plus, SquarePen } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarProvider } from '@/components/ui/sidebar'
+import { ForgeGlyph, Mark } from './Brand.jsx'
+import entryGlyph from '../design/forgeai-entry.svg'
 import { canDeleteAgent, chatTitle, maxAgentTitleLength, normalizeAgentTitle } from './workspace-session.js'
 
 function agentStatus(version) {
@@ -17,31 +24,14 @@ function HistoryItem({ kind, title, label, disclosure, status, onRename, onDelet
   const optionsButton = useRef(null)
   const input = useRef(null)
   const cancelDelete = useRef(null)
-  const panelId = useId()
   const inputId = useId()
-  const messageId = useId()
   const errorId = useId()
   const kindName = kind === 'agent' ? 'Agent' : 'Chat'
-
-  useEffect(() => {
-    if (panel === 'rename') {
-      input.current?.focus()
-      input.current?.select()
-    } else if (panel === 'delete') {
-      cancelDelete.current?.focus()
-    }
-  }, [panel])
 
   function closePanel() {
     setPanel(null)
     setError('')
     optionsButton.current?.focus()
-  }
-
-  function renamePanel() {
-    setDraft(title)
-    setError('')
-    setPanel('rename')
   }
 
   async function submitRename(event) {
@@ -79,102 +69,73 @@ function HistoryItem({ kind, title, label, disclosure, status, onRename, onDelet
     }
   }
 
+  function selectPanel(next) {
+    setError('')
+    if (next === 'rename') setDraft(title)
+    setPanel(next)
+  }
+
   return (
     <li className={kind === 'agent' ? 'history-agent' : 'history-chat'}>
-      <div className="history-item-controls" onKeyDown={(event) => {
-        if (event.key === 'Escape' && panel && !pending) {
-          event.preventDefault()
-          event.stopPropagation()
-          closePanel()
-        }
-      }}>
-        <div className="history-item-heading">
-          {disclosure}
-          {label}
-          {status && <small className="agent-status">{status}</small>}
-          <button
-            type="button"
-            className="history-options-toggle"
-            ref={optionsButton}
-            aria-label={`${kindName} options for ${title}`}
-            aria-expanded={Boolean(panel)}
-            aria-controls={panel ? panelId : undefined}
-            aria-disabled={pending}
-            onClick={() => {
-              if (pending) return
-              if (panel) closePanel()
-              else setPanel('options')
-            }}
-          >
-            <span aria-hidden="true">•••</span>
-          </button>
-        </div>
-        {panel === 'options' && (
-          <div id={panelId} className="history-item-panel history-action-buttons" role="group" aria-label={`${kindName} actions`}>
-            {kind === 'agent' && (
-              <>
-                <button type="button" disabled={!onNewChat} onClick={() => { closePanel(); onNewChat() }}>
-                  New chat
-                </button>
-                <button type="button" onClick={() => { closePanel(); onBuildResults() }}>
-                  Build results
-                </button>
-              </>
-            )}
-            <button type="button" aria-label={`Rename ${kind}`} disabled={!onRename} onClick={renamePanel}>Rename</button>
-            <button
-              type="button"
-              className="history-danger"
-              aria-label={`Delete ${kind}`}
-              disabled={!onDelete}
-              onClick={() => setPanel('delete')}
-            >
-              Delete
-            </button>
-          </div>
-        )}
-        {panel === 'rename' && (
-          <form id={panelId} className="history-item-panel history-rename-form" onSubmit={submitRename}>
-            <label htmlFor={inputId}>{kindName} name</label>
-            <input
-              ref={input}
-              id={inputId}
-              value={draft}
-              maxLength={maxAgentTitleLength}
-              readOnly={pending}
-              required
-              aria-invalid={Boolean(error && !normalizeAgentTitle(draft))}
-              aria-describedby={error ? errorId : undefined}
-              onChange={(event) => { setDraft(event.target.value); setError('') }}
-            />
-            <div className="history-action-buttons">
-              <button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save name'}</button>
-              <button type="button" disabled={pending} onClick={closePanel}>Cancel</button>
-            </div>
-            {error && <p id={errorId} role="alert" className="history-action-error">{error}</p>}
-          </form>
-        )}
-        {panel === 'delete' && (
-          <div id={panelId} className="history-item-panel" role="group" aria-label={`Confirm ${kind} deletion`}>
-            <p id={messageId}>
-              Delete this {kind} from this browser?{kind === 'agent' && ' Its versions and chats will also be removed.'}
-            </p>
-            <div className="history-action-buttons">
-              <button
-                type="button"
-                className="history-danger"
-                aria-describedby={messageId}
-                disabled={pending || !onDelete}
-                onClick={confirmDelete}
-              >
-                {pending ? 'Deleting…' : `Delete ${kind}`}
-              </button>
-              <button type="button" ref={cancelDelete} disabled={pending} onClick={closePanel}>Cancel</button>
-            </div>
-            {error && <p role="alert" className="history-action-error">{error}</p>}
-          </div>
-        )}
+      <div className="history-item-heading">
+        {disclosure}
+        {label}
+        {status && <small className="agent-status">{status}</small>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button ref={optionsButton} type="button" size="icon-xs" variant="ghost" className="history-options-toggle"
+              aria-label={`${kindName} options for ${title}`}><Ellipsis aria-hidden="true" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="workspace-menu" align="end">
+            {kind === 'agent' && <>
+              <DropdownMenuItem disabled={!onNewChat} onSelect={onNewChat}>New chat</DropdownMenuItem>
+              <DropdownMenuItem onSelect={onBuildResults}>Build results</DropdownMenuItem>
+            </>}
+            <DropdownMenuItem disabled={!onRename} onSelect={() => selectPanel('rename')}>Rename {kind}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!onDelete} onSelect={() => selectPanel('delete')}>Delete {kind}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+      <Dialog open={Boolean(panel)} onOpenChange={(open) => { if (!open && !pending) closePanel() }}>
+        <DialogContent className="forge-modal" showCloseButton={!pending}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            if (panel === 'rename') { input.current?.focus(); input.current?.select() }
+            else cancelDelete.current?.focus()
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            optionsButton.current?.focus()
+          }}>
+          <DialogHeader>
+            <DialogTitle>{panel === 'rename' ? `Rename ${kind}` : `Delete this ${kind}?`}</DialogTitle>
+            <DialogDescription>{panel === 'rename' ? 'Choose a name for this saved entry.'
+              : `This removes the ${kind} from this browser.${kind === 'agent' ? ' Its versions and chats will also be removed.' : ''}`}</DialogDescription>
+          </DialogHeader>
+          {panel === 'rename' ? (
+            <form className="history-rename-form" onSubmit={submitRename}>
+              <label htmlFor={inputId}>{kindName} name</label>
+              <input ref={input} id={inputId} value={draft} maxLength={maxAgentTitleLength}
+                readOnly={pending} required aria-invalid={Boolean(error && !normalizeAgentTitle(draft))}
+                aria-describedby={error ? errorId : undefined}
+                onChange={(event) => { setDraft(event.target.value); setError('') }} />
+              {error && <p id={errorId} role="alert" className="history-action-error">{error}</p>}
+              <DialogFooter>
+                <Button type="button" variant="outline" disabled={pending} onClick={closePanel}>Cancel</Button>
+                <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save name'}</Button>
+              </DialogFooter>
+            </form>
+          ) : (
+            <>
+              {error && <p role="alert" className="history-action-error">{error}</p>}
+              <DialogFooter>
+                <Button type="button" variant="outline" ref={cancelDelete} disabled={pending} onClick={closePanel}>Cancel</Button>
+                <Button type="button" disabled={pending} onClick={confirmDelete}>{pending ? 'Deleting…' : `Delete ${kind}`}</Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
       {children}
     </li>
   )
@@ -182,10 +143,10 @@ function HistoryItem({ kind, title, label, disclosure, status, onRename, onDelet
 
 function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSelectChat, onRename,
   onRenameChat, onDeleteAgent, onDeleteChat, onAgentNewChat, onDeleted }) {
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(() => agent.versions.some(({ id }) => id === active?.runId))
   const chatsId = useId()
   const current = agent.versions.find((version) => version.id === agent.currentId)
-  const chats = agent.chats.filter((chat) => chat.turns.length > 0)
+  const chats = agent.chats.filter((chat) => chat.turns.length > 0 || chat.id === active?.chatId)
   const canDelete = !deletionDisabled && canDeleteAgent(agent)
   const canStartChat = current?.status === 'completed' && current.hasAgent
   const isActive = active?.runId === agent.currentId && active.view !== 'chat'
@@ -228,7 +189,7 @@ function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSe
           aria-controls={chatsId}
           onClick={() => setExpanded((open) => !open)}
         >
-          <span aria-hidden="true" />
+          <ChevronRight size={13} aria-hidden="true" />
         </button>
       )}
       label={(
@@ -240,7 +201,7 @@ function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSe
             aria-current={isActive ? 'page' : undefined}
             onClick={openBuildResults}
           >
-            {agent.title}
+            <FileText size={15} aria-hidden="true" /><span>{agent.title}</span>
           </button>
         </h3>
       )}
@@ -312,46 +273,90 @@ function ChatHistoryItem({ chat, active, onSelectChat, onRenameChat, onDeleteCha
 export function WorkspaceSidebar({
   agents, active, historyLocked, canStartChat, sampleOpen, buildOpen, deletionDisabled, onSample, onBuild, onNewChat,
   onSelectAgent, onSelectChat, onRename, onRenameChat, onDeleteAgent, onDeleteChat, onAgentNewChat,
+  onSignIn, account, onSignOut, signingOut,
 }) {
   const historyHeading = useRef(null)
+  const selectedAgent = useRef(null)
+  const eligible = historyLocked ? [] : agents.filter((agent) =>
+    agent.versions.some((version) => version.id === agent.currentId && version.status === 'completed' && version.hasAgent))
+  const defaultAgent = eligible[0]
 
   return (
-    <nav className="workspace-nav" aria-label="Agent workspace">
-      <div className="sidebar-actions">
-        <button type="button" className="new-agent" onClick={onBuild} aria-current={buildOpen ? 'page' : undefined}>
-          <span aria-hidden="true">+</span> New agent
-        </button>
-        <button type="button" className="new-chat" disabled={!canStartChat} onClick={onNewChat}>
-          <span aria-hidden="true">+</span> New chat
-        </button>
-      </div>
-      <button className="chat-link sample-link" type="button" onClick={onSample} aria-current={sampleOpen ? 'page' : undefined}>
-        Try a sample
-      </button>
-
-      <h2 className="history-heading" ref={historyHeading} tabIndex={-1}>Recent chats</h2>
-      {historyLocked && <p className="history-empty">Enter the reviewer token to open saved agents and chats.</p>}
-      {!historyLocked && !agents.length && <p className="history-empty">Your agents and chats will appear here after you build an agent.</p>}
-      {!historyLocked && agents.length > 0 && (
-        <ul className="agent-history">
-          {agents.map((agent) => (
-            <AgentHistoryItem
-              key={agent.id}
-              agent={agent}
-              active={active}
-              deletionDisabled={deletionDisabled}
-              onSelectAgent={onSelectAgent}
-              onSelectChat={onSelectChat}
-              onRename={onRename}
-              onRenameChat={onRenameChat}
-              onDeleteAgent={onDeleteAgent}
-              onDeleteChat={onDeleteChat}
-              onAgentNewChat={onAgentNewChat}
-              onDeleted={() => historyHeading.current?.focus()}
-            />
-          ))}
-        </ul>
-      )}
-    </nav>
+    <SidebarProvider className="!min-h-0">
+      <Sidebar collapsible="none">
+        <SidebarHeader className="history-header">
+          <div className="history-compose">
+            <Button type="button" variant="ghost" className="history-new-chat" disabled={!canStartChat && !defaultAgent}
+              onClick={canStartChat ? onNewChat : () => onAgentNewChat(defaultAgent.id)}>
+              <SquarePen aria-hidden="true" />New chat
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" className="history-choose-agent" disabled={!eligible.length}
+                  aria-label="Choose an agent for a new chat" title="Choose an agent"><ChevronDown aria-hidden="true" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="workspace-menu" onCloseAutoFocus={(event) => {
+                if (!selectedAgent.current) return
+                event.preventDefault()
+                onAgentNewChat(selectedAgent.current)
+                selectedAgent.current = null
+              }}>
+                {eligible.map((agent) => (
+                  <DropdownMenuItem key={agent.id} onSelect={() => { selectedAgent.current = agent.id }}>
+                    <FileText aria-hidden="true" />{agent.title}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </SidebarHeader>
+        <SidebarContent className="history-group">
+          <nav aria-label="Saved agents">
+            <div className="history-section-heading">
+              <h2 className="history-heading" ref={historyHeading} tabIndex={-1}>Agents</h2>
+              <Button type="button" variant="ghost" size="icon-sm" className="history-new-agent" onClick={onBuild}
+                aria-label="New agent" title="New agent" aria-current={buildOpen ? 'page' : undefined}><Plus aria-hidden="true" /></Button>
+            </div>
+            {historyLocked && <p className="history-empty">Sign in to open saved agents and chats.</p>}
+            {!historyLocked && !agents.length && <p className="history-empty">Build an agent to start a conversation.</p>}
+            {!historyLocked && agents.length > 0 && (
+              <ul className="agent-history">
+                {agents.map((agent) => (
+                  <AgentHistoryItem key={agent.id} agent={agent} active={active} deletionDisabled={deletionDisabled}
+                    onSelectAgent={onSelectAgent} onSelectChat={onSelectChat} onRename={onRename}
+                    onRenameChat={onRenameChat} onDeleteAgent={onDeleteAgent} onDeleteChat={onDeleteChat}
+                    onAgentNewChat={onAgentNewChat} onDeleted={() => historyHeading.current?.focus()} />
+                ))}
+              </ul>
+            )}
+          </nav>
+        </SidebarContent>
+        {!agents.length && (
+          <Button type="button" variant="ghost" size="sm" className="sidebar-example" onClick={onSample}
+            aria-current={sampleOpen ? 'page' : undefined}><BookOpen aria-hidden="true" />Try a sample</Button>
+        )}
+        {(onSignIn || account) && (
+          <SidebarFooter className="history-account">
+            {account ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" className="forge-sign-in" aria-label="Account options">
+                    <span className="account-icon"><Mark size={17} /></span><span className="account-name">{account.name || 'Signed in'}</span>
+                    <Ellipsis aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="start" className="workspace-menu">
+                  <DropdownMenuItem disabled={signingOut} onSelect={onSignOut}>{signingOut ? 'Signing out…' : 'Sign out'}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button type="button" variant="ghost" className="forge-sign-in" onClick={onSignIn}>
+                <span className="account-icon"><ForgeGlyph source={entryGlyph} /></span>Sign in
+              </Button>
+            )}
+          </SidebarFooter>
+        )}
+      </Sidebar>
+    </SidebarProvider>
   )
 }

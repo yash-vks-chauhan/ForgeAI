@@ -1,17 +1,27 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { CircleAlert } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { TabsContent } from '@/components/ui/tabs'
+import { Header, FileRow } from './Brand.jsx'
+import { WorkspaceFrame } from './WorkspaceFrame.jsx'
+import { BuildResults } from './BuildResults.jsx'
+import graphiteDocuments from '../design/forgeai-source-documents.svg'
+import silverDocuments from '../design/forgeai-source-documents-dark.svg'
 import { createRoot } from 'react-dom/client'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 import { AgentChat } from './AgentChat.jsx'
 import { WorkspaceSidebar } from './WorkspaceSidebar.jsx'
 import { agentTitle, findAgent } from './workspace-session.js'
 import { useWorkspace } from './workspace-storage.js'
-import { PublicSample } from './PublicSample.jsx'
+import { Landing, PublicSample } from './PublicSample.jsx'
 import { BuildForm } from './BuildForm.jsx'
 import { RevisionPanel } from './RevisionPanel.jsx'
 import { RunProgress } from './RunProgress.jsx'
 import { GoogleSignIn, googleSessionUser } from './GoogleSignIn.jsx'
-import { caseTarget, nextRunAction, runDetailView, runSummary } from './run-next-action.js'
+import { nextRunAction, runDetailView, runSummary } from './run-next-action.js'
 import './styles.css'
+import './app.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
@@ -28,35 +38,32 @@ async function apiRequest(path, token, options = {}) {
   return response
 }
 
-function JsonDetails({ label, value }) {
-  if (value == null) return null
-  return (
-    <details>
-      <summary>{label}</summary>
-      <pre>{JSON.stringify(value, null, 2)}</pre>
-    </details>
-  )
-}
-
-function DocumentReadiness({ report, sources = [], topics = [] }) {
+function DocumentReadiness({ report, sources = [], topics = [], dark, actions }) {
   const {
     coverage_reviewed, usable_files, duplicate_files = [], pdf_page_issues = [], skipped_inputs = [],
   } = report || {}
   const topicGaps = report?.topic_gaps ?? topics.filter(({ status }) => status === 'unsupported')
   return (
-    <section aria-labelledby="readiness-heading">
-      <h2 id="readiness-heading" tabIndex={-1}>Document readiness</h2>
-      {Number.isInteger(usable_files) && <p>{usable_files} {usable_files === 1 ? 'file' : 'files'} usable for indexing.</p>}
-      {sources.length > 0 && (
-        <>
-          <h3>Source files</h3>
-          <ul className="indexed-sources">
-            {sources.map(({ id, path, kind }) => (
-              <li key={id || path}><strong>{path}</strong>{kind && <span>{kind === 'source_policy' ? 'Source catalogue' : kind.toUpperCase()}</span>}</li>
-            ))}
-          </ul>
-        </>
-      )}
+    <section className="source-readiness" aria-labelledby="readiness-heading">
+      <div className="section-head workspace-source-heading">
+        <div><img src={dark ? silverDocuments : graphiteDocuments} width={34} height={34} alt="" /><h2 id="readiness-heading" tabIndex={-1}>Source documents</h2></div>
+        {actions}
+      </div>
+      {topicGaps.length > 0 && <Alert className="source-gap">
+        <CircleAlert aria-hidden="true" />
+        <AlertTitle>{topicGaps.length === 1 ? topicGaps[0].topic : 'Source coverage needs review'}</AlertTitle>
+        <AlertDescription>{topicGaps.length === 1
+          ? topicGaps[0].evidence_requested || topicGaps[0].reason
+          : `Add evidence for ${topicGaps.length} topics in the brief.`}</AlertDescription>
+      </Alert>}
+      {sources.length > 0 && <ul className="document-list" aria-label="Indexed source documents">
+        {sources.map(({ id, path, kind }) => (
+          <FileRow key={id || path} name={path} type={kind === 'source_policy' ? 'JSON' : undefined}>
+            <span className="document-status">{kind === 'source_policy' ? 'Source catalogue' : 'Indexed'}</span>
+          </FileRow>
+        ))}
+      </ul>}
+      {Number.isInteger(usable_files) && sources.length === 0 && <p>{usable_files} {usable_files === 1 ? 'file' : 'files'} usable for indexing.</p>}
       {!report && sources.length === 0 && topicGaps.length === 0 && <p>Source details are unavailable for this run.</p>}
       {duplicate_files.length > 0 && (
         <>
@@ -78,7 +85,7 @@ function DocumentReadiness({ report, sources = [], topics = [] }) {
           <ul>{skipped_inputs.map(({ path, reason, action }) => <li key={`${path}:${reason}`}>{path}. {reason} {action}</li>)}</ul>
         </>
       )}
-      {topicGaps.length > 0 && (
+      {topicGaps.length > 1 && (
         <>
           <h3>Topic coverage to review</h3>
           <p>ForgeAI could not verify supporting evidence for {topicGaps.length === 1 ? 'this topic' : 'these topics'} during the build.</p>
@@ -96,140 +103,8 @@ function DocumentReadiness({ report, sources = [], topics = [] }) {
   )
 }
 
-function EvaluationScore({ score, target }) {
-  if (!score) return null
-  const qualityKnown = typeof score.quality_pass === 'boolean'
-  const unmet = []
-  if (qualityKnown && !score.quality_pass) {
-    if (score.total === 0) unmet.push('The evaluation has no cases.')
-    if (Number.isFinite(target) && Number.isFinite(score.score) && score.score < target && score.total > 0) {
-      unmet.push(`At least ${Math.ceil(target * score.total)} of ${score.total} cases must pass.`)
-    }
-    if (score.refusal_passed < score.refusal_total) {
-      unmet.push(`Only ${score.refusal_passed} of ${score.refusal_total} refusal cases passed. All refusal cases must pass.`)
-    }
-    if (score.unsupported_claims > 0) {
-      unmet.push(`${score.unsupported_claims} unsupported ${score.unsupported_claims === 1 ? 'claim was' : 'claims were'} recorded.`)
-    }
-    if (score.unscored > 0) unmet.push('Every case needs a score.')
-    if (score.tool_score?.passed < score.tool_score?.total) {
-      unmet.push(`Only ${score.tool_score.passed} of ${score.tool_score.total} required tool cases passed.`)
-    }
-  }
-  return (
-    <>
-      <p className="score-summary">
-        <span><strong>{score.passed}/{score.total} passed</strong> · {score.unscored} unscored</span>
-        {qualityKnown && (
-          <span className={`quality-status ${score.quality_pass ? 'quality-met' : 'quality-unmet'}`}>
-            {score.quality_pass ? 'Quality target met' : 'Quality target unmet'}
-          </span>
-        )}
-      </p>
-      {unmet.length > 0 && <ul className="quality-reasons">{unmet.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
-    </>
-  )
-}
-
-function EvaluationDetails({ report }) {
-  const score = report?.score
-  const partial = report?.partial_evaluation
-  const failures = report?.remaining_failures || []
-  return (
-    <>
-      <EvaluationScore score={score} target={report?.quality_target} />
-      {score?.answer_score && <p>Final answers: {score.answer_score.passed}/{score.answer_score.total} passed</p>}
-      {score?.tool_score?.total > 0 && (
-        <p>Tool behavior: {score.tool_score.passed}/{score.tool_score.total} passed · {score.tool_score.unscored} unscored</p>
-      )}
-      {partial && (
-        <details open={!score}>
-          <summary>Interrupted {partial.revision} evaluation</summary>
-          <p>{partial.recorded}/{partial.total} cases recorded · {partial.passed} passed · {partial.failed} failed · {partial.unscored} unscored · {partial.remaining} remaining</p>
-          {partial.failures.length > 0 && (
-            <ul>{partial.failures.map((item) => (
-              <li key={item.case_id} id={caseTarget('partial', item.case_id)} tabIndex={-1}>
-                {item.question || item.case_id} — {item.reason}
-              </li>
-            ))}</ul>
-          )}
-        </details>
-      )}
-      {report?.error && <p role="alert">{report.error}</p>}
-      {failures.length > 0 && (
-        <details>
-          <summary>Remaining evaluation problems ({failures.length})</summary>
-          <ul>{failures.map((item) => (
-            <li key={item.case_id} id={caseTarget('replay', item.case_id)} tabIndex={-1}>
-              {item.question || item.case_id} — {item.reason}
-              {item.response?.text && (
-                <details>
-                  <summary>Agent answer</summary>
-                  <p>{item.response.text}</p>
-                </details>
-              )}
-              {item.failure !== 'tool_defect' && item.tool_behavior?.checks.some((check) => !check.passed) && (
-                <ul>{item.tool_behavior.checks.filter((check) => !check.passed).map((check, index) => (
-                  <li key={`${check.kind}:${index}`}>{check.detail}</li>
-                ))}</ul>
-              )}
-            </li>
-          ))}</ul>
-        </details>
-      )}
-    </>
-  )
-}
-
-function Results({ job, onDownload, downloading }) {
-  const effective = job.revision?.effective_score
-  return (
-    <section aria-labelledby="results-heading">
-      <h2 id="results-heading" tabIndex={-1}>Results</h2>
-      {job.revision ? (
-        <>
-          {effective && <p><strong>{effective.passed}/{effective.total} current checks passed</strong></p>}
-          <details>
-            <summary>Replay of earlier checks</summary>
-            <p>These checks use the expectations from before the source update.</p>
-            <EvaluationDetails report={job.report} />
-          </details>
-        </>
-      ) : <EvaluationDetails report={job.report} />}
-      {job.can_download && (
-        <button type="button" onClick={onDownload} disabled={downloading}>
-          {downloading ? 'Downloading…' : 'Download run ZIP'}
-        </button>
-      )}
-      {(job.requirements || job.scorecards || job.report) && (
-        <details className="run-technical-details">
-          <summary>Technical details</summary>
-          {job.run_status && <p>Run status {job.run_status.replaceAll('_', ' ')}</p>}
-          {job.stop_reason && <p>Stop reason {job.stop_reason.replaceAll('_', ' ')}</p>}
-          <JsonDetails label="Requirements" value={job.requirements} />
-          <JsonDetails label="Scorecards" value={job.scorecards} />
-          <JsonDetails label="Run report" value={job.report} />
-        </details>
-      )}
-    </section>
-  )
-}
-
 const emptyDraft = { text: '', suggestion: null }
 const emptyBuild = { brief: '', files: [], tournament: false }
-
-function WorkspaceStart({ onBuild, onSample }) {
-  return (
-    <section className="workspace-start" aria-labelledby="start-heading">
-      <h2 id="start-heading">Build an agent from your documents</h2>
-      <p>Describe the job and add the files it should use. ForgeAI builds a testable agent and shows the sources behind its answers.</p>
-      <div className="workspace-actions">
-        <button type="button" onClick={onBuild}>Build your own agent</button>
-        <button type="button" className="secondary-action" onClick={onSample}>Explore an example</button>
-      </div>
-    </section>
-  )
-}
 
 function revealRunDetail(id) {
   const target = document.getElementById(id)
@@ -237,6 +112,7 @@ function revealRunDetail(id) {
   for (let parent = target.parentElement; parent; parent = parent.parentElement) {
     if (parent instanceof HTMLDetailsElement) parent.open = true
   }
+  if (target.matches('li')) target.querySelector('details')?.setAttribute('open', '')
   target.focus({ preventScroll: true })
   target.scrollIntoView({ block: 'nearest' })
 }
@@ -247,7 +123,7 @@ function removeEntries(records, ids) {
 
 function App({
   workspaceScope, health, request, page, setPage, googleUser, googleGate, checkingSession,
-  onGoogleSignIn, onReviewerAccess, onGoogleAccess, onSignOut, signingOut, sessionMessage,
+  onGoogleSignIn, onGoogleAccess, onSignOut, signingOut, sessionMessage, dark, changeTheme,
 }) {
   const {
     workspace, ready, durable, dispatch, readSnapshot, writeSnapshot,
@@ -257,7 +133,10 @@ function App({
   const [jobs, setJobs] = useState({})
   const [drafts, setDrafts] = useState({})
   const [buildDraft, setBuildDraft] = useState(emptyBuild)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [accessOpen, setAccessOpen] = useState(false)
+  const [showBuildFinish, setShowBuildFinish] = useState(null)
+  const [updateOpen, setUpdateOpen] = useState(false)
+  const accessTrigger = useRef(null)
   const [resuming, setResuming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [downloading, setDownloading] = useState(false)
@@ -293,7 +172,7 @@ function App({
   const authorized = Boolean(ready && health && !googleGate && (!reviewerRequired || (token.trim() && token.trim() === verifiedToken)))
   const historyLocked = workspace.agents.length > 0 && !authorized
   const sampleOpen = page === 'sample'
-  const startOpen = page === 'initial' && ready && workspace.agents.length === 0
+  const startOpen = page === 'landing' || (page === 'initial' && (!ready || workspace.agents.length === 0))
   const canStartChat = !sampleOpen && authorized && !expired && Boolean(job?.has_agent)
   const showChat = expired || (active?.view === 'chat' && version?.hasAgent)
   const showSources = !showChat && active?.view === 'sources' && version?.status === 'completed'
@@ -303,6 +182,7 @@ function App({
   const nextAction = job && runView === 'overview' ? nextRunAction(job, { isCurrent, approved: version?.approved }) : null
   const stoppedWithoutAgent = (expired && !version?.hasAgent) ||
     (job && !job.has_agent && (job.status === 'failed' || job.status === 'completed'))
+  const justFinished = showBuildFinish === activeId && job?.status === 'completed' && runView === 'overview'
   const canReuseInputs = stoppedWithoutAgent && submittedBuild.current?.runId === activeId &&
     !buildDraft.brief && !buildDraft.files.length && !buildDraft.tournament
   const buildBlockedReason = !health ? 'Connecting to ForgeAI…'
@@ -447,7 +327,6 @@ function App({
   }, [activeId, authorized, checkSelected, expire, loadRun, observe, sampleOpen, token])
 
   function focusContent(target = content) {
-    setSidebarOpen(false)
     setError('')
     window.requestAnimationFrame(() => target.current?.focus())
   }
@@ -518,6 +397,7 @@ function App({
       const response = await request('/jobs', token, { method: 'POST', body: form })
       const accepted = await response.json()
       submittedBuild.current = { runId: accepted.id, inputs: buildDraft }
+      setShowBuildFinish(accepted.id)
       navigate({
         type: 'add-agent', id: accepted.id, title: agentTitle(form.get('brief')),
         status: accepted.status, chatId: crypto.randomUUID(),
@@ -543,6 +423,8 @@ function App({
     try {
       const response = await requestForRun(runId, '/revisions', { method: 'POST', body: form })
       const accepted = await response.json()
+      setUpdateOpen(false)
+      setShowBuildFinish(accepted.id)
       navigate({
         type: 'add-revision', runId, id: accepted.id,
         status: accepted.status, chatId: crypto.randomUUID(),
@@ -695,6 +577,7 @@ function App({
   }
 
   function openTestChat() {
+    setShowBuildFinish(null)
     if (showChat) {
       questionInput.current?.focus()
       return
@@ -707,10 +590,12 @@ function App({
     if (!canReuseInputs) return
     setBuildDraft(submittedBuild.current.inputs)
     navigate({ type: 'build' }, 'overview')
+    setPage('builder')
   }
 
   function followNextAction() {
     if (!nextAction?.target) return
+    setShowBuildFinish(null)
     const view = runDetailView(nextAction.target)
     setRunDetail({ runId: activeId, view, target: nextAction.target })
     if (view !== runView) dispatch({ type: 'show', view })
@@ -734,228 +619,239 @@ function App({
     }
   }
 
-  return (
-    <div className="workspace-shell">
-      <header className="workspace-header">
-        <button
-          className="sidebar-toggle"
-          type="button"
-          aria-controls="workspace-sidebar"
-          aria-expanded={sidebarOpen}
-          onClick={() => setSidebarOpen((open) => !open)}
-        >
-          {sidebarOpen ? 'Hide chats' : 'Show chats'}
-        </button>
-        <h1>ForgeAI</h1>
-        {!sampleOpen && !startOpen && (
-          <p role="status">{health ? (health.provider === 'cloudflare' ? 'Hosted inference' : 'Local inference') : 'Connecting to the API…'}</p>
-        )}
-        {googleUser && (
-          <div className="workspace-account">
-            {googleUser.name && <span>{googleUser.name}</span>}
-            <button type="button" className="secondary-action" onClick={onSignOut} disabled={signingOut}>
-              {signingOut ? 'Signing out…' : 'Sign out'}
-            </button>
-          </div>
-        )}
-      </header>
+  function openAuth(event, fallback) {
+    accessTrigger.current = fallback ?? event.currentTarget
+    setAccessOpen(true)
+  }
 
-      <aside id="workspace-sidebar" className={`workspace-sidebar${sidebarOpen ? ' sidebar-open' : ''}`}>
-        <WorkspaceSidebar
-          agents={workspace.agents}
-          active={sampleOpen ? null : active}
-          historyLocked={historyLocked}
-          canStartChat={canStartChat}
-          sampleOpen={sampleOpen}
-          buildOpen={!startOpen && !active && !sampleOpen}
-          onSample={openSample}
-          onBuild={() => navigate({ type: 'build' }, 'overview')}
-          onNewChat={() => startChat(activeId)}
-          onSelectAgent={openVersion}
-          onSelectChat={(runId, chatId) => navigate({ type: 'select-chat', runId, chatId }, 'chat')}
-          onRename={(agentId, title) => dispatch({ type: 'rename-agent', agentId, title })}
-          onAgentNewChat={startAgentChat}
-          onRenameChat={(runId, chatId, title) => dispatch({ type: 'rename-chat', runId, chatId, title })}
-          onDeleteChat={deleteChat}
-          onDeleteAgent={deleteAgent}
-          deletionDisabled={submitting}
-        />
-      </aside>
+  function dismissAuth() {
+    setAccessOpen(false)
+    requestAnimationFrame(() => accessTrigger.current?.focus({ preventScroll: true }))
+  }
 
-      <main className="workspace-main" ref={content} tabIndex={-1}>
-        <div className="workspace-content">
-          {sessionMessage && <p role="status" className="workspace-error">{sessionMessage}</p>}
-          {startOpen ? (
-            <WorkspaceStart onBuild={() => navigate({ type: 'build' }, 'overview')} onSample={openSample} />
-          ) : sampleOpen ? (
+  function openBuilder(event, fallback) {
+    if (!health) return
+    if (googleGate) {
+      openAuth(event, fallback)
+      return
+    }
+    navigate({ type: 'build' }, 'overview')
+    setPage('builder')
+  }
+
+  function scrollTo(id, focusQuestion = false) {
+    const section = document.getElementById(id)
+    section?.scrollIntoView({ block: 'nearest' })
+    if (focusQuestion) section?.querySelector('.proof-question')?.focus({ preventScroll: true })
+  }
+
+  function changeView(view) {
+    setShowBuildFinish(null)
+    dispatch({ type: 'show', view })
+  }
+
+  const signInForBuild = useCallback((user) => onGoogleSignIn(user, true), [onGoogleSignIn])
+
+  useEffect(() => {
+    if (page !== 'build' || !ready) return
+    dispatch({ type: 'build', view: 'overview' })
+    setPage('builder')
+  }, [dispatch, page, ready, setPage])
+
+  function openSources() {
+    changeView('sources')
+    requestAnimationFrame(() => document.querySelector('.workspace-navigation [aria-selected="true"]')?.focus({ preventScroll: true }))
+  }
+
+  const auth = accessOpen && googleGate ? (
+    <GoogleSignIn clientId={health.google_client_id} request={apiRequest} checking={checkingSession}
+      onSignIn={startOpen ? signInForBuild : onGoogleSignIn} onDismiss={dismissAuth} dark={dark} insideWorkspace={!startOpen} />
+  ) : null
+  const agentVisible = !sampleOpen && active && agent && authorized
+  const completed = agentVisible && job?.status === 'completed'
+  const versions = agentVisible ? agent.versions : undefined
+  const showRun = agentVisible && job && !showChat && (job.status !== 'completed' || justFinished)
+  const versionNumber = (versions?.findIndex(({ id }) => id === activeId) ?? -1) + 1
+
+  function renderSidebar(close, trigger) {
+    const afterClose = (callback) => (...args) => {
+      close?.()
+      callback(...args)
+    }
+    return (
+      <WorkspaceSidebar agents={workspace.agents} active={sampleOpen ? null : active}
+        historyLocked={historyLocked} canStartChat={canStartChat} sampleOpen={sampleOpen}
+        buildOpen={!active && !sampleOpen} onSample={afterClose(openSample)}
+        onBuild={afterClose((event) => openBuilder(event, trigger?.current))} onNewChat={afterClose(() => startChat(activeId))}
+        onSelectAgent={afterClose(openVersion)}
+        onSelectChat={afterClose((runId, chatId) => navigate({ type: 'select-chat', runId, chatId }, 'chat'))}
+        onRename={(agentId, title) => dispatch({ type: 'rename-agent', agentId, title })}
+        onAgentNewChat={afterClose(startAgentChat)}
+        onRenameChat={(runId, chatId, title) => dispatch({ type: 'rename-chat', runId, chatId, title })}
+        onDeleteChat={deleteChat} onDeleteAgent={deleteAgent} deletionDisabled={submitting}
+        onSignIn={googleGate ? afterClose((event) => openAuth(event, trigger?.current)) : undefined}
+        account={googleUser} onSignOut={onSignOut} signingOut={signingOut} />
+    )
+  }
+
+  const reviewerAccess = reviewerRequired && (
+    <details className="reviewer-access" open={!authorized}>
+      <summary>Reviewer access</summary>
+      <form onSubmit={resumeHistory}>
+        <label htmlFor="reviewer-token">Reviewer access token</label>
+        <div className="reviewer-controls">
+          <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
+          {historyLocked && <Button disabled={!token.trim() || resuming || submitting || !ready}>
+            {resuming ? 'Reopening…' : 'Open saved agents'}
+          </Button>}
+        </div>
+        {!authorized && <small>Use your reviewer token to build or reopen saved agents on this site.</small>}
+        {onGoogleAccess && <Button type="button" variant="outline" onClick={onGoogleAccess}>Use Google sign-in</Button>}
+      </form>
+    </details>
+  )
+  const statusAlerts = (
+    <>
+      {sessionMessage && <p role="status" className="workspace-error">{sessionMessage}</p>}
+      {error && <p role="alert" className="workspace-error">{error}</p>}
+      {ready && workspaceScope && !durable && <p role="status" className="workspace-error">Browser storage is unavailable. Download the run ZIP to keep a copy of your agent.</p>}
+    </>
+  )
+
+  if (startOpen) return (
+    <div className="forge-app">
+      <Header view="home" go={(destination) => setPage(destination === 'home' ? 'landing' : destination)}
+        dark={dark} theme={changeTheme} showWorkspace={Boolean(health)}
+        openExample={() => scrollTo('forge-example')} openHow={() => scrollTo('forge-how')} />
+      <Landing access={openBuilder} canBuild={Boolean(health)} dark={dark} openExample={() => scrollTo('forge-example', true)} />
+      {auth}
+    </div>
+  )
+
+  if (page === 'builder' || showRun) return (
+    <div className="forge-app">
+      <Header view={showRun ? 'run' : 'builder'} dark={dark} theme={changeTheme} showWorkspace
+        go={(destination) => {
+          if (destination === 'home') setPage('landing')
+          else {
+            if (showRun && justFinished) changeView('overview')
+            else if (showRun) dispatch({ type: 'build', view: 'overview' })
+            setPage('workspace')
+          }
+        }}
+        onRun={!showRun && runningId ? () => openVersion(runningId) : undefined} />
+      <main className="forge-content" ref={content} tabIndex={-1}>
+        <div className={showRun ? 'build-stage' : 'builder-page'}>
+          {statusAlerts}
+          {reviewerAccess}
+          {showRun ? (
             <>
-              <div className="workspace-actions sample-actions">
-                <button type="button" className="secondary-action" onClick={() => navigate({ type: 'build' }, 'overview')}>Build your own agent</button>
-                {historyLocked && (
-                  <button type="button" className="secondary-action" onClick={() => { setPage('workspace'); focusContent() }}>
-                    Open saved agents
-                  </button>
-                )}
-              </div>
-              <PublicSample />
-            </>
-          ) : (
-            <>
-              {googleGate && (
-                <GoogleSignIn
-                  clientId={health.google_client_id}
-                  request={apiRequest}
-                  checking={checkingSession}
-                  onSignIn={onGoogleSignIn}
-                  onReviewerAccess={onReviewerAccess}
-                />
-              )}
-              {reviewerRequired && (
-                <details className="reviewer-access" open={!authorized}>
-                  <summary>Reviewer access</summary>
-                  <form onSubmit={resumeHistory}>
-                    <label htmlFor="reviewer-token">Reviewer access token</label>
-                    <div className="reviewer-controls">
-                      <input id="reviewer-token" type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
-                      {historyLocked && (
-                        <button disabled={!token.trim() || resuming || submitting || !ready}>
-                          {resuming ? 'Reopening…' : 'Open saved agents'}
-                        </button>
-                      )}
-                    </div>
-                    {!authorized && <small>Use your reviewer token to build or reopen saved agents on this site.</small>}
-                    {onGoogleAccess && <button type="button" className="secondary-action" onClick={onGoogleAccess}>Use Google sign-in</button>}
-                  </form>
-                </details>
-              )}
-              {error && <p role="alert" className="workspace-error">{error}</p>}
-              {ready && workspaceScope && !durable && <p role="status">Browser storage is unavailable. Download the run ZIP to keep a copy of your agent.</p>}
-              {ready && !active && !googleGate && (
-                <BuildForm
-                  draft={buildDraft}
-                  onDraftChange={setBuildDraft}
-                  onSubmit={build}
-                  disabled={Boolean(buildBlockedReason || submitting)}
-                  blockedReason={buildBlockedReason}
-                  submitting={submitting}
-                  running={Boolean(runningId)}
-                />
-              )}
-              {active && historyLocked && <p role="status">Enter the reviewer token to open the agents saved in this browser.</p>}
-              {active && agent && authorized && (
-                <>
-                  <div className="agent-heading">
-                    <h2>{agent.title}</h2>
-                    {!expired && version.status === 'completed' && (
-                      <nav className="agent-views" aria-label="Agent views">
-                        {version.hasAgent && <button type="button" onClick={openTestChat} aria-current={showChat ? 'page' : undefined}>Test chat</button>}
-                        <button type="button" onClick={() => dispatch({ type: 'show', view: 'sources' })} aria-current={showSources ? 'page' : undefined}>Sources</button>
-                        <button type="button" onClick={() => dispatch({ type: 'show', view: 'overview' })} aria-current={runView === 'overview' ? 'page' : undefined}>Build results</button>
-                      </nav>
-                    )}
-                  </div>
-                  {agent.versions.length > 1 && (
-                    <label className="version-select">Agent version
-                      <select value={activeId} onChange={(event) => openVersion(event.target.value)}>
-                        {agent.versions.map((entry, index) => (
-                          <option key={entry.id} value={entry.id}>
-                            Version {index + 1} · {entry.id === agent.currentId ? 'Current' : entry.approved ? 'Previously approved' : 'Draft'}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  {version.stored && <p className="saved-status">Agent version saved in this browser.</p>}
-                  {saveErrors[activeId] && (
-                    <p className="workspace-error" role="status">{saveErrors[activeId]}{' '}
-                      <button type="button" onClick={() => void saveRun(activeId)}>Retry save</button>
-                    </p>
-                  )}
-                  {!expired && !job && reopenNeeded !== activeId && <p role="status">Reopening the agent…</p>}
-                  {reopenNeeded === activeId && (
-                    <button type="button" onClick={resumeHistory} disabled={resuming}>
-                      {resuming ? 'Reopening…' : 'Retry opening this agent'}
-                    </button>
-                  )}
-                  {job && !showChat && job.status !== 'completed' && (
-                    <>
-                      <RunProgress job={job} error={pollError?.runId === activeId ? pollError.message : null} />
-                      {canReuseInputs && <button type="button" className="retry-build" onClick={reuseBuildInputs}>Edit original inputs</button>}
-                      {job.document_readiness && <DocumentReadiness report={job.document_readiness} />}
-                    </>
-                  )}
-                  {job?.status === 'completed' && showSources && (
-                    <>
-                      <DocumentReadiness report={job.document_readiness} sources={job.requirements?.sources} topics={job.requirements?.topics} />
-                      <RevisionPanel
-                        key={activeId}
-                        job={job}
-                        isCurrent={isCurrent}
-                        approved={version.approved}
-                        canApprove={version.parentId === agent.currentId}
-                        saved={version.stored}
-                        busy={busy}
-                        submitting={submitting}
-                        onRevise={revise}
-                        onApprove={approveRevision}
-                      />
-                    </>
-                  )}
-                  {job?.status === 'completed' && runView === 'overview' && (
-                    <>
-                      <section className="run-next-action" aria-labelledby="run-summary-heading">
-                        <h3 id="run-summary-heading">{runSummary(job, { approved: version.approved, isCurrent })}</h3>
-                        <div className="workspace-actions">
-                          {job.has_agent && <button type="button" onClick={openTestChat}>Open test chat</button>}
-                          {canReuseInputs && <button type="button" onClick={reuseBuildInputs}>Edit original inputs</button>}
-                          {nextAction?.target && (
-                            <button type="button" className={job.has_agent || canReuseInputs ? 'secondary-action' : undefined}
-                              onClick={followNextAction}>
-                              {nextAction.label}
-                            </button>
-                          )}
-                        </div>
-                      </section>
-                      <Results job={job} onDownload={download} downloading={downloading} />
-                      <RunProgress job={job} />
-                    </>
-                  )}
-                  {(expired || (showChat && job?.has_agent && chat)) && (
-                    <>
-                      {expired && canReuseInputs && <button type="button" className="retry-build" onClick={reuseBuildInputs}>Edit original inputs</button>}
-                      {!expired && !version.approved && (
-                        <p role="status" className="chat-draft-note">You’re testing a draft revision. Open Sources to review it.</p>
-                      )}
-                      <AgentChat
-                        key={chat?.id}
-                        turns={turns}
-                        job={job}
-                        expired={expired}
-                        draft={draft}
-                        onDraft={updateDraft}
-                        questionInput={questionInput}
-                        onSubmit={ask}
-                        answering={answeringChat === chat?.id}
-                        refilling={refilling.includes(activeId)}
-                        disabled={!canStartChat || busy}
-                      />
-                    </>
-                  )}
-                </>
+              <RunProgress job={job} error={pollError?.runId === activeId ? pollError.message : null} dark={dark}
+                title={agent.title} sourceCount={job.document_readiness?.usable_files ?? submittedBuild.current?.inputs.files.length}
+                onBuild={openBuilder}>
+                {justFinished && <div className="run-actions">
+                  {job.has_agent && <Button type="button" onClick={openTestChat}>Open test chat</Button>}
+                  <Button type="button" variant="outline" onClick={() => changeView('overview')}>View build results</Button>
+                  {nextAction?.target && <Button type="button" variant="outline" onClick={followNextAction}>{nextAction.label}</Button>}
+                </div>}
+              </RunProgress>
+              {canReuseInputs && <Button type="button" variant="outline" onClick={reuseBuildInputs}>Edit original inputs</Button>}
+              {job.status !== 'completed' && job.document_readiness && (
+                <DocumentReadiness report={job.document_readiness} dark={dark} />
               )}
             </>
+          ) : ready && !googleGate && (
+            <BuildForm draft={buildDraft} onDraftChange={setBuildDraft} onSubmit={build}
+              disabled={Boolean(buildBlockedReason || submitting)} blockedReason={buildBlockedReason}
+              submitting={submitting} running={Boolean(runningId)} dark={dark} />
           )}
         </div>
       </main>
+      {auth}
     </div>
   )
+
+  return (
+    <div className="forge-app">
+      <WorkspaceFrame title={agentVisible ? agent.title : sampleOpen ? 'Try a sample' : undefined}
+        dark={dark} theme={changeTheme} onHome={() => setPage('landing')} sidebar={renderSidebar}
+        view={runView} onView={changeView} views={completed && !justFinished ? { chat: version.hasAgent } : null}
+        versions={versions} versionId={activeId} currentId={agent?.currentId} onVersion={openVersion}
+        canDownload={agentVisible && job?.can_download} onDownload={download} downloading={downloading} contentRef={content}>
+        {statusAlerts}
+        {sampleOpen ? <PublicSample dark={dark} /> : <>
+          {reviewerAccess}
+          {ready && !active && <section className="builder-page workspace-empty">
+            <div className="page-title builder-title"><h2>Your workspace</h2>
+              <p>{googleGate ? 'Sign in from the sidebar to build or reopen an agent.' : 'Build a new agent or choose one from the sidebar.'}</p>
+            </div>
+            <div className="workspace-actions">
+              {!googleGate && <Button type="button" onClick={openBuilder}>Build an agent</Button>}
+              <Button type="button" variant="outline" onClick={openSample}>Try a sample</Button>
+            </div>
+          </section>}
+          {active && historyLocked && <p role="status">Use reviewer access to open the agents saved in this browser.</p>}
+          {agentVisible && <>
+            {saveErrors[activeId] && <p className="workspace-error" role="status">{saveErrors[activeId]}{' '}
+              <Button type="button" size="sm" onClick={() => void saveRun(activeId)}>Retry save</Button>
+            </p>}
+            {!expired && !job && reopenNeeded !== activeId && <p role="status">Reopening the agent…</p>}
+            {reopenNeeded === activeId && <Button type="button" onClick={resumeHistory} disabled={resuming}>
+              {resuming ? 'Reopening…' : 'Retry opening this agent'}
+            </Button>}
+            {completed && showSources && (
+              <TabsContent value="sources" className="workspace-pane">
+                <DocumentReadiness report={job.document_readiness} sources={job.requirements?.sources} topics={job.requirements?.topics}
+                  dark={dark} actions={isCurrent && job.can_revise && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => setUpdateOpen(true)} disabled={busy}>Update sources</Button>
+                  )} />
+                <RevisionPanel key={activeId} job={job} isCurrent={isCurrent} approved={version.approved}
+                  canApprove={version.parentId === agent.currentId} saved={version.stored} busy={busy} submitting={submitting}
+                  onRevise={revise} onApprove={approveRevision} open={updateOpen} onOpenChange={setUpdateOpen} />
+              </TabsContent>
+            )}
+            {completed && runView === 'overview' && !justFinished && (
+              <TabsContent value="overview" className="workspace-pane">
+                <BuildResults key={activeId} job={job} onDownload={download} downloading={downloading}
+                  onSources={openSources} onChat={openTestChat} onReview={followNextAction} nextAction={nextAction}
+                  summary={runSummary(job, { approved: version.approved, isCurrent })} onRetryInputs={canReuseInputs ? reuseBuildInputs : undefined} />
+                <RunProgress job={job} compact />
+              </TabsContent>
+            )}
+            {(expired || (showChat && job?.has_agent && chat)) && (
+              <TabsContent value="chat" className="workspace-pane">
+                {expired && canReuseInputs && <Button type="button" variant="outline" onClick={reuseBuildInputs}>Edit original inputs</Button>}
+                {!expired && !version.approved && <p role="status" className="chat-draft-note">You’re testing a draft revision. Open Sources to review it.</p>}
+                <AgentChat key={chat?.id} turns={turns} job={job} expired={expired} draft={draft} onDraft={updateDraft}
+                  questionInput={questionInput} onSubmit={ask} answering={answeringChat === chat?.id}
+                  refilling={refilling.includes(activeId)} disabled={!canStartChat || busy}
+                  title={agent.title} version={versionNumber} dark={dark}
+                  sourceCount={job?.requirements?.sources?.length ?? 0} onSources={openSources} />
+              </TabsContent>
+            )}
+          </>}
+        </>}
+      </WorkspaceFrame>
+      {auth}
+    </div>
+  )
+}
+
+function readTheme() {
+  try { return localStorage.getItem('forgeai-theme') !== 'light' } catch { return true }
 }
 
 function ForgeAI() {
   const [health, setHealth] = useState(null)
   const [googleUser, setGoogleUser] = useState(null)
   const [sessionChecked, setSessionChecked] = useState(false)
-  const [reviewerMode, setReviewerMode] = useState(false)
+  const [reviewerMode, setReviewerMode] = useState(() => new URLSearchParams(location.search).get('access') === 'reviewer')
+  const [dark, setDark] = useState(() => readTheme())
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+    try { localStorage.setItem('forgeai-theme', dark ? 'dark' : 'light') } catch { /* Private browsing can block local storage. */ }
+  }, [dark])
   const [page, setPage] = useState('initial')
   const [signingOut, setSigningOut] = useState(false)
   const [sessionMessage, setSessionMessage] = useState('')
@@ -1032,10 +928,10 @@ function ForgeAI() {
     }
   }, [googleClientId, updateUser])
 
-  const signIn = useCallback((user) => {
+  const signIn = useCallback((user, build = false) => {
     sessionRevision.current += 1
     setReviewerMode(false)
-    setPage('workspace')
+    setPage(build ? 'build' : 'workspace')
     setSessionMessage('')
     setSessionChecked(true)
     updateUser(user)
@@ -1104,11 +1000,12 @@ function ForgeAI() {
       googleGate={googleGate}
       checkingSession={!sessionChecked}
       onGoogleSignIn={signIn}
-      onReviewerAccess={health?.reviewer_token_required ? () => selectAccessMode(true) : undefined}
       onGoogleAccess={googleClientId && reviewerMode ? () => selectAccessMode(false) : undefined}
       onSignOut={signOut}
       signingOut={signingOut}
       sessionMessage={sessionMessage}
+      dark={dark}
+      changeTheme={() => setDark((previous) => !previous)}
     />
   )
 }

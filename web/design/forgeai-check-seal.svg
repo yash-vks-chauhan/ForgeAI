@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="title">
+  <title id="title">ForgeAI check seal</title>
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#555"/>
+      <stop offset="1" stop-color="#252525"/>
+    </linearGradient>
+  </defs>
+  <path d="M13 9h23l7 7v20l-7 7H13l-7-7V16z" fill="#111"/>
+  <path d="M11 6h23l7 7v20l-7 7H11l-7-7V13z" fill="url(#face)" stroke="#646464" stroke-width=".7"/>
+  <path d="M34 6v7h7z" fill="#888"/>
+  <path d="m15 23 5 5 11-12" fill="none" stroke="#f2f2f2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

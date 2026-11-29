@@ -250,6 +250,19 @@ def _read_json(path: Path):
     return None
 
 
+def _case_expectations(output: Path) -> dict[str, str]:
+    suite = _read_json(output / "evals.json") or _read_json(output / "partial-evals.json")
+    if not isinstance(suite, dict) or not isinstance(suite.get("cases"), list):
+        return {}
+    return {
+        case["id"]: case["expectation"]
+        for case in suite["cases"]
+        if isinstance(case, dict)
+        and isinstance(case.get("id"), str)
+        and isinstance(case.get("expectation"), str)
+    }
+
+
 def _suggestion_state(job: Job) -> dict:
     if job.initial_suggestions is None:
         initial = (_read_json(job.output / "suggested-questions.json") or {}).get("questions", [])
@@ -557,6 +570,7 @@ def create_app() -> FastAPI:
                     requirements=_read_json(job.output / "requirements.json"),
                     report=_read_json(job.output / "report.json"),
                     scorecards=_read_json(job.output / "scorecards.json"),
+                    case_expectations=_case_expectations(job.output),
                     can_revise=job.can_revise,
                     revision=_read_json(job.output / "regression.json"),
                     **_suggestion_state(job),

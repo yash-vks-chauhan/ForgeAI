@@ -1,0 +1,127 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { ChevronDown, Ellipsis, FileText, ListChecks, MessageSquare } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Mark, ThemeButton } from './Brand.jsx'
+
+export function WorkspaceFrame({
+  title, dark, theme, onHome, sidebar, view, onView, views, onVersion, versions,
+  versionId, currentId, canDownload, onDownload, downloading, contentRef, children,
+}) {
+  const [open, setOpen] = useState(() => {
+    try { return sessionStorage.getItem('forgeai-sidebar') !== 'closed' } catch { return true }
+  })
+  const [mobile, setMobile] = useState(false)
+  const sidebarId = useId()
+  const mobileToggle = useRef(null)
+  const skipReturnFocus = useRef(false)
+  const sidebarLabel = open ? 'Collapse sidebar' : 'Expand sidebar'
+  const index = versions?.findIndex(({ id }) => id === versionId) ?? -1
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 621px)')
+    function closeOnDesktop(event) {
+      if (event.matches) setMobile(false)
+    }
+    desktop.addEventListener('change', closeOnDesktop)
+    return () => desktop.removeEventListener('change', closeOnDesktop)
+  }, [])
+
+  function toggle() {
+    setOpen(!open)
+    try { sessionStorage.setItem('forgeai-sidebar', open ? 'closed' : 'open') } catch { /* Storage can be disabled. */ }
+  }
+
+  function finishMobile() {
+    skipReturnFocus.current = true
+    setMobile(false)
+  }
+
+  return (
+    <Tabs className="workspace-shell" data-sidebar-open={open} data-view={view} value={view} onValueChange={onView}>
+      <Button type="button" variant="ghost" size="icon-sm" className="workspace-toggle desktop-history"
+        aria-label={sidebarLabel} aria-expanded={open} aria-controls={sidebarId} title={sidebarLabel} onClick={toggle}>
+        <span className="workspace-panel-icon" aria-hidden="true" />
+      </Button>
+      <aside className="workspace-sidebar" id={sidebarId} inert={!open} aria-hidden={!open} aria-label="Chat history">
+        <div className="workspace-rail">
+          <div className="workspace-home">
+            <button type="button" className="forge-logo" onClick={onHome} aria-label="ForgeAI home"><Mark size={22} />ForgeAI</button>
+          </div>
+          {sidebar()}
+        </div>
+      </aside>
+      <header className="workspace-header">
+        <div className="workspace-topbar workspace-inner">
+          <Sheet open={mobile} onOpenChange={setMobile}>
+            <SheetTrigger asChild>
+              <Button ref={mobileToggle} type="button" variant="ghost" size="icon-sm" aria-label="Open sidebar" className="workspace-toggle mobile-history">
+                <span className="workspace-panel-icon" aria-hidden="true" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="history-sheet" showCloseButton={false}
+              onCloseAutoFocus={(event) => {
+                if (!skipReturnFocus.current) return
+                skipReturnFocus.current = false
+                event.preventDefault()
+              }}>
+              <SheetHeader className="history-sheet-heading">
+                <SheetClose asChild>
+                  <Button type="button" variant="ghost" size="icon-sm" className="workspace-toggle" aria-label="Close sidebar">
+                    <span className="workspace-panel-icon is-open" aria-hidden="true" />
+                  </Button>
+                </SheetClose>
+                <button type="button" className="forge-logo" onClick={onHome} aria-label="ForgeAI home"><Mark size={22} />ForgeAI</button>
+                <SheetTitle className="sr-only">Chat history</SheetTitle>
+                <SheetDescription className="sr-only">Switch to a saved agent or start a chat.</SheetDescription>
+              </SheetHeader>
+              {sidebar(finishMobile, mobileToggle)}
+            </SheetContent>
+          </Sheet>
+          <h1 className={`workspace-agent-title${title ? '' : ' sr-only'}`} title={title || undefined}>{title || 'Agent workspace'}</h1>
+          <div className="workspace-topbar-tools">
+            {index >= 0 && (
+              <label className="workspace-version">
+                <span className="sr-only">Agent version</span>
+                <select value={versionId} onChange={(event) => onVersion(event.target.value)}>
+                  {versions.map((entry, position) => (
+                    <option key={entry.id} value={entry.id}>
+                      v{position + 1} · {entry.id === currentId ? 'Current' : entry.approved ? 'Previous' : 'Draft'}
+                    </option>
+                  ))}
+                </select>
+                <span className="workspace-version-compact" aria-hidden="true">v{index + 1}</span>
+                <ChevronDown aria-hidden="true" />
+              </label>
+            )}
+            <ThemeButton dark={dark} theme={theme} />
+            {canDownload && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" size="icon-sm" variant="ghost" aria-label="Agent actions" title="Agent actions"><Ellipsis /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="workspace-menu">
+                  <DropdownMenuItem disabled={downloading} onSelect={onDownload}>Download run ZIP</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </div>
+        {views && (
+          <div className="workspace-navigation workspace-inner">
+            <TabsList variant="line" aria-label="Workspace views">
+              {views.chat && <TabsTrigger value="chat"><MessageSquare aria-hidden="true" />Test chat</TabsTrigger>}
+              <TabsTrigger value="sources"><FileText aria-hidden="true" />Sources</TabsTrigger>
+              <TabsTrigger value="overview"><ListChecks aria-hidden="true" />Build results</TabsTrigger>
+            </TabsList>
+          </div>
+        )}
+      </header>
+      <main className="workspace-main" ref={contentRef} tabIndex={-1}>
+        <div className="workspace-inner">{children}</div>
+      </main>
+    </Tabs>
+  )
+}

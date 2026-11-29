@@ -1,8 +1,13 @@
-import React, { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Copy, FileText } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
+import { Mark } from './Brand.jsx'
+import { DocumentBackdrop } from './backdrops.jsx'
 import { answerWithSources, sourceLabel } from './chat-answer.js'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 
-function ChatTurn({ question, answer }) {
+function ChatTurn({ question, answer, title, version }) {
   const [copyState, setCopyState] = useState('idle')
   const hasSources = answer.citations.length > 0
 
@@ -17,16 +22,18 @@ function ChatTurn({ question, answer }) {
   }
 
   return (
-    <article>
-      <h3>{question}</h3>
-      <p>{answer.text}</p>
+    <article className="chat-turn">
+      <p className="chat-question">{question}</p>
+      <div className="chat-response">
+      <div className="chat-response-label"><Mark size={21} /><p>{title} <span>· v{version}</span></p></div>
+      <p className="chat-reply">{answer.text}</p>
       {hasSources && (
-        <ul aria-label="Sources">
+        <ul className="chat-citations" aria-label="Sources">
           {answer.citations.map((source) => (
-            <li key={source.id}>
+            <li className="chat-source" key={source.id}>
               {source.excerpt ? (
                 <details className="chat-source-details">
-                  <summary>{sourceLabel(source)}</summary>
+                  <summary className="citation-trigger"><FileText size={13} aria-hidden="true" />{sourceLabel(source)}</summary>
                   <blockquote className="chat-source-excerpt">{source.excerpt}</blockquote>
                   {source.excerpt_truncated && <small>The source continues beyond this preview.</small>}
                 </details>
@@ -35,9 +42,10 @@ function ChatTurn({ question, answer }) {
           ))}
         </ul>
       )}
-      <button className="chat-copy" type="button" onClick={copyAnswer} disabled={copyState === 'copying'}>
-        {hasSources ? 'Copy answer with sources' : 'Copy answer'}
-      </button>
+      <Button variant="ghost" size="icon-xs" className="chat-copy" type="button" onClick={copyAnswer} disabled={copyState === 'copying'}
+        title={hasSources ? 'Copy answer with sources' : 'Copy answer'} aria-label={hasSources ? 'Copy answer with sources' : 'Copy answer'}>
+        <Copy aria-hidden="true" />
+      </Button>
       <span className="chat-copy-status" role="status">
         {copyState === 'copied' && (hasSources ? 'Copied answer and sources.' : 'Copied answer.')}
         {copyState === 'manual' && 'Clipboard access is unavailable. Select and copy the text below.'}
@@ -52,77 +60,101 @@ function ChatTurn({ question, answer }) {
           value={answerWithSources(answer)}
         />
       )}
+      </div>
     </article>
   )
 }
 
 export function AgentChat({
   turns, job, expired, draft, onDraft, questionInput, onSubmit, disabled, answering, refilling,
+  title, version, dark, sourceCount, onSources,
 }) {
   const lastAnswer = turns.at(-1)?.answer
   const selection = selectSuggestions(job?.suggested_questions || [], turns)
   const suggestions = lastAnswer?.status === 'clarify' ? [] : selection.visible
+  const transcript = useRef(null)
+  const form = useRef(null)
+  const followLatest = useRef(true)
+
+  useLayoutEffect(() => {
+    const messages = transcript.current
+    if (messages) {
+      messages.scrollTop = messages.scrollHeight
+      followLatest.current = true
+    }
+  }, [turns.length, answering])
+
+  useLayoutEffect(() => {
+    const messages = transcript.current
+    if (!messages) return
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current) messages.scrollTop = messages.scrollHeight
+    })
+    observer.observe(messages)
+    return () => observer.disconnect()
+  }, [])
+
+  function onScroll({ currentTarget: element }) {
+    followLatest.current = element.scrollHeight - element.scrollTop - element.clientHeight < 20
+    element.dataset.scrollAbove = element.scrollTop > 2
+  }
 
   return (
-    <section className="agent-chat" aria-labelledby="chat-heading">
-      <h2 id="chat-heading">Chat with this agent</h2>
+    <section className="chat-column" aria-label="Chat with this agent">
       {expired && <p className="expired-notice" role="status">This run has expired. You can still read its saved chats. Build an agent to ask new questions.</p>}
-      {!expired && !turns.length && <p className="chat-empty">Ask a question about the sources for this version.</p>}
-      <div role="log" aria-label="Conversation">
-        {turns.map(({ question, answer }, index) => (
-          <ChatTurn key={index} question={question} answer={answer} />
-        ))}
+      <div className="chat-flow" ref={transcript} role="log" aria-label="Conversation" onScroll={onScroll}>
+        {turns.map(({ question, answer }, index) => <ChatTurn key={index} question={question} answer={answer} title={title} version={version} />)}
+        {answering && <p role="status" className="chat-answering">Checking the sources…</p>}
+        {!expired && !turns.length && !answering && (
+          <div className="chat-welcome">
+            <DocumentBackdrop dark={dark} />
+            <span className="chat-welcome-mark"><Mark size={29} /></span>
+            <h2>Test your agent</h2>
+            <p>Ask a question or try one of the suggestions.</p>
+          </div>
+        )}
       </div>
       {!expired && (
-        <>
+        <div className="chat-dock">
           {suggestions.length > 0 && (
-            <div className="suggested-questions" aria-labelledby="suggested-questions-heading">
-              <h3 id="suggested-questions-heading">Suggested questions</h3>
-              <ul>
-                {suggestions.map(({ question }) => (
-                  <li key={question}>
-                    <button
-                      type="button"
-                      disabled={answering}
-                      onClick={() => {
-                        onDraft({ text: question, suggestion: question })
-                        questionInput.current?.focus()
-                      }}
-                    >
-                      {question}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <div className="chat-actions" aria-label="Suggested questions">
+              {suggestions.map(({ question }) => (
+                <Button type="button" size="xs" variant="outline" key={question} disabled={answering} onClick={() => {
+                  onDraft({ text: question, suggestion: question })
+                  questionInput.current?.focus()
+                }}>{question}</Button>
+              ))}
             </div>
           )}
-          {refilling && selection.unusedCount < SUGGESTION_SLOTS && (
-            <p role="status"><small>Finding more questions from your files…</small></p>
-          )}
-          <form onSubmit={onSubmit}>
-            <label htmlFor="question">Question</label>
-            <textarea
-              id="question"
-              ref={questionInput}
-              rows={2}
-              value={draft.text}
-              onChange={(event) => onDraft({
-                text: event.target.value,
-                suggestion: event.target.value.trim() ? draft.suggestion : null,
-              })}
-              disabled={answering}
-              maxLength={2000}
-              aria-describedby="question-format"
-              required
-            />
-            <small id="question-format">
-              {lastAnswer?.clarification_id
-                ? 'Reply with one of the items above to continue your request.'
+          {refilling && selection.unusedCount < SUGGESTION_SLOTS && <p className="chat-answering" role="status">Finding more questions from your files…</p>}
+          <form ref={form} className="composer" onSubmit={onSubmit}>
+            <InputGroup className="chat-composer">
+              <InputGroupTextarea id="question" ref={questionInput} rows={1} value={draft.text} maxLength={2000}
+                aria-label="Ask a question" aria-describedby="question-format" placeholder="Ask about your source documents…"
+                onChange={(event) => onDraft({
+                  text: event.target.value,
+                  suggestion: event.target.value.trim() ? draft.suggestion : null,
+                })}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+                  event.preventDefault()
+                  if (!disabled && draft.text.trim()) form.current?.requestSubmit()
+                }}
+                disabled={answering} required
+              />
+              <InputGroupAddon align="block-end" className="chat-composer-actions">
+                <Button type="button" variant="secondary" size="sm" onClick={onSources}>
+                  <FileText aria-hidden="true" />{sourceCount} {sourceCount === 1 ? 'source' : 'sources'}
+                </Button>
+                <Button type="submit" size="sm" disabled={disabled || !draft.text.trim()}>{answering ? 'Answering…' : 'Send'}</Button>
+              </InputGroupAddon>
+            </InputGroup>
+            <small id="question-format" className={lastAnswer?.clarification_id ? 'chat-answering' : 'sr-only'}>
+              {lastAnswer?.clarification_id ? 'Reply with one of the items above to continue your request.'
                 : 'For multiple questions, number each one on a separate line.'}
             </small>
-            <button disabled={disabled || !draft.text.trim()}>{answering ? 'Answering…' : 'Ask'}</button>
           </form>
-        </>
+        </div>
       )}
     </section>
   )

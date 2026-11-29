@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import React, { useId } from 'react'
 import { caseTarget } from './run-next-action.js'
 
@@ -19,9 +21,9 @@ function RevisionSources({ busy, submitting, onRevise }) {
       <small id={helpId}>
         Matching filenames replace old files. Other sources stay with the agent. ForgeAI tests the updated sources in a separate revision.
       </small>
-      <button disabled={busy || submitting}>
-        {submitting ? 'Uploading…' : 'Test revised sources'}
-      </button>
+      <Button type="submit" disabled={busy || submitting}>
+        {submitting ? 'Uploading…' : 'Replay checks'}
+      </Button>
     </form>
   )
 }
@@ -125,7 +127,7 @@ function RevisionSummary({ revision, job }) {
 }
 
 export function RevisionPanel({
-  job, isCurrent, approved = false, canApprove, saved, busy, submitting, onRevise, onApprove,
+  job, isCurrent, approved = false, canApprove, saved, busy, submitting, onRevise, onApprove, open, onOpenChange,
 }) {
   const showUploader = isCurrent && job?.can_revise === true
   const revision = job?.revision
@@ -138,7 +140,8 @@ export function RevisionPanel({
   const eligible = job.status === 'completed' && revision?.approval_eligible === true
 
   return (
-    <section aria-labelledby="revision-heading">
+    <>
+    {revision && <section className="revision-details" aria-labelledby="revision-heading">
       <h2 id="revision-heading" tabIndex={-1}>{heading}</h2>
       {isDraft && <p>The workspace uses the current agent until you approve a revision.</p>}
       {revision?.effective_score && (
@@ -151,14 +154,23 @@ export function RevisionPanel({
       {isDraft && <RevisionList heading="Review required" items={revision.approval_blockers} />}
       {isDraft && eligible && canApprove && (
         <>
-          <button type="button" disabled={busy || submitting || !saved} onClick={onApprove}>Approve revision</button>
+          <Button type="button" disabled={busy || submitting || !saved} onClick={onApprove}>Approve revision</Button>
           {!saved && <p>ForgeAI needs to save this version in the browser before you can make it current.</p>}
         </>
       )}
       {isDraft && eligible && !canApprove && (
         <p>Build a new revision from the current agent to compare these sources against its checks.</p>
       )}
-      {showUploader && <RevisionSources busy={busy} submitting={submitting} onRevise={onRevise} />}
-    </section>
+    </section>}
+    {showUploader && <Dialog open={open} onOpenChange={(value) => { if (!submitting) onOpenChange(value) }}>
+      <DialogContent className="forge-modal">
+        <DialogHeader>
+          <DialogTitle>Update sources</DialogTitle>
+          <DialogDescription>Replay the earlier checks against a draft with the new documents.</DialogDescription>
+        </DialogHeader>
+        <RevisionSources busy={busy} submitting={submitting} onRevise={onRevise} />
+      </DialogContent>
+    </Dialog>}
+    </>
   )
 }

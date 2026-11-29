@@ -6,11 +6,17 @@ import membership from '../../examples/library/docs/membership.md?raw'
 import rentalBrief from '../../examples/rental/brief.md?raw'
 import rateCard from '../../examples/rental/docs/rate-card.csv?raw'
 import rentalTerms from '../../examples/rental/docs/rental-terms.md?raw'
-import './build-form.css'
+import { BookOpen, Package, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
+import { FileRow } from './Brand.jsx'
+import { DocumentBackdrop } from './backdrops.jsx'
+import graphiteDocuments from '../design/forgeai-source-documents.svg'
+import silverDocuments from '../design/forgeai-source-documents-dark.svg'
 
 const starters = [
   {
-    name: 'Library assistant',
+    name: 'Library example', icon: BookOpen,
     brief: libraryBrief,
     files: [
       ['borrowing.md', borrowing, 'text/markdown'],
@@ -18,7 +24,7 @@ const starters = [
     ],
   },
   {
-    name: 'Equipment rental assistant',
+    name: 'Equipment rental example', icon: Package,
     brief: rentalBrief,
     files: [
       ['rate-card.csv', rateCard, 'text/csv'],
@@ -55,7 +61,7 @@ function SourcePreview({ file }) {
   )
 }
 
-export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedReason, submitting, running }) {
+export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedReason, submitting, running, dark }) {
   const [fileErrors, setFileErrors] = useState([])
   const [attempted, setAttempted] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -105,90 +111,89 @@ export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedRea
   }
 
   return (
-    <section className="build-panel" aria-labelledby="build-heading">
-      <h2 id="build-heading">Build an agent</h2>
-      <p>Describe what your agent should do and add the documents it should use to answer.</p>
-      {!brief && !files.length && (
-        <div className="build-starters" aria-label="Start with a fictional example" role="group">
-          <strong>Start with an example</strong>
-          <p>Load a brief and its sample files, then review them before building.</p>
-          <div className="build-starter-actions">
-            {starters.map((starter) => (
-              <button key={starter.name} type="button" disabled={submitting} onClick={() => loadStarter(starter)}>
-                {starter.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <form className="build-form" onSubmit={submit} noValidate>
-        <div className="build-fields">
-          <label htmlFor="brief">Brief</label>
-          <small id="brief-help">Describe who will use the agent, what it should answer, and what it should decline.</small>
-          <textarea
-            ref={briefInput} id="brief" name="brief" rows="5" maxLength={maxBriefLength}
-            placeholder="Help readers understand membership and borrowing. Cite the policy and decline requests to change an account."
-            value={brief} onChange={(event) => onDraftChange({ ...draft, brief: event.target.value })}
-            required disabled={submitting} aria-invalid={Boolean(briefError) || undefined}
-            aria-describedby={`brief-help${briefError ? ' brief-error' : ''}`}
-          />
+    <section className="builder-panel" aria-labelledby="build-heading">
+      <div className="page-title builder-title">
+        <h1 id="build-heading">Build an agent</h1>
+        <p>Describe its job and add the documents it can use.</p>
+      </div>
+      <form className="builder-form" onSubmit={submit} noValidate>
+        <div className="build-field">
+          <label htmlFor="brief">Agent brief</label>
+          <InputGroup className="brief-composer">
+            <InputGroupTextarea
+              ref={briefInput} id="brief" name="brief" rows={3} maxLength={maxBriefLength}
+              placeholder="What should your agent help with?"
+              value={brief} onChange={(event) => onDraftChange({ ...draft, brief: event.target.value })}
+              required disabled={submitting} aria-invalid={Boolean(briefError) || undefined}
+              aria-describedby={briefError ? 'brief-error' : undefined}
+            />
+            <InputGroupAddon align="block-end" className="builder-starters">
+              {starters.map(({ icon: Icon, ...starter }) => (
+                <Button key={starter.name} type="button" size="sm" variant="secondary" disabled={submitting} onClick={() => loadStarter(starter)}>
+                  <Icon aria-hidden="true" />{starter.name}
+                </Button>
+              ))}
+            </InputGroupAddon>
+          </InputGroup>
           {briefError && <p id="brief-error" className="build-field-error" role="alert">{briefError}</p>}
         </div>
-        <div className="build-fields" role="group" aria-labelledby="build-documents-label">
-          <span id="build-documents-label" className="build-field-label">Source documents</span>
-          <div
-            className={`build-drop-area${dragging ? ' build-drop-active' : ''}`}
+        <div className="build-field" role="group" aria-labelledby="build-documents-label">
+          <div className="source-field-heading">
+            <label id="build-documents-label" htmlFor="documents">Source documents</label>
+            {files.length > 0 && <span className="file-count">{files.length} of 12 files</span>}
+          </div>
+          <div className="drop-zone" data-over={dragging}
             onDragOver={(event) => {
-              if (event.dataTransfer.types.includes('Files')) {
-                event.preventDefault()
-                if (!submitting) setDragging(true)
-              }
+              if (!event.dataTransfer.types.includes('Files')) return
+              event.preventDefault()
+              if (!submitting) setDragging(true)
             }}
-            onDragLeave={() => setDragging(false)}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false)
+            }}
             onDrop={dropFiles}
           >
+            <DocumentBackdrop dark={dark} />
+            <img className="source-art" src={dark ? silverDocuments : graphiteDocuments} alt="" width={58} height={58} draggable={false} />
+            <div className="drop-zone-copy">
+              <p>Drop documents here</p>
+              <p className="muted-copy" id="upload-limits">PDF, TXT, MD, CSV, or forgeai-sources.json. Up to 12 files, 5 MB each and 12 MB total.</p>
+            </div>
             <input
-              ref={fileInput} id="documents" name="files" type="file" aria-label="Source documents"
-              accept={acceptedSourceFiles} multiple hidden disabled={submitting}
+              ref={fileInput} id="documents" name="files" type="file" accept={acceptedSourceFiles} multiple hidden disabled={submitting}
               onChange={(event) => {
                 addFiles(Array.from(event.target.files))
                 event.target.value = ''
               }}
             />
-            <button
-              ref={fileButton} type="button" className="build-choose" onClick={() => fileInput.current?.click()}
+            <Button ref={fileButton} type="button" variant="outline" size="sm" className="choose-files" onClick={() => fileInput.current?.click()}
               disabled={submitting} aria-invalid={sourcesMissing || Boolean(sizeError) || undefined}
               aria-describedby={`upload-limits${sourcesMissing ? ' source-required' : ''}${sizeError ? ' source-size-error' : ''}`}
-            >Choose files</button>
-            <span>or drop them here</span>
+            ><Plus aria-hidden="true" /> Choose files</Button>
           </div>
-          <small id="upload-limits">PDF, TXT, MD, CSV, or forgeai-sources.json. Up to 12 files, 5 MB each, with 12 MB for the full upload.</small>
           {files.length > 0 && (
-            <ul className="build-source-list" aria-label="Selected source documents">
+            <ul className="document-list" aria-label="Selected source documents">
               {files.map((file) => (
-                <li key={file.name}>
-                  <span className="build-source-name">{file.name}</span>
+                <FileRow key={file.name} name={file.name}>
                   <small>{sourceSizeLabel(file.size)}</small>
                   {!file.name.toLowerCase().endsWith('.pdf') && (
-                    <button
-                      type="button" className="build-source-action"
+                    <Button type="button" variant="ghost" size="xs"
                       aria-label={`${previewFile === file ? 'Close preview of' : 'Preview'} ${file.name}`}
                       aria-expanded={previewFile === file}
                       aria-controls={previewFile === file ? 'build-source-preview' : undefined}
                       onClick={() => setPreviewFile(previewFile === file ? null : file)}
-                    >{previewFile === file ? 'Close preview' : 'Preview'}</button>
+                    >{previewFile === file ? 'Close preview' : 'Preview'}</Button>
                   )}
-                  <button
-                    type="button" className="build-source-action" aria-label={`Remove ${file.name}`} disabled={submitting}
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} disabled={submitting}
                     onClick={() => {
                       setFileErrors([])
                       if (previewFile === file) setPreviewFile(null)
                       onDraftChange({ ...draft, files: files.filter((item) => item !== file) })
                       fileButton.current?.focus()
                     }}
-                  >Remove</button>
+                  ><X aria-hidden="true" /></Button>
                   {previewFile === file && <SourcePreview file={file} />}
-                </li>
+                </FileRow>
               ))}
             </ul>
           )}
@@ -201,22 +206,22 @@ export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedRea
           {sourcesMissing && <p id="source-required" className="build-field-error" role="alert">Add at least one source document.</p>}
           {sizeError && <p id="source-size-error" className="build-field-error" role="alert">{sizeError}</p>}
         </div>
-        <details className="build-advanced" open={showAdvanced} onToggle={(event) => setShowAdvanced(event.currentTarget.open)}>
-          <summary>Advanced build options</summary>
-          <label className="checkbox">
-            <input
-              type="checkbox" name="tournament" checked={tournament} disabled={submitting}
-              onChange={(event) => onDraftChange({ ...draft, tournament: event.target.checked })}
-            />
-            Compare two candidate prompts
-          </label>
-        </details>
-        <div className="build-submit-panel">
-          <button disabled={disabled || submitting || running}>
+        <div className="builder-footer">
+          <details className="build-advanced" open={showAdvanced} onToggle={(event) => setShowAdvanced(event.currentTarget.open)}>
+            <summary><SlidersHorizontal size={15} aria-hidden="true" />Advanced options</summary>
+            <label className="checkbox">
+              <input
+                type="checkbox" name="tournament" checked={tournament} disabled={submitting}
+                onChange={(event) => onDraftChange({ ...draft, tournament: event.target.checked })}
+              />
+              Compare two candidate prompts
+            </label>
+          </details>
+          <Button type="submit" size="lg" disabled={disabled || submitting || running}>
             {submitting ? 'Uploading…' : running ? 'Building…' : 'Build agent'}
-          </button>
-          {blockedReason && <small role="status">{blockedReason}</small>}
+          </Button>
         </div>
+        {blockedReason && <small role="status">{blockedReason}</small>}
       </form>
     </section>
   )
