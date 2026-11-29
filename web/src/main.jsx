@@ -9,12 +9,13 @@ import { PublicSample } from './PublicSample.jsx'
 import { BuildForm } from './BuildForm.jsx'
 import { RevisionPanel } from './RevisionPanel.jsx'
 import { RunProgress } from './RunProgress.jsx'
+import { GoogleSignIn, googleSessionUser } from './GoogleSignIn.jsx'
 import { caseTarget, nextRunAction, runDetailView, runSummary } from './run-next-action.js'
 import './styles.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
-async function request(path, token, options = {}) {
+async function apiRequest(path, token, options = {}) {
   const headers = new Headers(options.headers)
   if (token.trim()) headers.set('Authorization', `Bearer ${token.trim()}`)
   const response = await fetch(`${apiBase}/api${path}`, { ...options, headers })
@@ -244,12 +245,13 @@ function removeEntries(records, ids) {
   return Object.fromEntries(Object.entries(records).filter(([id]) => !ids.has(id)))
 }
 
-function App() {
+function App({
+  workspaceScope, health, request, page, setPage, googleUser, googleGate, checkingSession,
+  onGoogleSignIn, onReviewerAccess, onGoogleAccess, onSignOut, signingOut, sessionMessage,
+}) {
   const {
     workspace, ready, durable, dispatch, readSnapshot, writeSnapshot,
-  } = useWorkspace()
-  const [page, setPage] = useState('initial')
-  const [health, setHealth] = useState(null)
+  } = useWorkspace(workspaceScope)
   const [token, setToken] = useState('')
   const [verifiedToken, setVerifiedToken] = useState(null)
   const [jobs, setJobs] = useState({})
@@ -287,8 +289,8 @@ function App() {
   const runningId = workspace.agents.flatMap((item) => item.versions).find((item) => item.status === 'running')?.id
   const expired = version?.status === 'expired'
   const checkSelected = Boolean(version && version.status !== 'running' && (!expired || version.stored))
-  const reviewerRequired = health?.reviewer_token_required
-  const authorized = Boolean(ready && health && (!reviewerRequired || (token.trim() && token.trim() === verifiedToken)))
+  const reviewerRequired = !googleUser && !googleGate && health?.reviewer_token_required
+  const authorized = Boolean(ready && health && !googleGate && (!reviewerRequired || (token.trim() && token.trim() === verifiedToken)))
   const historyLocked = workspace.agents.length > 0 && !authorized
   const sampleOpen = page === 'sample'
   const startOpen = page === 'initial' && ready && workspace.agents.length === 0
@@ -304,9 +306,10 @@ function App() {
   const canReuseInputs = stoppedWithoutAgent && submittedBuild.current?.runId === activeId &&
     !buildDraft.brief && !buildDraft.files.length && !buildDraft.tournament
   const buildBlockedReason = !health ? 'Connecting to ForgeAI…'
-    : reviewerRequired && !token.trim() ? 'Enter your reviewer access token to build.'
-      : runningId ? 'An agent is building. You can continue editing this draft.'
-        : resuming || answeringChat || downloading ? 'Wait for the current action to finish.' : ''
+    : googleGate ? 'Sign in to build an agent.'
+      : reviewerRequired && !token.trim() ? 'Enter your reviewer access token to build.'
+        : runningId ? 'An agent is building. You can continue editing this draft.'
+          : resuming || answeringChat || downloading ? 'Wait for the current action to finish.' : ''
 
   useEffect(() => {
     if (showChat && focusNextQuestion.current && questionInput.current) {
@@ -321,21 +324,6 @@ function App() {
       setRunDetail(null)
     }
   }, [activeId, job, runDetail, runView])
-
-  useEffect(() => {
-    let timeout
-    const controller = new AbortController()
-    async function connect() {
-      try {
-        const response = await request('/health', '', { signal: controller.signal })
-        setHealth(await response.json())
-      } catch {
-        if (!controller.signal.aborted) timeout = window.setTimeout(connect, 4000)
-      }
-    }
-    connect()
-    return () => { controller.abort(); window.clearTimeout(timeout) }
-  }, [])
 
   const observe = useCallback((runId, snapshot) => {
     if (snapshot.status === 'completed' && snapshot.has_agent && submittedBuild.current?.runId === runId) {
@@ -367,7 +355,7 @@ function App() {
     dispatch({ type: 'restored', runId })
     initialRefills.current.delete(runId)
     return true
-  }, [dispatch, readSnapshot])
+  }, [dispatch, readSnapshot, request])
 
   const loadRun = useCallback(async (runId, accessToken, signal) => {
     const path = '/jobs/' + runId
@@ -377,7 +365,7 @@ function App() {
       if (failure.status !== 404 || !await restoreRun(runId, accessToken, signal)) throw failure
       return await (await request(path, accessToken, { signal })).json()
     }
-  }, [restoreRun])
+  }, [request, restoreRun])
 
   const saveRun = useCallback(async (runId) => {
     if (savingRuns.current.has(runId)) return
@@ -395,7 +383,7 @@ function App() {
     } finally {
       savingRuns.current.delete(runId)
     }
-  }, [dispatch, token, writeSnapshot])
+  }, [dispatch, request, token, writeSnapshot])
 
   useEffect(() => {
     if (!authorized || !durable) return
@@ -433,7 +421,7 @@ function App() {
     }
     poll()
     return () => { controller.abort(); window.clearTimeout(timeout) }
-  }, [authorized, runningId, token, observe, expire])
+  }, [authorized, runningId, token, observe, expire, request])
 
   useEffect(() => {
     if (sampleOpen || !authorized || !activeId || !checkSelected) return undefined
@@ -611,7 +599,7 @@ function App() {
       refillRuns.current.delete(runId)
       setRefilling((previous) => previous.filter((id) => id !== runId))
     }
-  }, [token])
+  }, [request, token])
 
   useEffect(() => {
     if (!authorized || !showChat || !job?.has_agent || initialRefills.current.has(job.id)) return
@@ -762,6 +750,14 @@ function App() {
         {!sampleOpen && !startOpen && (
           <p role="status">{health ? (health.provider === 'cloudflare' ? 'Hosted inference' : 'Local inference') : 'Connecting to the API…'}</p>
         )}
+        {googleUser && (
+          <div className="workspace-account">
+            {googleUser.name && <span>{googleUser.name}</span>}
+            <button type="button" className="secondary-action" onClick={onSignOut} disabled={signingOut}>
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
+          </div>
+        )}
       </header>
 
       <aside id="workspace-sidebar" className={`workspace-sidebar${sidebarOpen ? ' sidebar-open' : ''}`}>
@@ -788,6 +784,7 @@ function App() {
 
       <main className="workspace-main" ref={content} tabIndex={-1}>
         <div className="workspace-content">
+          {sessionMessage && <p role="status" className="workspace-error">{sessionMessage}</p>}
           {startOpen ? (
             <WorkspaceStart onBuild={() => navigate({ type: 'build' }, 'overview')} onSample={openSample} />
           ) : sampleOpen ? (
@@ -804,6 +801,15 @@ function App() {
             </>
           ) : (
             <>
+              {googleGate && (
+                <GoogleSignIn
+                  clientId={health.google_client_id}
+                  request={apiRequest}
+                  checking={checkingSession}
+                  onSignIn={onGoogleSignIn}
+                  onReviewerAccess={onReviewerAccess}
+                />
+              )}
               {reviewerRequired && (
                 <details className="reviewer-access" open={!authorized}>
                   <summary>Reviewer access</summary>
@@ -818,12 +824,13 @@ function App() {
                       )}
                     </div>
                     {!authorized && <small>Use your reviewer token to build or reopen saved agents on this site.</small>}
+                    {onGoogleAccess && <button type="button" className="secondary-action" onClick={onGoogleAccess}>Use Google sign-in</button>}
                   </form>
                 </details>
               )}
               {error && <p role="alert" className="workspace-error">{error}</p>}
-              {ready && !durable && <p role="status">Browser storage is unavailable. Download the run ZIP to keep a copy of your agent.</p>}
-              {ready && !active && (
+              {ready && workspaceScope && !durable && <p role="status">Browser storage is unavailable. Download the run ZIP to keep a copy of your agent.</p>}
+              {ready && !active && !googleGate && (
                 <BuildForm
                   draft={buildDraft}
                   onDraftChange={setBuildDraft}
@@ -944,4 +951,166 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')).render(<App />)
+function ForgeAI() {
+  const [health, setHealth] = useState(null)
+  const [googleUser, setGoogleUser] = useState(null)
+  const [sessionChecked, setSessionChecked] = useState(false)
+  const [reviewerMode, setReviewerMode] = useState(false)
+  const [page, setPage] = useState('initial')
+  const [signingOut, setSigningOut] = useState(false)
+  const [sessionMessage, setSessionMessage] = useState('')
+  const currentUser = useRef(null)
+  const sessionRevision = useRef(0)
+  const sessionChannel = useRef(null)
+  const googleClientId = health?.google_client_id
+  const account = reviewerMode ? null : googleUser
+
+  const updateUser = useCallback((user) => {
+    if (currentUser.current?.workspace_id === user?.workspace_id && currentUser.current?.name === user?.name) return
+    currentUser.current = user
+    setGoogleUser(user)
+  }, [])
+
+  useEffect(() => {
+    let timeout
+    const controller = new AbortController()
+    async function connect() {
+      try {
+        const response = await apiRequest('/health', '', { signal: controller.signal })
+        setHealth(await response.json())
+      } catch {
+        if (!controller.signal.aborted) timeout = window.setTimeout(connect, 4000)
+      }
+    }
+    void connect()
+    return () => { controller.abort(); window.clearTimeout(timeout) }
+  }, [])
+
+  useEffect(() => {
+    if (!googleClientId) return undefined
+    const controller = new AbortController()
+    let latestCheck = 0
+
+    async function checkSession() {
+      const check = ++latestCheck
+      const revision = sessionRevision.current
+      const stillCurrent = () => !controller.signal.aborted && check === latestCheck && revision === sessionRevision.current
+      try {
+        const response = await apiRequest('/auth/session', '', { signal: controller.signal, cache: 'no-store' })
+        const user = googleSessionUser(await response.json())
+        if (stillCurrent()) updateUser(user)
+      } catch {
+        // A network error can be retried without discarding the current workspace.
+      } finally {
+        if (stillCurrent()) setSessionChecked(true)
+      }
+    }
+
+    function checkOnReturn() {
+      if (document.visibilityState === 'visible') void checkSession()
+    }
+
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('forgeai-google-session') : null
+    sessionChannel.current = channel
+    if (channel) {
+      channel.onmessage = () => {
+        sessionRevision.current += 1
+        updateUser(null)
+        setSessionChecked(false)
+        void checkSession()
+      }
+    }
+    window.addEventListener('focus', checkOnReturn)
+    document.addEventListener('visibilitychange', checkOnReturn)
+    void checkSession()
+    return () => {
+      controller.abort()
+      window.removeEventListener('focus', checkOnReturn)
+      document.removeEventListener('visibilitychange', checkOnReturn)
+      channel?.close()
+      sessionChannel.current = null
+    }
+  }, [googleClientId, updateUser])
+
+  const signIn = useCallback((user) => {
+    sessionRevision.current += 1
+    setReviewerMode(false)
+    setPage('workspace')
+    setSessionMessage('')
+    setSessionChecked(true)
+    updateUser(user)
+    sessionChannel.current?.postMessage('session changed')
+  }, [updateUser])
+
+  const expireSession = useCallback((user, message) => {
+    if (currentUser.current !== user) return
+    sessionRevision.current += 1
+    setPage(message ? 'workspace' : 'initial')
+    setSessionMessage(message)
+    setSessionChecked(true)
+    updateUser(null)
+  }, [updateUser])
+
+  async function signOut() {
+    if (!account || signingOut) return
+    setSigningOut(true)
+    setSessionMessage('')
+    try {
+      await apiRequest('/auth/logout', '', {
+        method: 'POST', headers: { 'X-ForgeAI-Workspace': account.workspace_id },
+      })
+      expireSession(account, '')
+      sessionChannel.current?.postMessage('session changed')
+    } catch (failure) {
+      if (failure.status === 401) expireSession(account, '')
+      else if (currentUser.current === account) setSessionMessage('ForgeAI could not sign you out. Try again.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  const workspaceRequest = useCallback(async (path, token, options) => {
+    if (!account) return apiRequest(path, token, options)
+    const headers = new Headers(options?.headers)
+    headers.set('X-ForgeAI-Workspace', account.workspace_id)
+    try {
+      return await apiRequest(path, '', { ...options, headers })
+    } catch (failure) {
+      if (failure.status === 401 && !options?.signal?.aborted) {
+        expireSession(account, 'Your Google session ended. Sign in again to open your workspace.')
+      }
+      throw failure
+    }
+  }, [account, expireSession])
+
+  function selectAccessMode(useReviewerToken) {
+    setReviewerMode(useReviewerToken)
+    setPage('workspace')
+    setSessionMessage('')
+  }
+
+  const googleGate = Boolean(googleClientId && !account && !reviewerMode)
+  const workspaceScope = account?.workspace_id ?? (health && !googleGate ? 'legacy' : null)
+
+  return (
+    <App
+      key={workspaceScope ?? 'visitor'}
+      workspaceScope={workspaceScope}
+      health={health}
+      request={workspaceRequest}
+      page={page}
+      setPage={setPage}
+      googleUser={account}
+      googleGate={googleGate}
+      checkingSession={!sessionChecked}
+      onGoogleSignIn={signIn}
+      onReviewerAccess={health?.reviewer_token_required ? () => selectAccessMode(true) : undefined}
+      onGoogleAccess={googleClientId && reviewerMode ? () => selectAccessMode(false) : undefined}
+      onSignOut={signOut}
+      signingOut={signingOut}
+      sessionMessage={sessionMessage}
+    />
+  )
+}
+
+createRoot(document.getElementById('root')).render(<ForgeAI />)

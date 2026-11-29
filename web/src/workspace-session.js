@@ -1,5 +1,3 @@
-const workspaceKey = 'forgeai.workspace.v1'
-const previousRunKey = 'forgeai.activeRun'
 const statuses = new Set(['saved', 'running', 'completed', 'failed', 'expired'])
 const agentViews = new Set(['overview', 'sources', 'chat'])
 const validId = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value)
@@ -7,6 +5,21 @@ const validView = (value, fallback = 'overview') => agentViews.has(value) ? valu
 
 export const emptyWorkspace = { agents: [], active: null }
 export const maxAgentTitleLength = 70
+
+export function isGoogleWorkspaceId(value) {
+  return typeof value === 'string' && /^google-[0-9a-f]{64}$/.test(value)
+}
+
+export function workspaceStorageKeys(scope = 'legacy') {
+  if (scope === null) return null
+  if (scope !== 'legacy' && !isGoogleWorkspaceId(scope)) throw new TypeError('Invalid workspace scope.')
+  const suffix = scope === 'legacy' ? '' : `.${scope}`
+  return {
+    database: `forgeai-workspace${suffix}`,
+    session: `forgeai.workspace.v1${suffix}`,
+    previousRun: scope === 'legacy' ? 'forgeai.activeRun' : null,
+  }
+}
 
 export function findAgent(workspace, runId) {
   return workspace.agents.find((agent) => agent.versions.some((version) => version.id === runId))
@@ -92,11 +105,12 @@ export function cleanWorkspace(data) {
   }
 }
 
-export function readWorkspace(storage) {
+export function readWorkspace(storage, keys = workspaceStorageKeys()) {
+  if (!keys) return emptyWorkspace
   try {
-    const raw = storage.getItem(workspaceKey)
+    const raw = storage.getItem(keys.session)
     if (raw) return cleanWorkspace(JSON.parse(raw))
-    const previous = storage.getItem(previousRunKey)
+    const previous = keys.previousRun ? storage.getItem(keys.previousRun) : null
     if (validId(previous)) {
       return workspaceReducer(emptyWorkspace, {
         type: 'add-agent', id: previous, title: 'Previous agent', status: 'saved', chatId: previous,
@@ -108,10 +122,11 @@ export function readWorkspace(storage) {
   return emptyWorkspace
 }
 
-export function writeWorkspace(storage, workspace) {
+export function writeWorkspace(storage, workspace, keys = workspaceStorageKeys()) {
+  if (!keys) return false
   try {
-    storage.setItem(workspaceKey, JSON.stringify(workspace))
-    storage.removeItem(previousRunKey)
+    storage.setItem(keys.session, JSON.stringify(workspace))
+    if (keys.previousRun) storage.removeItem(keys.previousRun)
     return true
   } catch {
     return false

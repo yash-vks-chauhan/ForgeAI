@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { agentTitle, chatTitle, readWorkspace, workspaceReducer, writeWorkspace } from '../src/workspace-session.js'
+import { agentTitle, chatTitle, readWorkspace, workspaceReducer, workspaceStorageKeys, writeWorkspace } from '../src/workspace-session.js'
 
 function storage(initial = {}) {
   const values = new Map(Object.entries(initial))
@@ -82,6 +82,22 @@ test('the last saved run migrates and invalid or unavailable storage falls back 
   assert.deepEqual(readWorkspace(storage({ 'forgeai.workspace.v1': '{' })), { agents: [], active: null })
   assert.deepEqual(readWorkspace(null), { agents: [], active: null })
   assert.equal(writeWorkspace(null, previous), false)
+})
+
+test('Google browser workspaces do not import or overwrite another account or legacy run', () => {
+  const session = storage({ 'forgeai.activeRun': 'legacy-run' })
+  const first = workspaceStorageKeys(`google-${'a'.repeat(64)}`)
+  const second = workspaceStorageKeys(`google-${'b'.repeat(64)}`)
+  const legacy = workspaceStorageKeys()
+  assert.notEqual(first.database, second.database)
+  assert.notEqual(first.database, legacy.database)
+  assert.deepEqual(readWorkspace(session, first).agents, [])
+  assert.equal(writeWorkspace(session, build(readWorkspace(session, first), 'library', 'Account A'), first), true)
+  assert.equal(readWorkspace(session, first).agents[0].title, 'Account A')
+  assert.deepEqual(readWorkspace(session, second).agents, [])
+  assert.equal(readWorkspace(session, legacy).agents[0].id, 'legacy-run')
+  assert.deepEqual(readWorkspace(session, workspaceStorageKeys(null)).agents, [])
+  assert.throws(() => workspaceStorageKeys('Google account name'), TypeError)
 })
 
 test('a revision keeps its own drafts and cannot replace another revision without a comparison', () => {

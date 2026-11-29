@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { cleanWorkspace, emptyWorkspace, readWorkspace, workspaceReducer, writeWorkspace } from './workspace-session.js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { cleanWorkspace, emptyWorkspace, readWorkspace, workspaceReducer, workspaceStorageKeys, writeWorkspace } from './workspace-session.js'
 
-function openDatabase() {
+function openDatabase(name) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('forgeai-workspace', 1)
+    const request = indexedDB.open(name, 1)
     request.onupgradeneeded = () => {
       request.result.createObjectStore('workspace')
       request.result.createObjectStore('snapshots')
@@ -66,35 +66,36 @@ function readRecord(database, storeName, key) {
   })
 }
 
-function legacyWorkspace() {
+function sessionWorkspace(keys) {
   try {
-    return readWorkspace(sessionStorage)
+    return readWorkspace(sessionStorage, keys)
   } catch {
     return emptyWorkspace
   }
 }
 
-function saveSession(workspace) {
+function saveSession(workspace, keys) {
   try {
-    return writeWorkspace(sessionStorage, workspace)
+    return writeWorkspace(sessionStorage, workspace, keys)
   } catch {
     // In-memory chats still work if the browser blocks both storage methods.
     return false
   }
 }
 
-function clearLegacyWorkspace() {
+function clearSessionWorkspace(keys) {
   try {
-    sessionStorage.removeItem('forgeai.workspace.v1')
-    sessionStorage.removeItem('forgeai.activeRun')
+    sessionStorage.removeItem(keys.session)
+    if (keys.previousRun) sessionStorage.removeItem(keys.previousRun)
   } catch {
     // Some browsers disable session storage independently of IndexedDB.
   }
 }
 
-export function useWorkspace() {
-  const [workspace, setWorkspace] = useState(legacyWorkspace)
-  const [ready, setReady] = useState(false)
+export function useWorkspace(scope = 'legacy') {
+  const keys = useMemo(() => workspaceStorageKeys(scope), [scope])
+  const [workspace, setWorkspace] = useState(() => sessionWorkspace(keys))
+  const [ready, setReady] = useState(!keys)
   const [durable, setDurable] = useState(false)
   const state = useRef(workspace)
   const database = useRef(null)
@@ -107,11 +108,12 @@ export function useWorkspace() {
   }, [])
 
   useEffect(() => {
+    if (!keys) return undefined
     let cancelled = false
     async function open() {
       let connection
       try {
-        connection = await openDatabase()
+        connection = await openDatabase(keys.database)
         const saved = await updateRecord(connection, state.current)
         if (cancelled) {
           connection.close()
@@ -119,10 +121,10 @@ export function useWorkspace() {
         }
         database.current = connection
         replace(saved)
-        clearLegacyWorkspace()
+        clearSessionWorkspace(keys)
         setDurable(true)
         if (typeof BroadcastChannel === 'function') {
-          const notifications = new BroadcastChannel('forgeai-workspace')
+          const notifications = new BroadcastChannel(keys.database)
           channel.current = notifications
           notifications.onmessage = async () => {
             if (pending.current) return
@@ -151,7 +153,7 @@ export function useWorkspace() {
       database.current?.close()
       database.current = null
     }
-  }, [replace])
+  }, [keys, replace])
 
   const dispatch = useCallback((action) => {
     const previous = state.current
@@ -162,7 +164,7 @@ export function useWorkspace() {
     const waitForSave = approval || ['rename-agent', 'rename-chat', 'delete-agent', 'delete-chat'].includes(action.type)
     if (!connection) {
       if (approval) return Promise.resolve(null)
-      if (!saveSession(next) && waitForSave) return Promise.resolve(null)
+      if (!saveSession(next, keys) && waitForSave) return Promise.resolve(null)
       replace(next)
       return Promise.resolve(next)
     }
@@ -176,10 +178,10 @@ export function useWorkspace() {
     }, () => {
       pending.current -= 1
       setDurable(false)
-      saveSession(state.current)
+      saveSession(state.current, keys)
       return null
     })
-  }, [replace])
+  }, [keys, replace])
 
   const readSnapshot = useCallback((id) => {
     const connection = database.current

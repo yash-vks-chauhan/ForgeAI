@@ -33,6 +33,10 @@ h3 { font-size: 1rem; }
 }
 .workspace-header h1 { margin: 0; }
 .workspace-header p { margin: 0 0 0 auto; color: #4b5664; font-size: .86rem; }
+.workspace-account { display: flex; align-items: center; gap: .6rem; margin-left: auto; min-width: 0; }
+.workspace-account span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
+.workspace-account button { white-space: nowrap; }
+.workspace-header p:has(+ .workspace-account) { margin-left: 0; }
 .sidebar-toggle { display: none; }
 .workspace-sidebar { min-width: 0; background: #192b42; color: #eff5fc; }
 .workspace-nav {
@@ -147,6 +151,8 @@ h3 { font-size: 1rem; }
 .reviewer-controls { display: flex; flex-wrap: wrap; gap: .55rem; }
 .reviewer-controls input { flex: 1 0 min(100%, 12rem); }
 .reviewer-controls button { align-self: center; }
+.google-sign-in-card p { margin: 0 0 .75rem; }
+.google-sign-in-card .workspace-actions:not(:empty) { margin-top: 1rem; }
 .workspace-error, .expired-notice {
   padding: .75rem .9rem;
   border-radius: .35rem;
@@ -241,6 +247,7 @@ p[role=alert] { color: #a32134; }
 @media (max-width: 44rem) {
   .workspace-shell { display: block; }
   .workspace-header { gap: .65rem; padding-inline: .75rem; }
+  .workspace-header p:has(+ .workspace-account), .workspace-account span { display: none; }
   .sidebar-toggle { display: inline-block; padding: .32rem .55rem; font-size: .8rem; }
   .workspace-sidebar { display: none; }
   .workspace-sidebar.sidebar-open { display: block; }

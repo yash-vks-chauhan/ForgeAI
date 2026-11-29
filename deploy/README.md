@@ -52,10 +52,18 @@ npm --prefix web run build
 FORGEAI_SERVE_WEB=true uv run --locked uvicorn forgeai.api:app --host 127.0.0.1 --port 8000
 ```
 
+### Sign in with Google
+
+Use a Google Auth Platform **Web application** client with an **External** audience. Add the deployed site's exact HTTPS origin under **Authorized JavaScript origins**. ForgeAI uses Google Identity Services for basic identity only. Copy the public client ID into the `FORGEAI_GOOGLE_CLIENT_ID` service environment variable and set `FORGEAI_GOOGLE_ORIGIN` to the same origin, then deploy. For local testing, register `http://localhost:5173` and use the Vite proxy. [Google web client setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) · [Google audience settings](https://support.google.com/cloud/answer/15549945?hl=en)
+
+The backend verifies the Google identity and starts an expiring browser session. Sign out revokes the session. On the single-worker service, sessions and the usage counters reset when the service restarts. Google accounts can start up to three builds or source revisions per rolling 24 hours, with twelve total across Google accounts. Chat and suggestion generation share a limit of twenty-four actions per account and 120 total per rolling hour. The existing reviewer token provides a separate fallback workspace. The public sample stays accessible from the home page.
+
+Verify access with a second Google account from a fresh browser profile. Confirm that it can build an agent, open its test chat and download the ZIP. Sign out and switch accounts to check that each account sees only its own runs.
+
 ## Saved browser workspace
 
-The API runs one build or chat operation at a time. Its working files are temporary and completed jobs expire after one hour. A server restart interrupts active builds. For completed, exportable agents, the browser saves the signed run snapshot and conversation history in IndexedDB. When a saved run is missing from the server, opening the agent restores its artifacts, sources, test report, and revision history from the browser copy. Hosted restores require the reviewer token, which ForgeAI keeps in memory for the open page.
+The API runs one build or chat operation at a time. Its working files are temporary and completed jobs expire after one hour. A server restart interrupts active builds. For completed, exportable agents, the browser saves the signed run snapshot and conversation history in IndexedDB. When a saved run is missing from the server, opening the agent restores its artifacts, sources, test report, and revision history from the browser copy. Hosted restores use the same sign-in method as the original workspace.
 
-Saved agents belong to the same site origin and browser profile. Approval applies within that workspace. The snapshot signature protects artifact integrity. Uploaded files and chat messages are readable in that profile's site storage. The browser's site-data controls can remove them. Use **Download run ZIP** for a separate copy.
+Saved agents belong to the same site origin and browser profile. Google workspaces also belong to the signed-in account. Approval applies within that workspace. The snapshot signature protects artifact integrity and binds Google snapshots to their account. Uploaded files and chat messages are readable in that profile's site storage. The browser's site-data controls can remove them. Use **Download run ZIP** for a separate copy.
 
 Keep the deployment's signing key stable so existing browser snapshots can reopen. Set a server-only `FORGEAI_SNAPSHOT_SECRET` to keep the signing key independent of inference credentials. With Cloudflare inference, ForgeAI uses `CLOUDFLARE_API_TOKEN` as the signing secret when no dedicated secret is set. In that configuration, rotating the Cloudflare token invalidates previously saved snapshots. Local installs normally use a generated signing key stored outside the repository.

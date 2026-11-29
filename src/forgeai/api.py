@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import logging
 import os
@@ -51,6 +52,7 @@ from forgeai.saved_agent import (
 )
 from forgeai.suggested_questions import SUGGESTION_RESERVE_TARGET, generate_suggested_questions
 from forgeai.tools import ToolRegistry
+from forgeai.web_auth import Principal, WebAuth
 
 MAX_FILES = 12
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -64,6 +66,10 @@ MAX_SUGGESTION_RESERVE = 24
 MAX_SUGGESTION_REFILLS = 4
 SUGGESTION_REFILL_SECONDS = 55
 SUGGESTION_REFILL_TOKENS = 24_000
+GOOGLE_INFERENCE_LIMITS = {
+    "build": (24 * 60 * 60, 3, 12, "24 hours"),
+    "chat": (60 * 60, 24, 120, "an hour"),
+}
 LOGGER = logging.getLogger(__name__)
 
 
@@ -96,6 +102,7 @@ class Job:
     additional_suggestions: list[dict] = field(default_factory=list)
     suggestion_refills: int = 0
     being_revised: bool = False
+    owner: str = "reviewer"
 
     @property
     def output(self) -> Path:
@@ -301,6 +308,12 @@ def create_app() -> FastAPI:
     if not isfinite(budget_seconds) or budget_seconds <= 0:
         raise ValueError("FORGEAI_BUILD_BUDGET_SECONDS must be a positive number.")
     reviewer_token = os.environ.get("FORGEAI_REVIEWER_TOKEN", "").strip()
+    google_client_id = os.environ.get("FORGEAI_GOOGLE_CLIENT_ID", "").strip()
+    auth = WebAuth(
+        reviewer_token,
+        google_client_id,
+        os.environ.get("FORGEAI_GOOGLE_ORIGIN", "").strip(),
+    )
     origins = [
         origin.strip().rstrip("/")
         for origin in os.environ.get("FORGEAI_WEB_ORIGIN", "").split(",")
@@ -310,6 +323,9 @@ def create_app() -> FastAPI:
     jobs_lock = Lock()
     inference_lock = Lock()
     suggestion_lock = Lock() if provider == "cloudflare" else inference_lock
+    google_usage: dict[str, deque[tuple[float, str]]] = {
+        action: deque() for action in GOOGLE_INFERENCE_LIMITS
+    }
 
     def configured_model():
         if provider == "cloudflare":
@@ -350,17 +366,38 @@ def create_app() -> FastAPI:
                 await asyncio.to_thread(executor.shutdown, wait=True)
                 jobs.clear()
 
-    def authenticate(authorization: str = Header(default="")) -> None:
-        if reviewer_token and not secrets.compare_digest(
-            authorization.encode("utf-8"), f"Bearer {reviewer_token}".encode("utf-8")
-        ):
-            raise HTTPException(401, "Enter a valid reviewer access token.")
+    def authenticate(request: Request, authorization: str = Header(default="")) -> Principal:
+        return auth.authenticate(authorization, request)
 
-    def job_for(job_id: str) -> Job:
+    def job_for(job_id: str, principal: Principal) -> Job:
         job = jobs.get(job_id)
-        if job is None:
+        if job is None or job.owner != principal.workspace_id:
             raise HTTPException(404, "The run was not found or has expired.")
         return job
+
+    def admit_google_use(principal: Principal, action: str) -> None:
+        """Count Google-hosted inference under the same lock as job updates."""
+        if not principal.is_google:
+            return
+        window, account_cap, service_cap, interval = GOOGLE_INFERENCE_LIMITS[action]
+        now = time.monotonic()
+        recent = google_usage[action]
+        while recent and now - recent[0][0] >= window:
+            recent.popleft()
+        account_uses = [when for when, owner in recent if owner == principal.workspace_id]
+        blocked = None
+        if len(account_uses) >= account_cap:
+            blocked = account_uses[0], "This account"
+        elif len(recent) >= service_cap:
+            blocked = recent[0][0], "The hosted app"
+        if blocked is not None:
+            first_use, subject = blocked
+            raise HTTPException(
+                429,
+                f"{subject} reached its hosted {action} limit. Try again within {interval}.",
+                headers={"Retry-After": str(max(1, int(first_use + window - now) + 1))},
+            )
+        recent.append((now, principal.workspace_id))
 
     def run_job(
         job: Job, brief: str, docs: Path, model, options: BuildOptions, parent: Job | None
@@ -407,12 +444,13 @@ def create_app() -> FastAPI:
             inference_lock.release()
 
     application = FastAPI(title="ForgeAI", lifespan=lifespan)
+    auth.include_routes(application)
     if origins:
         application.add_middleware(
             CORSMiddleware,
             allow_origins=origins,
             allow_methods=["GET", "POST"],
-            allow_headers=["Authorization", "Content-Type"],
+            allow_headers=["Authorization", "Content-Type", "X-ForgeAI-Workspace"],
         )
 
     @application.get("/api/health")
@@ -421,9 +459,12 @@ def create_app() -> FastAPI:
             "status": "ok",
             "provider": provider,
             "reviewer_token_required": bool(reviewer_token),
+            **({"google_client_id": google_client_id} if google_client_id else {}),
         }
 
-    async def start_browser_job(request: Request, parent_id: str | None = None) -> dict:
+    async def start_browser_job(
+        request: Request, principal: Principal, parent_id: str | None = None
+    ) -> dict:
         prune_jobs()
         if not inference_lock.acquire(blocking=False):
             raise HTTPException(409, "The server is busy with another build or chat request.")
@@ -435,7 +476,7 @@ def create_app() -> FastAPI:
         try:
             with jobs_lock:
                 if parent_id is not None:
-                    prior = job_for(parent_id)
+                    prior = job_for(parent_id, principal)
                     if not prior.can_revise:
                         raise HTTPException(
                             409,
@@ -456,13 +497,21 @@ def create_app() -> FastAPI:
                 model = configured_model()
             except ModelError as error:
                 raise HTTPException(503, str(error)) from error
-            job = Job(home)
+            job = Job(home, owner=principal.workspace_id)
             job.events.append(
                 "Revised sources accepted." if parent is not None else "Inputs accepted."
             )
             with jobs_lock:
+                admit_google_use(principal, "build")
                 jobs[job_id] = job
-            application.state.executor.submit(run_job, job, brief, docs, model, options, parent)
+                try:
+                    application.state.executor.submit(
+                        run_job, job, brief, docs, model, options, parent
+                    )
+                except RuntimeError:
+                    if principal.is_google:
+                        google_usage["build"].pop()
+                    raise
             started = True
             return {"id": job_id, "status": "running"}
         finally:
@@ -474,21 +523,24 @@ def create_app() -> FastAPI:
                 shutil.rmtree(home, ignore_errors=True)
                 inference_lock.release()
 
-    @application.post("/api/jobs", dependencies=[Depends(authenticate)], status_code=202)
-    async def start_job(request: Request) -> dict:
-        return await start_browser_job(request)
+    @application.post("/api/jobs", status_code=202)
+    async def start_job(request: Request, principal: Principal = Depends(authenticate)) -> dict:
+        return await start_browser_job(request, principal)
 
-    @application.post(
-        "/api/jobs/{job_id}/revisions", dependencies=[Depends(authenticate)], status_code=202
-    )
-    async def start_revision(job_id: str, request: Request) -> dict:
-        return await start_browser_job(request, job_id)
+    @application.post("/api/jobs/{job_id}/revisions", status_code=202)
+    async def start_revision(
+        job_id: str, request: Request, principal: Principal = Depends(authenticate)
+    ) -> dict:
+        return await start_browser_job(request, principal, job_id)
 
-    @application.get("/api/jobs/{job_id}", dependencies=[Depends(authenticate)])
-    def job_status(job_id: str) -> dict:
+    @application.get("/api/jobs/{job_id}")
+    def job_status(
+        job_id: str, response: Response, principal: Principal = Depends(authenticate)
+    ) -> dict:
+        response.headers["Cache-Control"] = "no-store"
         prune_jobs()
         with jobs_lock:
-            job = job_for(job_id)
+            job = job_for(job_id, principal)
             result = {
                 "id": job_id,
                 "status": job.status,
@@ -516,18 +568,23 @@ def create_app() -> FastAPI:
         snapshot_secret = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
     snapshot_restore_lock = Lock()
 
-    def snapshot_key() -> bytes:
+    def snapshot_key(principal: Principal) -> bytes:
         try:
-            return signing_key(snapshot_secret)
+            key = signing_key(snapshot_secret)
+            if principal.is_google:
+                return hmac.digest(
+                    key, b"forgeai-snapshot-owner-v1:" + principal.workspace_id.encode(), "sha256"
+                )
+            return key
         except OSError as error:
             LOGGER.exception("ForgeAI's snapshot signing key is unavailable")
             raise HTTPException(503, "The server cannot save or open agents right now.") from error
 
-    @application.get("/api/jobs/{job_id}/snapshot", dependencies=[Depends(authenticate)])
-    def save_agent(job_id: str) -> Response:
+    @application.get("/api/jobs/{job_id}/snapshot")
+    def save_agent(job_id: str, principal: Principal = Depends(authenticate)) -> Response:
         prune_jobs()
         with jobs_lock:
-            job = job_for(job_id)
+            job = job_for(job_id, principal)
             if job.status != "completed" or not (job.output / "agent.json").is_file():
                 raise HTTPException(409, "This run has no generated agent to save.")
             if not job.archive.is_file():
@@ -542,23 +599,24 @@ def create_app() -> FastAPI:
             )
             archive = job.archive.read_bytes()
         try:
-            snapshot = make_snapshot(metadata, archive, snapshot_key())
+            snapshot = make_snapshot(metadata, archive, snapshot_key(principal))
         except ValueError as error:
             raise HTTPException(413, str(error)) from error
         return Response(
             snapshot, media_type="application/octet-stream", headers={"Cache-Control": "no-store"}
         )
 
-    def restore_snapshot(body: bytearray) -> dict:
+    def restore_snapshot(body: bytearray, principal: Principal) -> dict:
         try:
-            metadata, archive = read_snapshot(body, snapshot_key())
+            metadata, archive = read_snapshot(body, snapshot_key(principal))
         except ValueError as error:
             raise HTTPException(
-                422, "The saved agent is invalid or belongs to a different deployment."
+                422, "The saved agent is invalid or belongs to a different workspace or deployment."
             ) from error
         prune_jobs()
         with jobs_lock:
-            if (running := jobs.get(metadata.id)) is not None:
+            if metadata.id in jobs:
+                running = job_for(metadata.id, principal)
                 return {"id": metadata.id, "status": running.status, "restored": False}
             if len(jobs) >= MAX_JOBS:
                 raise HTTPException(429, "The server has too many recent runs. Try again later.")
@@ -575,7 +633,8 @@ def create_app() -> FastAPI:
                     422, "The saved agent's artifacts could not be opened."
                 ) from error
             with jobs_lock:
-                if (running := jobs.get(metadata.id)) is not None:
+                if metadata.id in jobs:
+                    running = job_for(metadata.id, principal)
                     return {"id": metadata.id, "status": running.status, "restored": False}
                 if len(jobs) >= MAX_JOBS:
                     raise HTTPException(
@@ -593,11 +652,14 @@ def create_app() -> FastAPI:
                         item.model_dump(mode="json") for item in metadata.additional_suggestions
                     ],
                     suggestion_refills=metadata.suggestion_refills,
+                    owner=principal.workspace_id,
                 )
         return {"id": metadata.id, "status": "completed", "restored": True}
 
-    @application.post("/api/jobs/restore", dependencies=[Depends(authenticate)])
-    async def open_saved_agent(request: Request) -> dict:
+    @application.post("/api/jobs/restore")
+    async def open_saved_agent(
+        request: Request, principal: Principal = Depends(authenticate)
+    ) -> dict:
         if request.headers.get("content-type", "").split(";", 1)[0] != "application/octet-stream":
             raise HTTPException(415, "Open a saved ForgeAI agent snapshot.")
         if not snapshot_restore_lock.acquire(blocking=False):
@@ -608,18 +670,20 @@ def create_app() -> FastAPI:
                 if len(body) + len(chunk) > MAX_SNAPSHOT_BYTES:
                     raise HTTPException(413, "The saved agent exceeds the browser snapshot limit.")
                 body.extend(chunk)
-            return await run_in_threadpool(restore_snapshot, body)
+            return await run_in_threadpool(restore_snapshot, body, principal)
         finally:
             snapshot_restore_lock.release()
 
-    @application.post("/api/jobs/{job_id}/suggestions", dependencies=[Depends(authenticate)])
-    def refill_suggestions(job_id: str, payload: SuggestionRefill) -> dict:
+    @application.post("/api/jobs/{job_id}/suggestions")
+    def refill_suggestions(
+        job_id: str, payload: SuggestionRefill, principal: Principal = Depends(authenticate)
+    ) -> dict:
         prune_jobs()
         if not suggestion_lock.acquire(blocking=False):
             raise HTTPException(409, "Suggested questions are busy. Try again shortly.")
         try:
             with jobs_lock:
-                job = job_for(job_id)
+                job = job_for(job_id, principal)
                 definition = job.output / "agent.json"
                 if job.status != "completed" or not definition.is_file():
                     raise HTTPException(409, "This run has no generated agent to chat with.")
@@ -630,6 +694,7 @@ def create_app() -> FastAPI:
                     or len(set(previous) - set(payload.used)) >= SUGGESTION_RESERVE_TARGET
                 ):
                     return state
+                admit_google_use(principal, "chat")
                 job.suggestion_refills += 1
 
             try:
@@ -656,7 +721,7 @@ def create_app() -> FastAPI:
             except (BudgetExceeded, ModelError, OSError, ValueError):
                 more = []
             with jobs_lock:
-                job_for(job_id)
+                job_for(job_id, principal)
                 room = MAX_SUGGESTION_RESERVE - len(previous)
                 job.additional_suggestions.extend(
                     item.model_dump(mode="json") for item in more[:room]
@@ -665,22 +730,25 @@ def create_app() -> FastAPI:
         finally:
             suggestion_lock.release()
 
-    @application.get("/api/jobs/{job_id}/download", dependencies=[Depends(authenticate)])
-    def download(job_id: str) -> Response:
+    @application.get("/api/jobs/{job_id}/download")
+    def download(job_id: str, principal: Principal = Depends(authenticate)) -> Response:
         prune_jobs()
         with jobs_lock:
-            job = job_for(job_id)
+            job = job_for(job_id, principal)
             if job.status != "completed" or not job.archive.is_file():
                 raise HTTPException(404, "No downloadable artifacts are available for this run.")
             archive = job.archive.read_bytes()
         return Response(
             archive,
             media_type="application/zip",
-            headers={"Content-Disposition": f'attachment; filename="forgeai-{job_id[:8]}.zip"'},
+            headers={
+                "Cache-Control": "no-store",
+                "Content-Disposition": f'attachment; filename="forgeai-{job_id[:8]}.zip"',
+            },
         )
 
-    @application.post("/api/jobs/{job_id}/chat", dependencies=[Depends(authenticate)])
-    def chat(job_id: str, payload: Question) -> dict:
+    @application.post("/api/jobs/{job_id}/chat")
+    def chat(job_id: str, payload: Question, principal: Principal = Depends(authenticate)) -> dict:
         question = payload.question.strip()
         if not question:
             raise HTTPException(422, "Enter a question.")
@@ -689,11 +757,12 @@ def create_app() -> FastAPI:
             raise HTTPException(409, "The server is busy with another build or chat request.")
         try:
             with jobs_lock:
-                job = job_for(job_id)
+                job = job_for(job_id, principal)
                 definition = job.output / "agent.json"
                 if job.status != "completed" or not definition.is_file():
                     raise HTTPException(409, "This run has no generated agent to chat with.")
                 follow_up = job.clarifications.get(payload.clarification_id or "")
+                admit_google_use(principal, "chat")
                 runtime = load_runtime(definition, model=configured_model())
             if follow_up is not None:
                 question = follow_up.resolve(question) or question
