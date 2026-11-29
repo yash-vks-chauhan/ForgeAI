@@ -74,26 +74,3 @@ export function PublicSample({ dark }) {
     </section>
   )
 }
-
-export function Landing({ access, canBuild, openExample, dark }) {
-  return (
-    <main className="forge-content forge-landing">
-      <div className="landing-showcase">
-        <section className="forge-intro" aria-labelledby="forge-headline">
-          <h1 id="forge-headline">Turn documents <span>into AI agents.</span></h1>
-          <p>Add a brief and source files. Test the agent, then open the evidence behind its answers.</p>
-          <div className="forge-ctas">
-            <Button type="button" size="lg" onClick={access} disabled={!canBuild}>Build an agent</Button>
-            <Button type="button" size="lg" variant="outline" onClick={openExample}>Try an example</Button>
-          </div>
-        </section>
-        <PublicSample dark={dark} />
-      </div>
-      <section className="how-strip" id="forge-how" aria-label="How it works">
-        <div><h2>Add a brief and sources</h2><p>Tell the agent what to do and give it the files to use.</p></div>
-        <div><h2>Review the build</h2><p>See what passed and which policies need evidence.</p></div>
-        <div><h2>Test it in chat</h2><p>Open a citation and compare it with the answer.</p></div>
-      </section>
-    </main>
-  )
-}

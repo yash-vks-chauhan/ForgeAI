@@ -13,7 +13,8 @@ import { AgentChat } from './AgentChat.jsx'
 import { WorkspaceSidebar } from './WorkspaceSidebar.jsx'
 import { agentTitle, findAgent } from './workspace-session.js'
 import { useWorkspace } from './workspace-storage.js'
-import { Landing, PublicSample } from './PublicSample.jsx'
+import { PublicSample } from './PublicSample.jsx'
+import { Landing } from './Landing.jsx'
 import { BuildForm } from './BuildForm.jsx'
 import { RevisionPanel } from './RevisionPanel.jsx'
 import { RunProgress } from './RunProgress.jsx'
@@ -648,10 +649,10 @@ function App({
     setPage('builder')
   }
 
-  function scrollTo(id, focusQuestion = false) {
-    const section = document.getElementById(id)
-    section?.scrollIntoView({ block: 'nearest' })
-    if (focusQuestion) section?.querySelector('.proof-question')?.focus({ preventScroll: true })
+  function scrollTo(id) {
+    document.getElementById(id)?.scrollIntoView({
+      block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    })
   }
 
   function changeView(view) {
@@ -730,11 +731,11 @@ function App({
   )
 
   if (startOpen) return (
-    <div className="forge-app">
+    <div className="forge-app landing-app">
       <Header view="home" go={(destination) => setPage(destination === 'home' ? 'landing' : destination)}
         dark={dark} theme={changeTheme} showWorkspace={Boolean(health)}
         onRun={returnToRun} runReady={!runningId} openExample={() => scrollTo('forge-example')} openHow={() => scrollTo('forge-how')} />
-      <Landing access={openBuilder} canBuild={Boolean(health)} dark={dark} openExample={() => scrollTo('forge-example', true)} />
+      <Landing access={openBuilder} canBuild={Boolean(health)} dark={dark} />
       {auth}
     </div>
   )

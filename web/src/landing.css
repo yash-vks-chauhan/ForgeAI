@@ -1,0 +1,132 @@
+.landing-app {
+  --landing-content: 1136px;
+  --landing-gutter: clamp(18px, 5vw, 54px);
+  --landing-line: var(--workspace-panel-border);
+}
+.landing-app .forge-header {
+  position: sticky; top: 0; z-index: 10;
+  min-height: 64px; padding-inline: max(var(--landing-gutter), calc((100% - var(--landing-content)) / 2));
+  background: color-mix(in oklab, var(--background) 90%, transparent);
+  backdrop-filter: blur(18px);
+}
+.landing-app .forge-header-actions button { border-radius: 999px; }
+.landing-app .forge-nav button { color: var(--muted-foreground); font-weight: 535; }
+.landing-app .forge-nav button:hover { color: var(--foreground); }
+.landing { overflow: clip; }
+.landing [id] { scroll-margin-top: 90px; }
+.landing-hero {
+  position: relative; isolation: isolate; display: grid; justify-items: center;
+  padding: clamp(54px, 7vw, 95px) var(--landing-gutter) 44px;
+}
+.landing-waves {
+  position: absolute; z-index: -1; inset: 9% 0 auto; height: min(680px, 85%); pointer-events: none;
+  background: radial-gradient(ellipse at center, var(--proof-stage-surface), transparent 68%);
+  mask-image: linear-gradient(transparent, #000 24%, #000 67%, transparent);
+  opacity: .68;
+}
+.landing-waves > div, .landing-waves canvas { width: 100%; height: 100%; display: block; }
+.landing-hero-copy { text-align: center; }
+.landing-hero h1 {
+  font-size: clamp(44px, 7.1vw, 99px); line-height: .97; font-weight: 645;
+  letter-spacing: -.065em; word-spacing: .035em; text-wrap: balance;
+}
+.landing-hero h1 span { display: block; color: var(--hero-heading-second-line); }
+.landing-hero-copy p {
+  max-width: 49ch; margin: 23px auto 0 !important; color: var(--muted-foreground);
+  font-size: clamp(15px, 1.6vw, 18px); line-height: 1.56; text-wrap: pretty;
+}
+.landing-actions { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; margin-top: 25px; }
+.landing :is(.landing-primary,.landing-secondary) {
+  border-radius: 999px; min-height: 44px; padding-inline: 17px;
+  font-size: 14px; gap: 9px; transition: background-color 160ms ease, transform 160ms ease;
+}
+.landing :is(.landing-primary,.landing-secondary) svg { width: 15px; height: 15px; stroke-width: 1.75; }
+.landing :is(.landing-primary,.landing-secondary):hover { transform: translateY(-2px); }
+.landing-feature {
+  width: min(100%, 1064px); margin: clamp(32px, 5vw, 63px) 0 0;
+  animation-delay: 90ms;
+}
+.landing-window {
+  overflow: hidden; padding: 6px; border: 1px solid var(--landing-line); border-radius: 18px;
+  background: color-mix(in oklab, var(--workspace-panel) 78%, transparent);
+}
+.landing-feature .landing-window {
+  backdrop-filter: blur(14px);
+  box-shadow: 0 40px 80px -56px #0009, 0 0 55px -37px #8888;
+}
+.landing-window img {
+  display: block; width: 100%; height: auto; aspect-ratio: auto;
+  border: 1px solid #303030; border-radius: 12px; background: #101010;
+}
+.landing-feature figcaption {
+  margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted-foreground);
+}
+.landing-section {
+  width: min(var(--landing-content), 100% - 2 * var(--landing-gutter)); margin: auto;
+  border-top: 1px solid var(--landing-line); padding-block: clamp(44px, 7vw, 96px);
+}
+.landing-section h2 {
+  font-size: clamp(32px, 5vw, 55px); font-weight: 640; letter-spacing: -.058em;
+  line-height: 1.07; text-wrap: balance;
+}
+.landing-workflow { margin-top: 26px; gap: 0; }
+.landing-workflow [data-slot=tabs-list] {
+  width: 100%; height: auto; justify-content: start; border-bottom: 1px solid var(--landing-line); gap: 20px; padding: 0;
+}
+.landing-workflow [data-slot=tabs-trigger] {
+  flex: 0 0 auto; border: 0; border-radius: 0; padding: 10px 1px 12px;
+  font-size: 14px; font-weight: 550; gap: 7px;
+}
+.landing-workflow [data-slot=tabs-trigger]::after { bottom: -1px; }
+.landing-screen {
+  display: grid; grid-template-columns: minmax(172px, .36fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(18px, 4vw, 56px); padding-top: 22px;
+}
+.landing-screen[data-state=active] { animation: landing-enter 230ms ease-out both; }
+.landing-screen h3 { font-size: clamp(21px, 3vw, 33px); font-weight: 630; line-height: 1.1; letter-spacing: -.04em; }
+.landing-screen p, .landing-example p { color: var(--muted-foreground); line-height: 1.6; }
+.landing-screen-copy p, .landing-section-copy p { margin-top: 12px !important; }
+.landing-screen-copy a {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 18px;
+  text-underline-offset: 4px; font-size: 13px; font-weight: 560;
+}
+.landing-screen-copy a:hover, .landing-footer a:hover { text-decoration: underline; }
+.landing-example {
+  display: grid; grid-template-columns: minmax(0, .39fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(24px, 5vw, 70px);
+}
+.landing-example .proof-stage { min-width: 0; }
+.landing-example .landing-section-copy p { max-width: 33ch; }
+.landing-close {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 23px;
+}
+.landing-footer {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin: auto; width: min(var(--landing-content), 100% - 2 * var(--landing-gutter));
+  border-top: 1px solid var(--landing-line); padding-block: 21px;
+  color: var(--muted-foreground); font-size: 13px;
+}
+.landing-footer span:first-child { display: inline-flex; align-items: center; gap: 7px; color: var(--foreground); font-weight: 620; }
+.landing-in { animation: landing-enter 520ms cubic-bezier(.22,.72,.18,1) both; }
+@keyframes landing-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 740px) {
+  .landing-screen, .landing-example { grid-template-columns: 1fr; }
+  .landing-workflow [data-slot=tabs-list] { justify-content: space-between; gap: 8px; }
+  .landing-workflow [data-slot=tabs-trigger] { gap: 5px; font-size: 12px; }
+  .landing-workflow [data-slot=tabs-trigger] svg { width: 13px; height: 13px; }
+  .landing-window { border-radius: 12px; padding: 4px; }
+  .landing-window img { border-radius: 8px; }
+}
+@media (max-width: 360px) {
+  .landing-workflow [data-slot=tabs-trigger] svg { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-in, .landing-screen[data-state=active] { animation: none; }
+  .landing :is(.landing-primary,.landing-secondary):hover { transform: none; }
+}

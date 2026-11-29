@@ -1,0 +1,102 @@
+import { ArrowDown, ArrowRight, CircleCheck, Files, MessageCircle, SquarePen } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { LandingBackdrop } from './backdrops.jsx'
+import { Mark } from './Brand.jsx'
+import { PublicSample } from './PublicSample.jsx'
+import builder from '../design/landing/build.webp'
+import chat from '../design/landing/chat.webp'
+import sources from '../design/landing/sources.webp'
+import results from '../design/landing/checks.webp'
+import './landing.css'
+
+const screens = [
+  { id: 'build', label: 'Build', Icon: SquarePen, image: builder,
+    title: 'Describe the job. Add the sources.',
+    detail: 'Set the agent’s scope in a brief and upload the policies, guides, or catalogues it should use.',
+    alt: 'The ForgeAI builder with a library assistant brief and two Markdown source files.' },
+  { id: 'sources', label: 'Sources', Icon: Files, image: sources,
+    title: 'See what your documents cover.',
+    detail: 'Preview indexed files and find out which parts of the brief need more evidence.',
+    alt: 'The Sources tab flags missing evidence for branch opening hours and lists the two indexed files.' },
+  { id: 'checks', label: 'Build results', Icon: CircleCheck, image: results,
+    title: 'Review the checks before you share.',
+    detail: 'See which checks passed, inspect each recorded answer, and download the run as a ZIP.',
+    alt: 'The Build results tab reports passed and failed checks and shows the question that needs attention.' },
+  { id: 'chat', label: 'Test chat', Icon: MessageCircle, image: chat,
+    title: 'Open the evidence behind an answer.',
+    detail: 'Ask the agent a real question and inspect the cited passage alongside its reply.',
+    height: 720, alt: 'Paperbridge Library answers a question about borrowing books and shows its supporting loan policy.' },
+]
+
+function BuildButton({ access, canBuild }) {
+  return <Button type="button" size="lg" className="landing-primary" onClick={access} disabled={!canBuild}>
+    Build an agent <ArrowRight aria-hidden="true" />
+  </Button>
+}
+
+export function Landing({ access, canBuild, dark }) {
+  return (
+    <>
+      <main className="landing">
+        <section className="landing-hero" aria-labelledby="forge-headline">
+          <LandingBackdrop dark={dark} />
+          <div className="landing-hero-copy landing-in">
+            <h1 id="forge-headline">Turn documents <span>into AI agents.</span></h1>
+            <p>Give ForgeAI a brief and source files. Get an agent you can test in chat, with citations you can open and checks you can review.</p>
+            <div className="landing-actions">
+              <BuildButton access={access} canBuild={canBuild} />
+              <Button asChild size="lg" variant="outline" className="landing-secondary">
+                <a href="#forge-how">See how it works <ArrowDown aria-hidden="true" /></a>
+              </Button>
+            </div>
+          </div>
+          <figure className="landing-feature landing-in">
+            <div className="landing-window">
+              <img src={chat} width="1440" height="720" alt={screens[3].alt} fetchPriority="high" />
+            </div>
+            <figcaption>Paperbridge Library in ForgeAI’s test chat</figcaption>
+          </figure>
+        </section>
+
+        <section className="landing-section" id="forge-how" aria-labelledby="landing-workflow">
+          <h2 id="landing-workflow">From brief to tested agent.</h2>
+          <Tabs defaultValue="build" className="landing-workflow">
+            <TabsList variant="line" aria-label="ForgeAI workflow">
+              {screens.map(({ id, label, Icon }) => (
+                <TabsTrigger key={id} value={id}><Icon aria-hidden="true" />{label}</TabsTrigger>
+              ))}
+            </TabsList>
+            {screens.map(({ id, label, image, title, detail, height = 900, alt }) => (
+              <TabsContent key={id} value={id} className="landing-screen">
+                <div className="landing-screen-copy">
+                  <h3>{title}</h3>
+                  <p>{detail}</p>
+                  <a href={image} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
+                </div>
+                <div className="landing-window"><img src={image} loading="lazy" decoding="async" width="1440" height={height} alt={alt} /></div>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </section>
+
+        <section className="landing-section landing-example" aria-labelledby="landing-example-title">
+          <div className="landing-section-copy">
+            <h2 id="landing-example-title">Try a sample agent.</h2>
+            <p>Pick a question and see the answer beside its supporting source.</p>
+          </div>
+          <PublicSample dark={dark} />
+        </section>
+
+        <section className="landing-section landing-close" aria-labelledby="landing-close-title">
+          <h2 id="landing-close-title">Build with your own documents.</h2>
+          <BuildButton access={access} canBuild={canBuild} />
+        </section>
+      </main>
+      <footer className="landing-footer">
+        <span><Mark size={21} />ForgeAI</span>
+        <a href="#forge-headline">Back to top</a>
+      </footer>
+    </>
+  )
+}

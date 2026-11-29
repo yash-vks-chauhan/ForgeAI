@@ -106,3 +106,38 @@ export function BuildBackdrop({ paused }) {
   }, [settings])
   return <div className="build-art" ref={host} aria-hidden="true" />
 }
+
+export function LandingBackdrop({ dark }) {
+  const host = useRef(null)
+  useEffect(() => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    let visible = true
+    const settings = reactive({
+      horizonColor: dark ? '#515151' : '#a4a4a4',
+      waveColor: dark ? '#171717' : '#898989',
+      crestColor: dark ? '#c2c2c2' : '#f9f9f9',
+      backgroundColor: dark ? '#101010' : 'transparent',
+      lightMode: !dark, amplitude: 2, waveScale: .82, tilt: 48, zoom: 1.36,
+      quality: 'low', dpr: .75, speed: .26, sheen: .26, grain: .06,
+      mouseInteraction: false, swellOnClick: false, intro: false, paused: reduce.matches,
+    })
+    const app = createApp({ render: () => h(GradientWaves, settings) })
+    app.mount(host.current)
+    const updateMotion = () => { settings.paused = !visible || document.hidden || reduce.matches }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      updateMotion()
+    })
+    observer.observe(host.current)
+    updateMotion()
+    reduce.addEventListener('change', updateMotion)
+    document.addEventListener('visibilitychange', updateMotion)
+    return () => {
+      observer.disconnect()
+      reduce.removeEventListener('change', updateMotion)
+      document.removeEventListener('visibilitychange', updateMotion)
+      app.unmount()
+    }
+  }, [dark])
+  return <div className="landing-waves" ref={host} aria-hidden="true" />
+}
