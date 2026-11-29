@@ -98,7 +98,7 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
 }
 
 @keyframes workspace-view-in {
-  from { opacity: .45; transform: translateY(3px); }
+  from { opacity: .45; }
 }
 @keyframes workspace-menu-in {
   from { opacity: 0; transform: translateY(var(--workspace-menu-shift)) scale(.98); }
