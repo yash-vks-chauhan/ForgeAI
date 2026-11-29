@@ -90,6 +90,7 @@ html:has(#root) {
   --document-dot: #b6b6b6;
   color-scheme: light;
   font-family: Switzer,system-ui,sans-serif;
+  -webkit-font-smoothing: antialiased;
   --field-edge: #898989;
   --focus-edge: #686868;
 }
