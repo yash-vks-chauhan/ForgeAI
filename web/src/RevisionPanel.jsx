@@ -5,8 +5,11 @@ import { SourceTray } from './SourceTray.jsx'
 import { UploadStatus } from './UploadStatus.jsx'
 import { uploadSizeError } from './build-inputs.js'
 import { caseTarget } from './run-next-action.js'
+import branchHours from '../../examples/library/updates/branch-hours.md?raw'
 
-function RevisionSources({ busy, submitting, onRevise, dark, sources, upload }) {
+const sampleBranchHours = { label: 'Use sample branch schedule', name: 'branch-hours.md', text: branchHours }
+
+function RevisionSources({ busy, submitting, onRevise, dark, sources, upload, sampleSource }) {
   const [files, setFiles] = useState([])
   const [attempted, setAttempted] = useState(false)
   const chooseRef = useRef(null)
@@ -25,7 +28,8 @@ function RevisionSources({ busy, submitting, onRevise, dark, sources, upload }) 
   return (
     <form className="revision-upload" onSubmit={submit} noValidate>
       <SourceTray files={files} onFiles={setFiles} existing={sources} dark={dark}
-        disabled={busy || submitting} requiredError={attempted && !files.length} chooseRef={chooseRef} />
+        disabled={busy || submitting} requiredError={attempted && !files.length} chooseRef={chooseRef}
+        sampleSource={sampleSource} />
       <UploadStatus upload={upload} />
       <Button type="submit" disabled={busy || submitting}>
         {submitting ? 'Starting…' : upload?.phase === 'failed' ? 'Retry replay' : 'Replay checks'}
@@ -134,6 +138,7 @@ function RevisionSummary({ revision, job }) {
 
 export function RevisionPanel({
   job, isCurrent, approved = false, canApprove, saved, busy, submitting, onRevise, onApprove, open, onOpenChange, dark, upload,
+  libraryExample,
 }) {
   const showUploader = isCurrent && job?.can_revise === true
   const revision = job?.revision
@@ -144,6 +149,9 @@ export function RevisionPanel({
     : 'Update sources'
   const isDraft = revision && !isCurrent && !approved
   const eligible = job.status === 'completed' && revision?.approval_eligible === true
+  const sources = job.requirements?.sources ?? []
+  const sampleSource = libraryExample && !sources.some(({ path }) => path.toLowerCase() === sampleBranchHours.name)
+    ? sampleBranchHours : undefined
 
   return (
     <>
@@ -175,7 +183,7 @@ export function RevisionPanel({
           <DialogDescription>Replay the earlier checks against a draft with the new documents.</DialogDescription>
         </DialogHeader>
         <RevisionSources busy={busy} submitting={submitting} onRevise={onRevise} dark={dark}
-          sources={job.requirements?.sources ?? []} upload={upload} />
+          sources={sources} upload={upload} sampleSource={sampleSource} />
       </DialogContent>
     </Dialog>}
     </>

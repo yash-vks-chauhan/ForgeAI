@@ -486,6 +486,7 @@ def create_app() -> FastAPI:
                 "X-ForgeAI-Workspace",
                 "X-ForgeAI-Submission",
             ],
+            expose_headers=["Retry-After"],
         )
 
     @application.get("/api/health")
@@ -846,7 +847,8 @@ def create_app() -> FastAPI:
             raise HTTPException(422, "Enter a question.")
         prune_jobs()
         if not inference_lock.acquire(blocking=False):
-            raise HTTPException(409, "The server is busy with another build or chat request.")
+            raise HTTPException(409, "The server is busy with another build or chat request.",
+                                headers={"Retry-After": "1"})
         try:
             with jobs_lock:
                 job = job_for(job_id, principal)

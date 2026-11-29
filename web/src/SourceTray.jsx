@@ -49,7 +49,7 @@ function SourcePreview({ file, id }) {
 }
 
 export function SourceTray({
-  files, onFiles, dark, brief = '', disabled, requiredError, chooseRef, existing,
+  files, onFiles, dark, brief = '', disabled, requiredError, chooseRef, existing, sampleSource,
 }) {
   const id = useId()
   const chooser = useRef(null)
@@ -129,6 +129,12 @@ export function SourceTray({
             </FileRow>
           ))}
         </ul>
+      )}
+      {sampleSource && !files.some(file => file.name.toLowerCase() === sampleSource.name.toLowerCase()) && (
+        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => {
+          addFiles([new File([sampleSource.text], sampleSource.name, { type: 'text/markdown' })])
+          chooseRef.current?.focus()
+        }}>{sampleSource.label}</Button>
       )}
       {errors.length > 0 && <ul className="build-field-error detail-list" role="alert">
         {errors.map((error) => <li key={error}>{error}</li>)}

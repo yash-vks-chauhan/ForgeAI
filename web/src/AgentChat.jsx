@@ -6,13 +6,19 @@ import { Mark } from './Brand.jsx'
 import { GhostFibersBackdrop } from './backdrops.jsx'
 import { CopyText, SourceReader } from './IndexedPreview.jsx'
 import { answerWithSources, sourceLabel } from './chat-answer.js'
+import { agentIdentity } from './agent-identity.js'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 
 function ChatCitation({ source, indexed, loadPreview }) {
   if (!source.excerpt && !indexed) return <li className="chat-source">{sourceLabel(source)}</li>
   return (
     <li className="chat-source">
-      <details className="chat-source-details">
+      <details className="chat-source-details" name="chat-citation" onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !event.currentTarget.open || !event.currentTarget.contains(event.target)) return
+        event.stopPropagation()
+        event.currentTarget.open = false
+        event.currentTarget.querySelector('summary')?.focus()
+      }}>
         <summary className="citation-trigger" title={sourceLabel(source)}>
           <FileText size={13} aria-hidden="true" />
           <span>{source.locator || source.name}</span>
@@ -23,7 +29,7 @@ function ChatCitation({ source, indexed, loadPreview }) {
           {source.excerpt && <blockquote className="chat-source-excerpt">{source.excerpt}</blockquote>}
           {source.excerpt_truncated && <small>The source continues beyond this preview.</small>}
           <div className="chat-citation-actions">
-            {indexed?.id && <SourceReader source={indexed} citation={source} load={loadPreview}>
+            {indexed?.id && <SourceReader source={indexed} citation={source} load={loadPreview} initialView="document">
               <Button type="button" variant="ghost" size="xs">Open document <ArrowRight aria-hidden="true" /></Button>
             </SourceReader>}
             {source.excerpt && <CopyText text={source.excerpt} label="Copy source excerpt" />}
@@ -34,7 +40,7 @@ function ChatCitation({ source, indexed, loadPreview }) {
   )
 }
 
-function ChatTurn({ question, answer, title, version, sources, loadPreview }) {
+function ChatTurn({ question, answer, title, sources, loadPreview, clarificationChoices }) {
   const [copyState, setCopyState] = useState('idle')
   const hasSources = answer.citations.length > 0
   const status = answer.status === 'clarify' ? 'Clarification needed' :
@@ -55,13 +61,13 @@ function ChatTurn({ question, answer, title, version, sources, loadPreview }) {
     <article className="chat-turn">
       <p className="chat-question">{question}</p>
       <div className="chat-response">
-        <div className="chat-response-label">
-          <span className="chat-avatar"><Mark size={17} /></span>
-          <p>{title} <span>· v{version}{status && ` · ${status}`}</span></p>
-        </div>
+        <span className="chat-avatar"><Mark size={17} /></span>
         <div className="chat-response-body">
-          <p className="chat-reply">{answer.text.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
-            index % 2 ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</p>
+          <div className="chat-response-label"><strong>{title}</strong>{status && <span>{status}</span>}</div>
+          <div className="chat-reply">{answer.text.split(/\n\n+/).map((paragraph, paragraphIndex) => (
+            <p key={paragraphIndex}>{paragraph.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
+              index % 2 ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</p>
+          ))}</div>
           {hasSources && (
             <ul className="chat-citations" aria-label="Sources">
               {answer.citations.map((source) => (
@@ -70,6 +76,7 @@ function ChatTurn({ question, answer, title, version, sources, loadPreview }) {
               ))}
             </ul>
           )}
+          {clarificationChoices}
           <Button variant="ghost" size="icon-xs" className="chat-copy" type="button" onClick={copyAnswer}
             disabled={copyState === 'copying'} title={copyLabel} aria-label={copyLabel}>
             <Copy aria-hidden="true" />
@@ -91,11 +98,12 @@ function ChatTurn({ question, answer, title, version, sources, loadPreview }) {
 
 export function AgentChat({
   turns, job, expired, draft, onDraft, questionInput, onSubmit, onAsk, onStop, disabled, pendingText, refilling, failure, loadPreview,
-  title, version, dark, sourceCount, onSources,
+  title, dark, sourceCount, onSources,
 }) {
   const answering = Boolean(pendingText)
   const empty = !expired && !turns.length && !answering && !failure
   const lastAnswer = turns.at(-1)?.answer
+  const displayTitle = agentIdentity(title).title
   const selection = selectSuggestions(job?.suggested_questions || [], turns)
   const suggestions = lastAnswer?.status === 'clarify' ? [] : selection.visible
   const transcript = useRef(null)
@@ -135,17 +143,32 @@ export function AgentChat({
       ))}
     </div>
   )
+  const clarificationChoices = !answering && !failure && lastAnswer?.status === 'clarify' &&
+    lastAnswer.clarification_options?.length > 0 && (
+      <div className="chat-actions chat-clarification" aria-label="Clarification options">
+        {lastAnswer.clarification_options.map((option) => <Button key={option} type="button" size="xs" variant="outline"
+          disabled={disabled} onClick={() => {
+            onDraft({ text: option, suggestion: null })
+            questionInput.current?.focus()
+          }}>{option}</Button>)}
+      </div>
+    )
 
   return (
     <section className="chat-column" data-empty={empty} aria-label="Chat with this agent">
       {empty && <GhostFibersBackdrop dark={dark} />}
       <div className="chat-flow" ref={transcript} role="log" aria-label="Conversation" onScroll={onScroll}>
-        {turns.map(({ question, answer }, index) => <ChatTurn key={index} question={question} answer={answer} title={title} version={version}
-          sources={job?.requirements?.sources ?? []} loadPreview={loadPreview} />)}
+        {turns.map(({ question, answer }, index) => <ChatTurn key={index} question={question} answer={answer} title={displayTitle}
+          sources={job?.requirements?.sources ?? []} loadPreview={loadPreview}
+          clarificationChoices={index === turns.length - 1 ? clarificationChoices : null} />)}
         {answering && (
           <article className="chat-turn pending-turn" aria-label="Question being answered">
             <p className="chat-question">{pendingText}</p>
-            <div className="chat-pending" role="status"><Mark size={21} /><span className="chat-thinking-dot" /><span>Checking the sources…</span></div>
+            <div className="chat-response chat-pending" role="status">
+              <span className="chat-avatar"><Mark size={17} /></span>
+              <div><p><span className="chat-thinking-dot" />Checking the sources</p>
+                <small>Looking for the passages that answer your question.</small></div>
+            </div>
           </article>
         )}
         {failure && <article className="chat-turn">
@@ -174,12 +197,6 @@ export function AgentChat({
           {away ? <Button type="button" size="icon-sm" variant="outline" className="chat-jump" aria-label="Jump to latest message"
             onClick={() => transcript.current?.scrollTo({ top: transcript.current.scrollHeight })}><ArrowDown aria-hidden="true" /></Button>
             : !empty && suggestionsRow}
-          {!answering && !failure && lastAnswer?.status === 'clarify' && lastAnswer.clarification_options?.length > 0 && (
-            <div className="chat-actions" aria-label="Clarification options">
-              {lastAnswer.clarification_options.map((option) => <Button key={option} type="button" size="xs" variant="outline"
-                disabled={disabled} onClick={() => onAsk({ text: option, suggestion: null })}>{option}</Button>)}
-            </div>
-          )}
           {refilling && selection.unusedCount < SUGGESTION_SLOTS && <p className="chat-answering" role="status">Finding more questions from your files…</p>}
           <form ref={form} className="composer" onSubmit={onSubmit}>
             <InputGroup className="chat-composer">
@@ -202,7 +219,10 @@ export function AgentChat({
                 </Button>
                 <span className="chat-send-hint">{answering ? 'Reply in progress' : 'Enter to send'}</span>
                 {answering
-                  ? <Button type="button" size="icon-sm" className="chat-send" onClick={onStop} aria-label="Stop reply" title="Stop reply"><Square aria-hidden="true" /></Button>
+                  ? <Button type="button" size="icon-sm" className="chat-send" onClick={(event) => {
+                    event.preventDefault()
+                    onStop()
+                  }} aria-label="Stop reply" title="Stop reply"><Square aria-hidden="true" /></Button>
                   : <Button type="submit" size="icon-sm" className="chat-send" disabled={disabled || !draft.text.trim()} aria-label="Send question" title="Send question"><ArrowUp aria-hidden="true" /></Button>}
               </InputGroupAddon>
             </InputGroup>

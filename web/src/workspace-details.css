@@ -148,28 +148,28 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
 }
 
 .chat-avatar {
-  display: inline-grid; place-items: center; flex: none; width: 29px; height: 29px;
-  border-radius: 50%; background: var(--proof-source); border: 1px solid var(--border);
+  display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px;
+  border-radius: 50%; background: var(--popover); border: 1px solid var(--workspace-panel-border);
 }
-.chat-response-label p { min-width: 0; }
-.chat-response-body { margin-inline-start: 36px; }
-.chat-response-body .chat-reply { max-width: 64ch; }
+.chat-response-body { min-width: 0; }
+.chat-response-body .chat-reply { max-width: 62ch; }
 .chat-response-body .chat-source-content {
-  width: min(440px, 100%); border: 1px solid var(--border); border-radius: 12px;
-  background: var(--proof-source); padding: 10px 12px; margin-block: 6px 0;
+  width: min(440px, 100%); border: 1px solid var(--workspace-panel-border); border-radius: 13px;
+  background: var(--workspace-panel); padding: 12px 14px 8px; margin-block: 7px 0;
 }
-.chat-citation-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+.chat-citation-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 9px; padding-top: 5px; border-top: 1px solid var(--workspace-panel-rule); }
 .chat-citation-actions [aria-label="Copy source excerpt"] { margin-inline-start: auto; }
 .chat-welcome h2 { font-size: clamp(1.6rem, 3.6vw, 2.33rem); }
 .chat-welcome .chat-actions { justify-content: center; margin-top: 20px; }
 .chat-actions button { color: var(--muted-foreground); font-weight: 500; background: var(--proof-source); }
 .chat-actions button:hover { color: var(--foreground); }
-.chat-dock { border: 0; }
+.chat-clarification { margin-top: 11px; }
+.chat-dock { border: 0; padding-block: 9px 22px; }
 .chat-dock .chat-jump { position: absolute; inset-block-end: calc(100% + 6px); inset-inline-start: calc(50% - 16px); border-radius: 50%; }
 .chat-composer-actions { justify-content: flex-start; }
 .chat-composer-actions .chat-send { border-radius: 50%; padding: 0; }
-.chat-composer-actions .chat-send svg { width: 17px; height: 17px; }
-.chat-send-hint { margin-inline-start: auto; font-size: .72rem; color: var(--muted-foreground); }
+.chat-composer-actions .chat-send svg { width: 19px; height: 19px; }
+.chat-send-hint { margin-inline-start: auto; font-size: 11px; color: var(--muted-foreground); }
 .chat-thinking-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: workspace-thinking 1.8s ease-in-out infinite; }
 @keyframes workspace-thinking { 50% { opacity: .35; } }
 .chat-failure {
@@ -196,6 +196,18 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
 .workspace-page-heading .workspace-download-zip:hover { background: var(--accent); }
 .workspace-page-heading .workspace-update-sources { border-radius: 999px; padding-inline: 14px; box-shadow: none; }
 .workspace-page-heading :is(.workspace-update-sources,.workspace-download-zip) { min-height: 36px; gap: 7px; font-size: 13px; font-weight: 550; }
+.workspace-pane-empty {
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  min-height: 335px; padding: 22px; text-align: center;
+  border: 1px dashed var(--workspace-panel-border); border-radius: 19px; margin-bottom: 16px;
+}
+.workspace-pane-empty img { object-fit: contain; filter: grayscale(1); margin-bottom: 8px; }
+.workspace-pane-empty-icon {
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  background: var(--workspace-panel); color: var(--muted-foreground); margin-bottom: 16px;
+}
+.workspace-pane-empty h3 { font-size: 22px; font-weight: 640; letter-spacing: -.035em; }
+.workspace-pane-empty p { max-width: 44ch; color: var(--muted-foreground); margin-block: 5px 16px !important; }
 .workspace-coverage {
   display: flex; justify-content: space-between; align-items: center; gap: 9px;
   min-height: 148px; padding: 20px 22px; border: 1px solid var(--workspace-panel-border);
@@ -270,6 +282,8 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
   border: 1px solid var(--workspace-panel-border); background: var(--workspace-panel); color: var(--muted-foreground);
 }
 .document-reader-tabs { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0; min-height: 0; }
+.document-reader-tabs:has(.reader-back) { grid-template-rows: auto auto minmax(0, 1fr); }
+.reader-back { padding: 12px 22px 0; }
 .reader-bar {
   display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 22px 0;
   border-bottom: 1px solid var(--workspace-panel-rule);
@@ -323,6 +337,7 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
 .result-case-chevron { width: 15px; height: 15px; flex: none; color: var(--muted-foreground); }
 .workspace-reader.workspace-check { width: min(720px, calc(100% - 32px)); }
 .workspace-check .result-case-details { border: 0; padding: 17px 22px 22px; min-height: 0; overflow: auto; }
+.workspace-check .check-question-heading { font-size: 17px; font-weight: 640; letter-spacing: -.027em; margin-block: 9px 13px !important; }
 .workspace-check .result-comparison > div {
   min-width: 0; background: var(--workspace-panel); border: 1px solid var(--workspace-panel-border);
   border-radius: 13px; padding: 12px;
@@ -349,7 +364,10 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
   .reader-body, .reader-bar { padding-inline-end: 16px; }
   .workspace-check-filters { display: none; }
   .workspace-check-filters + .results-filter { display: inline-flex; }
-  .chat-response-body { margin-inline-start: 0; }
+  .workspace-shell[data-view=chat] .workspace-main { padding-inline: 14px; }
+  .chat-flow { padding-block-start: 23px; }
+  .chat-turn { gap: 20px; }
+  .chat-dock { padding-block-end: max(12px, env(safe-area-inset-bottom)); }
   .chat-send-hint { font-size: .69rem; }
 }
 @media (prefers-reduced-motion: reduce) {

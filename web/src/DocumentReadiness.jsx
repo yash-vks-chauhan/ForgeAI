@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, ChevronRight, CircleAlert, CircleCheck, FileText, ListChecks, Plus } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronRight, CircleAlert, CircleCheck, FileText, ListChecks, Plus, UploadCloud } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SourceReader, sourceFormat } from './IndexedPreview.jsx'
 import readinessArt from '../design/forgeai-readiness-documents.webp'
@@ -82,6 +82,7 @@ export function DocumentReadiness({ report, sources = [], topics = [], onUpdate,
   const gaps = report?.topic_gaps ?? topics.filter(({ status }) => status === 'unsupported')
   const gap = gaps.length === 1 ? gaps[0] : null
   const hasGaps = gaps.length > 0
+  const noSources = sources.length === 0 && usableFiles === 0
 
   return (
     <section className="source-readiness" aria-labelledby={embedded ? undefined : 'readiness-heading'}>
@@ -94,7 +95,15 @@ export function DocumentReadiness({ report, sources = [], topics = [], onUpdate,
           <Plus aria-hidden="true" />Update sources
         </Button>}
       </div>}
-      {(hasGaps || coverageReviewed) && <div className="workspace-coverage">
+      {!embedded && noSources ? <div className="workspace-pane-empty">
+        <img src={readinessArt} width="105" height="91" alt="" />
+        <h3>{onUpdate ? 'Add your first source' : 'No indexed source documents'}</h3>
+        <p>{onUpdate ? 'Upload policies, reference files, or a catalogue to give the agent something to cite.'
+          : 'The recorded build did not index any files.'}</p>
+        {onUpdate && <Button type="button" onClick={onUpdate} disabled={updatingDisabled}>
+          <UploadCloud aria-hidden="true" />Choose files
+        </Button>}
+      </div> : (hasGaps || coverageReviewed) && <div className="workspace-coverage">
         <div>
           <span className="coverage-status">
             {hasGaps ? <CircleAlert aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
@@ -105,12 +114,16 @@ export function DocumentReadiness({ report, sources = [], topics = [], onUpdate,
             ? `Add evidence for ${gaps.length} topics in the brief.`
             : 'The coverage review found supporting evidence for the topics in this brief.'}</p>
           {hasGaps && onUpdate && <button type="button" className="workspace-coverage-action"
-            onClick={onUpdate} disabled={updatingDisabled}>Add supporting source <ArrowRight size={15} aria-hidden="true" /></button>}
+            onClick={onUpdate} disabled={updatingDisabled}>
+            {gap && /branch.*(?:hours|schedule)/i.test(gap.topic) ? 'Add branch schedule' : 'Add supporting source'}
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>}
         </div>
         {!embedded && <img src={readinessArt} width={131} height={120} alt="" />}
       </div>}
       {sources.length > 0 && <IndexedDocuments sources={sources} topics={topics} loadPreview={loadPreview} />}
-      {Number.isInteger(usableFiles) && !sources.length && <p>{usableFiles} {usableFiles === 1 ? 'file' : 'files'} usable for indexing.</p>}
+      {Number.isInteger(usableFiles) && !sources.length && (embedded || !noSources) &&
+        <p>{usableFiles} {usableFiles === 1 ? 'file' : 'files'} usable for indexing.</p>}
       {!report && !sources.length && !hasGaps && <p>Source details are unavailable for this run.</p>}
       {report && <FileChecks duplicates={duplicates} pdfIssues={pdfIssues} skipped={skipped} />}
       {gaps.length > 1 && <>

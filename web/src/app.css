@@ -90,14 +90,15 @@ body { background: var(--background); color: var(--foreground); }
   grid-template-rows: auto minmax(0,1fr);
 }
 .workspace-shell[data-view=chat] .workspace-main {
-  display: flex; min-height: 0; overflow-y: auto; position: relative; isolation: isolate;
+  display: flex; min-height: 0; overflow-y: auto; position: relative; isolation: isolate; padding-block: 0;
 }
+.workspace-shell[data-view=chat] .workspace-main > .workspace-inner { max-width: 752px; }
 .workspace-shell[data-view=chat] .workspace-main .workspace-inner,
 .workspace-shell[data-view=chat] .workspace-pane,
 .chat-column { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .workspace-shell[data-view=chat] .chat-flow { flex: 1; min-block-size: 120px; max-block-size: none; }
 .chat-column { width: 100%; margin-inline: 0; }
-.chat-flow:has(> .chat-welcome) { align-content: center; }
+.chat-flow:has(> .chat-welcome) { align-content: center; padding-block: 20px 34px; }
 .chat-dock { flex: none; position: sticky; inset-block-end: 0; background: var(--background); }
 .chat-column[data-empty=true] .chat-dock { background: transparent; }
 .chat-flow > .chat-welcome { align-self: center; min-height: min(290px,40dvh); }
@@ -105,7 +106,6 @@ body { background: var(--background); color: var(--foreground); }
 .chat-citations { padding: 0; list-style: none; }
 .chat-source:has(details[open]) { flex-basis: 100%; }
 .result-case-trigger::-webkit-details-marker { display: none; }
-.chat-source-content { margin-block: 7px; padding-inline-start: 9px; border-inline-start: 2px solid var(--proof-line); }
 .chat-source-excerpt { margin: 0; font-size: .84rem; color: var(--muted-foreground); }
 .chat-copy { margin-top: 5px; color: var(--muted-foreground); }
 .chat-copy-status, .chat-answering { color: var(--muted-foreground); font-size: .78rem; }
@@ -204,7 +204,8 @@ body { background: var(--background); color: var(--foreground); }
   border: 1px solid var(--border); border-radius: 12px; background: var(--proof-source); font-size: .83rem;
 }
 .download-notice > span { margin-inline-end: auto; min-width: 0; overflow-wrap: anywhere; }
-.chat-pending { display: flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: .85rem; }
+.chat-pending p { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 575; }
+.chat-pending small { color: var(--muted-foreground); font-size: 12px; }
 .history-item-heading .chat-link > span { display: block; }
 @media (max-width: 540px) {
   .run-page { padding-block-start: 20px; }

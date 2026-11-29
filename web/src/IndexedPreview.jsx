@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Copy, FileText } from 'lucide-react'
+import { ArrowLeft, Copy, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 const formats = { md: 'Markdown', csv: 'CSV', pdf: 'PDF', txt: 'Plain text', json: 'JSON', source_policy: 'JSON' }
@@ -93,12 +93,12 @@ function excerptFrom(preview, markdown) {
   return null
 }
 
-function ReaderContent({ source, citation, load }) {
+function ReaderContent({ source, citation, load, initialView, backLabel }) {
   const name = source.path || citation?.name
   const format = sourceFormat(source)
   const canLoad = Boolean(source.id && load)
   const markdown = format === 'Markdown'
-  const [view, setView] = useState(null)
+  const [view, setView] = useState(canLoad ? initialView : null)
   const [attempt, setAttempt] = useState(0)
   const [preview, setPreview] = useState(null)
   const [error, setError] = useState('')
@@ -129,6 +129,11 @@ function ReaderContent({ source, citation, load }) {
         </div>
       </DialogHeader>
       <Tabs value={activeView} onValueChange={setView} className="document-reader-tabs">
+        {backLabel && <div className="reader-back">
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="sm"><ArrowLeft aria-hidden="true" />{backLabel}</Button>
+          </DialogClose>
+        </div>}
         <div className="reader-bar">
           <TabsList variant="line" aria-label="Document view">
             {passage && <TabsTrigger value="excerpt">Excerpt</TabsTrigger>}
@@ -157,12 +162,12 @@ function ReaderContent({ source, citation, load }) {
   )
 }
 
-export function SourceReader({ source, citation, load, children }) {
+export function SourceReader({ source, citation, load, initialView = null, backLabel, children }) {
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="workspace-reader forge-modal">
-        <ReaderContent source={source} citation={citation} load={load} />
+        <ReaderContent source={source} citation={citation} load={load} initialView={initialView} backLabel={backLabel} />
       </DialogContent>
     </Dialog>
   )

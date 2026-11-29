@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { ChevronRight, CircleCheck, CircleMinus, CircleX, Download, FileText } from 'lucide-react'
+import { Check, ChevronRight, CircleCheck, CircleMinus, CircleX, Download, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { SourceReader } from './IndexedPreview.jsx'
 import { caseTarget } from './run-next-action.js'
 import { WorkspaceChoiceMenu } from './WorkspaceChoiceMenu.jsx'
@@ -65,10 +65,12 @@ function ResultCase({ row, section, expectation, indexedSources, loadPreview, on
         </DialogTrigger>
         <DialogContent className="workspace-reader workspace-check forge-modal">
           <DialogHeader>
-            <DialogTitle>{row.question || 'Check details'}</DialogTitle>
-            <DialogDescription>{label}</DialogDescription>
+            <DialogTitle>Check details</DialogTitle>
+            <DialogDescription>{condition || label}</DialogDescription>
           </DialogHeader>
         <div className="result-case-details">
+          <span className="result-badge"><Icon size={13} aria-hidden="true" />{label}</span>
+          <h3 className="check-question-heading">{row.question || row.case_id}</h3>
           <dl className="result-comparison">
             <div><dt>Expected behavior</dt><dd>{expectation ?? expected[row.expected_status] ?? 'See the run report'}</dd></div>
             <div><dt>Recorded reply</dt><dd>{row.response?.text || 'No reply was recorded.'}</dd></div>
@@ -83,13 +85,16 @@ function ResultCase({ row, section, expectation, indexedSources, loadPreview, on
               return <div className="evidence-area" key={source.chunk_id}>
                 <p className="evidence-file"><FileText size={13} aria-hidden="true" /><strong>{source.source_path}</strong><small>{source.locator}</small></p>
                 <blockquote className="evidence-copy">{source.text}</blockquote>
-                {indexed?.id && <SourceReader source={indexed} load={loadPreview} citation={{ locator: source.locator, excerpt: source.text }}>
+                {indexed?.id && <SourceReader source={indexed} load={loadPreview} backLabel="Back to check"
+                  citation={{ locator: source.locator, excerpt: source.text }}>
                   <Button type="button" variant="ghost" size="xs">View source</Button>
                 </SourceReader>}
               </div>
             })}
           </div>}
-          {row.failure === 'retrieval_miss' && <Button type="button" variant="outline" size="sm" onClick={onSources}>Review source coverage</Button>}
+          {row.failure === 'retrieval_miss' && <DialogClose asChild>
+            <Button type="button" variant="outline" size="sm" onClick={onSources}>Review source coverage</Button>
+          </DialogClose>}
         </div>
         </DialogContent>
       </Dialog>
@@ -147,7 +152,12 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
       </dl>{score.total > 0 && <div className="workspace-result-bar" aria-hidden="true">
         {Object.keys(outcomes).filter((key) => counts[key] > 0).map((key) => <span key={key} data-outcome={key} style={{ flex: counts[key] }} />)}
       </div>}</section>}
-      {(job.revision || partial || report?.error || !score) && (
+      {!score && <div className="workspace-pane-empty">
+        <span className="workspace-pane-empty-icon"><CircleCheck size={25} aria-hidden="true" /></span>
+        <h3>No evaluation results yet</h3>
+        <p>Once an evaluation runs, its scores and recorded replies will appear here.</p>
+      </div>}
+      {(job.revision || partial || report?.error) && (
         <div className="results-context">
           <div><p>{summary}</p>
             {effective && <p>{effective.passed}/{effective.total} current checks passed.</p>}
@@ -170,8 +180,10 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
         {visible.length > 0 ? <ul className="result-list workspace-row-list" aria-label="Evaluation cases">
           {visible.map((row) => <ResultCase key={row.case_id} row={row} section={report?.score ? 'replay' : 'partial'}
             expectation={job.case_expectations?.[row.case_id]} indexedSources={indexedSources} loadPreview={loadPreview} onSources={onSources} />)}
-        </ul> : <p className="result-empty">{filters.find(([id]) => id === filter)?.[2] === 0
-          ? emptyFilters[filter] : 'Case details are unavailable for this saved run.'}</p>}
+        </ul> : <div className="workspace-row-list">
+          <p className="result-empty"><Check size={18} aria-hidden="true" />{filters.find(([id]) => id === filter)?.[2] === 0
+            ? emptyFilters[filter] : 'Case details are unavailable for this saved run.'}</p>
+        </div>}
         {card && partial && partial.failures.length > 0 && <details className="run-technical-details">
           <summary>Interrupted evaluation cases</summary>
           <ul className="result-list workspace-row-list">

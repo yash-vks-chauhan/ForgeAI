@@ -10,6 +10,7 @@ import { uploadRequest } from './upload.js'
 import { createRoot } from 'react-dom/client'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 import { AgentChat } from './AgentChat.jsx'
+import { agentIdentity } from './agent-identity.js'
 import { WorkspaceSidebar } from './WorkspaceSidebar.jsx'
 import { agentTitle, findAgent } from './workspace-session.js'
 import { useWorkspace } from './workspace-storage.js'
@@ -39,6 +40,7 @@ async function apiRequest(path, token, options = {}) {
     const body = await response.json().catch(() => null)
     const failure = new Error(typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status}).`)
     failure.status = response.status
+    failure.retryAfter = Number(response.headers.get('Retry-After'))
     throw failure
   }
   return response
@@ -46,6 +48,27 @@ async function apiRequest(path, token, options = {}) {
 
 const emptyDraft = { text: '', suggestion: null }
 const emptyBuild = { brief: '', files: [], tournament: false }
+
+async function retryBusyChat(send, signal) {
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted()
+    try {
+      return await send()
+    } catch (failure) {
+      if (attempt >= 3 || failure.status !== 409 || !(failure.retryAfter > 0 && failure.retryAfter <= 2)) throw failure
+      await new Promise((resolve) => {
+        const finish = () => {
+          clearTimeout(timer)
+          signal.removeEventListener('abort', finish)
+          resolve()
+        }
+        const timer = window.setTimeout(finish, failure.retryAfter * 1000)
+        signal.addEventListener('abort', finish, { once: true })
+        if (signal.aborted) finish()
+      })
+    }
+  }
+}
 
 function revealRunDetail(id) {
   const target = document.getElementById(id)
@@ -151,7 +174,7 @@ function App({
       focusNextQuestion.current = false
       questionInput.current.focus()
     }
-  }, [chat?.id, showChat])
+  }, [answeringChat, chat?.id, showChat])
 
   useEffect(() => () => questionRequest.current?.abort(), [])
 
@@ -493,6 +516,15 @@ function App({
     void sendQuestion(draft)
   }
 
+  function stopQuestion() {
+    const controller = questionRequest.current
+    if (!controller) return
+    controller.abort()
+    questionRequest.current = null
+    focusNextQuestion.current = true
+    setPendingQuestion(null)
+  }
+
   async function sendQuestion(input) {
     const asked = input.text.trim()
     if (!asked || busy || !canStartChat || questionRequest.current) return
@@ -514,13 +546,13 @@ function App({
       let response
       if (clarificationId) {
         try {
-          response = await request('/jobs/' + runId + '/chat', token, options)
+          response = await retryBusyChat(() => request('/jobs/' + runId + '/chat', token, options), controller.signal)
         } catch (failure) {
           if (failure.status !== 404 || !await restoreRun(runId, token, controller.signal)) throw failure
           throw new Error('The agent reopened. Please restate your complete question with the item you meant.')
         }
       } else {
-        response = await requestForRun(runId, '/chat', options)
+        response = await retryBusyChat(() => requestForRun(runId, '/chat', options), controller.signal)
       }
       const answer = await response.json()
       if (controller.signal.aborted) return
@@ -536,8 +568,10 @@ function App({
       if (failure.status === 404) expire(runId)
       else setQuestionFailure({ chatId, input, message: failure.message })
     } finally {
-      questionRequest.current = null
-      setPendingQuestion(null)
+      if (questionRequest.current === controller) {
+        questionRequest.current = null
+        setPendingQuestion(null)
+      }
     }
   }
 
@@ -682,7 +716,6 @@ function App({
   const versions = agentVisible ? agent.versions : undefined
   const showRun = agentVisible && job && !showChat && (job.status !== 'completed' || justFinished)
   const returnToRun = resumeRunId && (resumeRunId !== activeId || !showRun) ? () => openVersion(resumeRunId) : undefined
-  const versionNumber = (versions?.findIndex(({ id }) => id === activeId) ?? -1) + 1
 
   function renderSidebar(close, trigger) {
     const afterClose = (callback) => (...args) => {
@@ -836,6 +869,7 @@ function App({
                   loadPreview={loadPreview} updatingDisabled={busy}
                   onUpdate={isCurrent && job.can_revise ? () => { setRevisionUpload(null); setUpdateOpen(true) } : undefined} />
                 <RevisionPanel key={activeId} job={job} isCurrent={isCurrent} approved={version.approved}
+                  libraryExample={agentIdentity(agent.title).title === 'Paperbridge Library'}
                   canApprove={version.parentId === agent.currentId} saved={version.stored} busy={busy} submitting={submitting}
                   onRevise={revise} onApprove={approveRevision} dark={dark} upload={revisionUpload} open={updateOpen} onOpenChange={setUpdateOpen} />
               </TabsContent>
@@ -859,10 +893,10 @@ function App({
                 {!expired && !version.approved && <p role="status" className="chat-draft-note">You’re testing a draft revision. Open Sources to review it.</p>}
                 <AgentChat key={chat?.id} turns={turns} job={job} expired={expired} draft={draft} onDraft={updateDraft}
                   questionInput={questionInput} onSubmit={ask} pendingText={answeringChat === chat?.id ? pendingQuestion?.text : undefined}
-                  onAsk={sendQuestion} onStop={() => questionRequest.current?.abort()} loadPreview={loadPreview}
+                  onAsk={sendQuestion} onStop={stopQuestion} loadPreview={loadPreview}
                   failure={questionFailure?.chatId === chat?.id ? questionFailure : null}
                   refilling={refilling.includes(activeId)} disabled={!canStartChat || busy}
-                  title={agent.title} version={versionNumber} dark={dark}
+                  title={agent.title} dark={dark}
                   sourceCount={job?.requirements?.sources?.length ?? 0} onSources={openSources} />
               </TabsContent>
             )}
