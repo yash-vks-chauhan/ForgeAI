@@ -203,7 +203,7 @@ function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSe
             aria-current={isActive ? 'page' : undefined}
             onClick={openBuildResults}
           >
-            <span className="history-agent-icon"><Icon size={15} aria-hidden="true" /></span><span>{displayTitle}</span>
+            <span className="history-agent-icon"><Icon size={14} aria-hidden="true" /></span><span>{displayTitle}</span>
           </button>
         </h3>
       )}

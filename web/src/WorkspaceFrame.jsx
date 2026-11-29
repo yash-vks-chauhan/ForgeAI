@@ -22,9 +22,8 @@ export function WorkspaceFrame({
   const sidebarLabel = open ? 'Collapse sidebar' : 'Expand sidebar'
   const index = versions?.findIndex(({ id }) => id === versionId) ?? -1
   const { title: displayTitle, subtitle, Icon } = agentIdentity(title)
-  const versionOptions = versions?.map((entry, position) => [
-    entry.id, `v${position + 1} · ${entry.id === currentId ? 'Current' : entry.approved ? 'Previous' : 'Draft'}`,
-  ])
+  const versionStatus = versions?.map((entry) => entry.id === currentId ? 'Current' : entry.approved ? 'Previous' : 'Draft')
+  const versionOptions = versions?.map((entry, position) => [entry.id, `v${position + 1} · ${versionStatus[position]}`])
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 621px)')
@@ -97,7 +96,7 @@ export function WorkspaceFrame({
             {index >= 0 && (
               <WorkspaceChoiceMenu label="Agent version" value={versionId} options={versionOptions} onChange={onVersion}
                 className="workspace-version">
-                <span className="workspace-version-text">{versionOptions[index][1]}</span>
+                <span className="workspace-version-text">v{index + 1}<span>{versionStatus[index]}</span></span>
                 <span className="workspace-version-compact" aria-hidden="true">v{index + 1}</span>
               </WorkspaceChoiceMenu>
             )}

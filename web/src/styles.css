@@ -437,7 +437,7 @@ html:has(#root).dark {
 .workspace-shell[data-sidebar-open=false] .workspace-topbar {
   padding-inline-start: max(0px,calc(60px - max(var(--workspace-inset),calc((100cqw - var(--workspace-content-width)) / 2))));
 }
-.workspace-topbar-tools { margin-inline-start: auto; display: flex; align-items: center; flex: none; gap: 2px; }
+.workspace-topbar-tools { margin-inline-start: auto; display: flex; align-items: center; flex: none; gap: 5px; }
 .workspace-agent-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.14rem; font-weight: 630; letter-spacing: -.031em; }
 .workspace-topbar-tools button, .workspace-toggle[data-slot=button] { border-radius: 10px; color: var(--muted-foreground); }
 .workspace-toggle[data-slot=button] { width: 33px; height: 33px; flex: none; border-radius: 50%; }
@@ -521,13 +521,15 @@ html:has(#root).dark {
   .history-chat[data-current=false]:not(:hover):not(:focus-within) .history-chat-options:not([data-state=open]) { opacity: 0; }
 }
 .workspace-main { grid-column: 2; grid-row: 2; min-width: 0; padding: 23px var(--workspace-inset) 28px; background: var(--background); }
-.workspace-topbar .workspace-version { min-height: 32px; padding-inline: 10px; border-radius: 999px; box-shadow: none; font-size: 12px; }
+.workspace-topbar .workspace-version { min-height: 32px; padding-inline: 10px; border-radius: 999px; box-shadow: none; font-size: 12px; color: var(--foreground); }
+.workspace-version-text { display: flex; align-items: center; gap: 7px; }
+.workspace-version-text > span { font-size: 11px; color: var(--muted-foreground); }
 .workspace-version > svg, .results-filter > svg { width: 12px; height: 12px; }
 .workspace-version-compact { display: none; }
-.workspace-navigation [data-slot=tabs-list] { display: flex; justify-content: flex-start; gap: 21px; height: 38px; max-width: 100%; padding: 0; }
+.workspace-navigation [data-slot=tabs-list] { display: flex; justify-content: flex-start; gap: 21px; height: auto; max-width: 100%; padding: 0; }
 .workspace-navigation [data-slot=tabs-trigger] {
-  flex: 0 0 auto; gap: 6px; height: 100%; border: 0; padding: 0 1px 3px; border-radius: 3px;
-  font-size: 13px; font-weight: 535;
+  flex: 0 0 auto; gap: 6px; height: auto; border: 0; padding: 8px 1px 11px; border-radius: 3px;
+  font-size: 13px; font-weight: 535; line-height: 1.48;
 }
 .workspace-navigation [data-slot=tabs-trigger] svg { width: 15px; height: 15px; }
 .workspace-navigation [data-slot=tabs-trigger]::after { inset-block-end: -1px; border-start-start-radius: 2px; border-start-end-radius: 2px; }
