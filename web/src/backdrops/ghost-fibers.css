@@ -1,0 +1,54 @@
+.ghost-fibers-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  --fiber-wash: #ffffff06;
+  background: radial-gradient(ellipse at 34% 42%, var(--fiber-wash), transparent 72%);
+}
+
+.ghost-fibers-backdrop[data-theme=light] {
+  --fiber-wash: #00000005;
+}
+
+.ghost-fibers-backdrop .ghost-fibers-container {
+  mask-image: linear-gradient(180deg, transparent, #000 20%, #000 55%, #0004 83%, transparent);
+}
+
+/* Soften bright fibers immediately behind the mark without adding a visible tile. */
+.ghost-fibers-emblem {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+
+.ghost-fibers-emblem::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -32%;
+  background: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--bg, var(--background)) 84%, transparent) 30%,
+    transparent 100%
+  );
+}
+
+.ghost-fibers-emblem > :is(img, .forge-symbol) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 9px #0005);
+}
+
+@media (max-width: 700px) {
+  .ghost-fibers-emblem {
+    width: 50px;
+    height: 50px;
+  }
+}

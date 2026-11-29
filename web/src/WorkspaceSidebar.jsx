@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, ChevronRight, Ellipsis, FileText, Plus, SquarePen } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronRight, Ellipsis, FileText, LogOut, Moon, Plus, SquarePen, Sun } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarProvider } from '@/components/ui/sidebar'
 import { ForgeGlyph, Mark } from './Brand.jsx'
 import entryGlyph from '../design/forgeai-entry.svg'
@@ -213,19 +213,23 @@ function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSe
       onDeleted={onDeleted}
     >
       {chats.length > 0 && (
-        <ul id={chatsId} hidden={!expanded} aria-label={`Chats for ${agent.title}`}>
-          {chats.map((chat) => (
-            <ChatHistoryItem
-              key={chat.id}
-              chat={chat}
-              active={active}
-              onSelectChat={onSelectChat}
-              onRenameChat={onRenameChat}
-              onDeleteChat={deletionDisabled ? undefined : onDeleteChat}
-              onDeleted={onDeleted}
-            />
-          ))}
-        </ul>
+        <div id={chatsId} className="workspace-disclosure" data-expanded={expanded} inert={!expanded}>
+          <div className="workspace-disclosure-clip">
+            <ul className="chat-branches" aria-label={`Chats for ${agent.title}`}>
+              {chats.map((chat) => (
+                <ChatHistoryItem
+                  key={chat.id}
+                  chat={chat}
+                  active={active}
+                  onSelectChat={onSelectChat}
+                  onRenameChat={onRenameChat}
+                  onDeleteChat={deletionDisabled ? undefined : onDeleteChat}
+                  onDeleted={onDeleted}
+                />
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </HistoryItem>
   )
@@ -270,10 +274,50 @@ function ChatHistoryItem({ chat, active, onSelectChat, onRenameChat, onDeleteCha
   )
 }
 
+function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeChange }) {
+  return (
+    <SidebarFooter className="history-account">
+      {onSignIn && (
+        <Button type="button" variant="ghost" className="forge-sign-in" onClick={onSignIn}>
+          <span className="account-icon"><ForgeGlyph source={entryGlyph} /></span>Sign in
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          {onSignIn ? (
+            <Button type="button" variant="ghost" size="icon-sm" className="profile-options" aria-label="Account options" title="Appearance">
+              <Ellipsis aria-hidden="true" />
+            </Button>
+          ) : (
+            <Button type="button" variant="ghost" className="forge-sign-in profile-trigger" aria-label="Account options">
+              <span className="account-icon">{account ? <Mark size={17} /> : <Sun aria-hidden="true" />}</span>
+              <span className="account-name">{account ? account.name || 'Signed in' : 'Appearance'}</span>
+              <span className="profile-ellipsis"><Ellipsis size={16} aria-hidden="true" /></span>
+            </Button>
+          )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="end" className="workspace-menu">
+          <DropdownMenuRadioGroup aria-label="Color theme" value={dark ? 'dark' : 'light'}
+            onValueChange={(mode) => { if ((mode === 'dark') !== dark) onThemeChange() }}>
+            <DropdownMenuRadioItem value="light"><Sun aria-hidden="true" />Light mode</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="dark"><Moon aria-hidden="true" />Dark mode</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          {account && <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={signingOut} onSelect={onSignOut}>
+              <LogOut aria-hidden="true" />{signingOut ? 'Signing out…' : 'Sign out'}
+            </DropdownMenuItem>
+          </>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SidebarFooter>
+  )
+}
+
 export function WorkspaceSidebar({
   agents, active, historyLocked, canStartChat, sampleOpen, buildOpen, deletionDisabled, onSample, onBuild, onNewChat,
   onSelectAgent, onSelectChat, onRename, onRenameChat, onDeleteAgent, onDeleteChat, onAgentNewChat,
-  onSignIn, account, onSignOut, signingOut,
+  onSignIn, account, onSignOut, signingOut, dark, onThemeChange,
 }) {
   const historyHeading = useRef(null)
   const selectedAgent = useRef(null)
@@ -335,27 +379,8 @@ export function WorkspaceSidebar({
           <Button type="button" variant="ghost" size="sm" className="sidebar-example" onClick={onSample}
             aria-current={sampleOpen ? 'page' : undefined}><BookOpen aria-hidden="true" />Try a sample</Button>
         )}
-        {(onSignIn || account) && (
-          <SidebarFooter className="history-account">
-            {account ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" className="forge-sign-in" aria-label="Account options">
-                    <span className="account-icon"><Mark size={17} /></span><span className="account-name">{account.name || 'Signed in'}</span>
-                    <Ellipsis aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start" className="workspace-menu">
-                  <DropdownMenuItem disabled={signingOut} onSelect={onSignOut}>{signingOut ? 'Signing out…' : 'Sign out'}</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <Button type="button" variant="ghost" className="forge-sign-in" onClick={onSignIn}>
-                <span className="account-icon"><ForgeGlyph source={entryGlyph} /></span>Sign in
-              </Button>
-            )}
-          </SidebarFooter>
-        )}
+        <ProfileMenu account={account} onSignIn={onSignIn} onSignOut={onSignOut} signingOut={signingOut}
+          dark={dark} onThemeChange={onThemeChange} />
       </Sidebar>
     </SidebarProvider>
   )

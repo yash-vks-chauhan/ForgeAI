@@ -46,6 +46,9 @@ function cleanChat(chat, runId) {
   const turns = chat.turns.flatMap((turn) => {
     if (typeof turn?.question !== 'string' || typeof turn.answer?.text !== 'string') return []
     const { answer } = turn
+    const options = Array.isArray(answer.clarification_options)
+      ? answer.clarification_options.filter((option) => typeof option === 'string' && option.trim()).slice(0, 16)
+      : []
     return [{
       question: turn.question,
       suggestedQuestion: typeof turn.suggestedQuestion === 'string' ? turn.suggestedQuestion : null,
@@ -54,6 +57,7 @@ function cleanChat(chat, runId) {
         status: ['answer', 'clarify', 'refuse'].includes(answer.status) ? answer.status : 'answer',
         citations: (Array.isArray(answer.citations) ? answer.citations : []).flatMap(cleanCitation),
         ...(validId(answer.clarification_id) ? { clarification_id: answer.clarification_id } : {}),
+        ...(options.length && answer.status === 'clarify' ? { clarification_options: options } : {}),
       },
     }]
   })

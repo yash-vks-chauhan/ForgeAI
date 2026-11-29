@@ -871,6 +871,7 @@ def create_app() -> FastAPI:
                         del job.clarifications[next(iter(job.clarifications))]
                     job.clarifications[clarification_id] = trace.follow_up
                 reply["clarification_id"] = clarification_id
+                reply["clarification_options"] = list(trace.follow_up.options)
             return reply
         except ModelError as error:
             raise HTTPException(503, str(error)) from error

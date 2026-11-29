@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { Check, ChevronRight, FileText, Minus, X } from 'lucide-react'
+import { Check, ChevronRight, Download, FileText, Minus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { SourceReader } from './IndexedPreview.jsx'
 import { caseTarget } from './run-next-action.js'
+import { WorkspaceChoiceMenu } from './WorkspaceChoiceMenu.jsx'
 
 const outcomes = {
   pass: { label: 'Passed', icon: Check },
@@ -30,7 +33,7 @@ function JsonDetails({ label, value }) {
   return <details><summary>{label}</summary><pre>{JSON.stringify(value, null, 2)}</pre></details>
 }
 
-function ResultCase({ row, section, expectation }) {
+function ResultCase({ row, section, expectation, indexedSources, loadPreview, onSources }) {
   const { label, icon: Icon } = outcomes[row.outcome]
   const evidence = row.trace?.evidence ?? []
   const cited = new Set(row.response?.citations ?? [])
@@ -41,36 +44,49 @@ function ResultCase({ row, section, expectation }) {
   const toolChecks = row.tool_behavior?.checks?.filter((check) => !check.passed) ?? []
   return (
     <li id={caseTarget(section, row.case_id)} tabIndex={-1}>
-      <details className="result-case" data-outcome={row.outcome}>
-        <summary className="result-case-trigger">
-          <span className="result-case-title">{row.question || row.case_id}</span>
-          <span className="result-badge"><Icon aria-hidden="true" />{label}</span>
-          <ChevronRight className="result-case-chevron" aria-hidden="true" />
-        </summary>
+      <Dialog>
+        <DialogTrigger asChild>
+          <button type="button" className="result-case result-case-trigger" data-outcome={row.outcome} data-check-detail>
+            <span className="result-badge"><Icon aria-hidden="true" />{label}</span>
+            <span className="result-case-title">{row.question || row.case_id}</span>
+            <ChevronRight className="result-case-chevron" aria-hidden="true" />
+          </button>
+        </DialogTrigger>
+        <DialogContent className="workspace-reader workspace-check forge-modal">
+          <DialogHeader>
+            <DialogTitle>{row.question || 'Check details'}</DialogTitle>
+            <DialogDescription>{label}</DialogDescription>
+          </DialogHeader>
         <div className="result-case-details">
           <dl className="result-comparison">
-            <div><dt>Expected</dt><dd>{expectation ?? expected[row.expected_status] ?? 'See the run report'}</dd></div>
+            <div><dt>Expected behavior</dt><dd>{expectation ?? expected[row.expected_status] ?? 'See the run report'}</dd></div>
             <div><dt>Recorded reply</dt><dd>{row.response?.text || 'No reply was recorded.'}</dd></div>
           </dl>
-          {row.outcome === 'pass' && row.reason && <p className="result-note">{row.reason}</p>}
+          {row.reason && <p className="result-note">{row.reason}</p>}
+          {row.outcome !== 'pass' && <p className="result-next-step"><strong>Next step</strong> {step}</p>}
           {toolChecks.length > 0 && <ul className="detail-list">{toolChecks.map((check, index) => <li key={index}>{check.detail}</li>)}</ul>}
           {sources.length > 0 && <div className="result-evidence">
             <h4 className="small-heading">Source excerpts</h4>
-            {sources.map((source) => <div className="evidence-area" key={source.chunk_id}>
-              <p className="evidence-file"><FileText size={13} aria-hidden="true" /><strong>{source.source_path}</strong><small>{source.locator}</small></p>
-              <blockquote className="evidence-copy">{source.text}</blockquote>
-            </div>)}
+            {sources.map((source) => {
+              const indexed = indexedSources.find(({ path }) => path === source.source_path)
+              return <div className="evidence-area" key={source.chunk_id}>
+                <p className="evidence-file"><FileText size={13} aria-hidden="true" /><strong>{source.source_path}</strong><small>{source.locator}</small></p>
+                <blockquote className="evidence-copy">{source.text}</blockquote>
+                {indexed?.id && <SourceReader source={indexed} load={loadPreview} citation={{ locator: source.locator, excerpt: source.text }}>
+                  <Button type="button" variant="ghost" size="xs">View source</Button>
+                </SourceReader>}
+              </div>
+            })}
           </div>}
+          {row.failure === 'retrieval_miss' && <Button type="button" variant="outline" size="sm" onClick={onSources}>Review source coverage</Button>}
         </div>
-      </details>
-      {row.outcome !== 'pass' && (
-        <div className="result-issue"><p>{row.reason}</p><p className="result-next-step"><strong>Next step</strong> {step}</p></div>
-      )}
+        </DialogContent>
+      </Dialog>
     </li>
   )
 }
 
-export function BuildResults({ job, onDownload, downloading, onSources, onChat, onReview, nextAction, summary, onRetryInputs }) {
+export function BuildResults({ job, onDownload, downloading, loadPreview, onSources, onChat, onReview, nextAction, summary, onRetryInputs }) {
   const report = job.report
   const partial = report?.partial_evaluation
   const card = job.scorecards?.find((item) => item.revision === report?.selected_revision)?.scorecard
@@ -86,6 +102,7 @@ export function BuildResults({ job, onDownload, downloading, onSources, onChat, 
     ['all', 'All checks', partial && !report?.score ? partial.recorded : score?.total ?? 0],
   ]
   const visible = cases.filter(({ outcome }) => filter === 'all' || filter === outcome || (filter === 'attention' && outcome !== 'pass'))
+  const indexedSources = job.requirements?.sources ?? []
   const gaps = job.document_readiness?.topic_gaps ?? []
   const effective = job.revision?.effective_score
   const quality = report?.score
@@ -106,16 +123,18 @@ export function BuildResults({ job, onDownload, downloading, onSources, onChat, 
           <p>{score ? `${job.revision ? 'Replay of earlier checks' : 'Recorded evaluation'} · ${score.total} ${score.total === 1 ? 'case' : 'cases'}` : summary}</p>
         </div>
         {job.can_download && <Button type="button" variant="outline" size="sm" onClick={onDownload} disabled={downloading}>
-          {downloading ? 'Downloading…' : 'Download run ZIP'}
+          <Download aria-hidden="true" />{downloading ? 'Downloading…' : 'Download run ZIP'}
         </Button>}
       </div>
-      {score && <dl className="result-summary" aria-label="Evaluator verdicts">
+      {score && <section className="workspace-results-summary" aria-label="Evaluation summary"><dl className="result-summary" aria-label="Evaluator verdicts">
         {Object.entries(outcomes).map(([key, { label, icon: Icon }]) => (
           <div className="result-total" key={key} data-empty={counts[key] === 0}>
             <dt><Icon aria-hidden="true" />{label}</dt><dd>{counts[key]}</dd>
           </div>
         ))}
-      </dl>}
+      </dl>{score.total > 0 && <div className="workspace-result-bar" aria-hidden="true">
+        {Object.keys(outcomes).filter((key) => counts[key] > 0).map((key) => <span key={key} data-outcome={key} style={{ flex: counts[key] }} />)}
+      </div>}</section>}
       {(job.revision || partial || report?.error || !score) && (
         <div className="results-context">
           <div><p>{summary}</p>
@@ -133,18 +152,23 @@ export function BuildResults({ job, onDownload, downloading, onSources, onChat, 
       {score && <>
         <div className="results-filter-row">
           <h3>Checks</h3>
-          <select className="workspace-version results-filter" aria-label="Filter checks" value={filter} onChange={(event) => setFilter(event.target.value)}>
-            {filters.map(([id, label, count]) => <option key={id} value={id}>{label} ({count})</option>)}
-          </select>
+          <div role="group" aria-label="Filter evaluation checks" className="workspace-check-filters">
+            {filters.map(([id, label, count]) => <Button key={id} type="button" size="xs" variant="ghost"
+              aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<small>{count}</small></Button>)}
+          </div>
+          <WorkspaceChoiceMenu className="results-filter" label="Filter checks" value={filter} onChange={setFilter}
+            options={filters.map(([id, label, count]) => [id, `${label} (${count})`])} />
         </div>
         {visible.length > 0 ? <ul className="result-list" aria-label="Evaluation cases">
-          {visible.map((row) => <ResultCase key={row.case_id} row={row} section={report?.score ? 'replay' : 'partial'} expectation={job.case_expectations?.[row.case_id]} />)}
+          {visible.map((row) => <ResultCase key={row.case_id} row={row} section={report?.score ? 'replay' : 'partial'}
+            expectation={job.case_expectations?.[row.case_id]} indexedSources={indexedSources} loadPreview={loadPreview} onSources={onSources} />)}
         </ul> : <p className="result-empty">{filters.find(([id]) => id === filter)?.[2] === 0
           ? emptyFilters[filter] : 'Case details are unavailable for this saved run.'}</p>}
         {card && partial && partial.failures.length > 0 && <details className="run-technical-details">
           <summary>Interrupted evaluation cases</summary>
           <ul className="result-list">
-            {partial.failures.map((row) => <ResultCase key={row.case_id} row={row} section="partial" expectation={job.case_expectations?.[row.case_id]} />)}
+            {partial.failures.map((row) => <ResultCase key={row.case_id} row={row} section="partial"
+              expectation={job.case_expectations?.[row.case_id]} indexedSources={indexedSources} loadPreview={loadPreview} onSources={onSources} />)}
           </ul>
         </details>}
       </>}

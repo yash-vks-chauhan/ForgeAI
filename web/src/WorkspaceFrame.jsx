@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, Ellipsis, FileText, ListChecks, MessageSquare } from 'lucide-react'
+import { Ellipsis, FileText, ListChecks, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Mark, ThemeButton } from './Brand.jsx'
+import { Mark } from './Brand.jsx'
+import { WorkspaceChoiceMenu } from './WorkspaceChoiceMenu.jsx'
 
 export function WorkspaceFrame({
-  title, dark, theme, onHome, sidebar, view, onView, views, onVersion, versions,
+  title, subtitle, onHome, sidebar, view, onView, views, onVersion, versions,
   versionId, currentId, canDownload, onDownload, downloading, onRun, runReady, contentRef, children,
 }) {
   const [open, setOpen] = useState(() => {
@@ -19,6 +20,9 @@ export function WorkspaceFrame({
   const skipReturnFocus = useRef(false)
   const sidebarLabel = open ? 'Collapse sidebar' : 'Expand sidebar'
   const index = versions?.findIndex(({ id }) => id === versionId) ?? -1
+  const versionOptions = versions?.map((entry, position) => [
+    entry.id, `v${position + 1} · ${entry.id === currentId ? 'Current' : entry.approved ? 'Previous' : 'Draft'}`,
+  ])
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 621px)')
@@ -68,39 +72,37 @@ export function WorkspaceFrame({
                 event.preventDefault()
               }}>
               <SheetHeader className="history-sheet-heading">
+                <button type="button" className="forge-logo" onClick={onHome} aria-label="ForgeAI home"><Mark size={22} />ForgeAI</button>
                 <SheetClose asChild>
                   <Button type="button" variant="ghost" size="icon-sm" className="workspace-toggle" aria-label="Close sidebar">
                     <span className="workspace-panel-icon is-open" aria-hidden="true" />
                   </Button>
                 </SheetClose>
-                <button type="button" className="forge-logo" onClick={onHome} aria-label="ForgeAI home"><Mark size={22} />ForgeAI</button>
                 <SheetTitle className="sr-only">Chat history</SheetTitle>
                 <SheetDescription className="sr-only">Switch to a saved agent or start a chat.</SheetDescription>
               </SheetHeader>
               {sidebar(finishMobile, mobileToggle)}
             </SheetContent>
           </Sheet>
-          <h1 className={`workspace-agent-title${title ? '' : ' sr-only'}`} title={title || undefined}>{title || 'Agent workspace'}</h1>
+          <div className={`workspace-identity${title ? '' : ' sr-only'}`}>
+            <span className="workspace-identity-icon"><FileText size={17} aria-hidden="true" /></span>
+            <div>
+              <h1 className="workspace-agent-title" title={title || undefined}>{title || 'Agent workspace'}</h1>
+              {subtitle && <p>{subtitle}</p>}
+            </div>
+          </div>
           <div className="workspace-topbar-tools">
             {index >= 0 && (
-              <label className="workspace-version">
-                <span className="sr-only">Agent version</span>
-                <select value={versionId} onChange={(event) => onVersion(event.target.value)}>
-                  {versions.map((entry, position) => (
-                    <option key={entry.id} value={entry.id}>
-                      v{position + 1} · {entry.id === currentId ? 'Current' : entry.approved ? 'Previous' : 'Draft'}
-                    </option>
-                  ))}
-                </select>
+              <WorkspaceChoiceMenu label="Agent version" value={versionId} options={versionOptions} onChange={onVersion}
+                className="workspace-version">
+                <span className="workspace-version-text">{versionOptions[index][1]}</span>
                 <span className="workspace-version-compact" aria-hidden="true">v{index + 1}</span>
-                <ChevronDown aria-hidden="true" />
-              </label>
+              </WorkspaceChoiceMenu>
             )}
             {onRun && <Button type="button" variant="ghost" size="icon-sm" onClick={onRun}
               aria-label={runReady ? 'View latest build' : 'Build run'} title={runReady ? 'View latest build' : 'Build run'}>
               <ListChecks aria-hidden="true" />
             </Button>}
-            <ThemeButton dark={dark} theme={theme} />
             {canDownload && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

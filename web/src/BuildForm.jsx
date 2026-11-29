@@ -6,9 +6,11 @@ import membership from '../../examples/library/docs/membership.md?raw'
 import rentalBrief from '../../examples/rental/brief.md?raw'
 import rateCard from '../../examples/rental/docs/rate-card.csv?raw'
 import rentalTerms from '../../examples/rental/docs/rental-terms.md?raw'
-import { BookOpen, Package, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, ChevronDown, Package, SlidersHorizontal } from 'lucide-react'
+import { Collapsible, Switch } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
+import { Label } from '@/components/ui/label'
 import { SourceTray } from './SourceTray.jsx'
 import { UploadStatus } from './UploadStatus.jsx'
 
@@ -91,23 +93,46 @@ export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedRea
         </div>
         <SourceTray files={files} onFiles={(nextFiles) => onDraftChange({ ...draft, files: nextFiles })}
           dark={dark} brief={brief} disabled={submitting} requiredError={sourcesMissing} chooseRef={fileButton} />
-        <UploadStatus upload={upload} />
-        <div className="builder-footer">
-          <details className="build-advanced" open={showAdvanced} onToggle={(event) => setShowAdvanced(event.currentTarget.open)}>
-            <summary><SlidersHorizontal size={15} aria-hidden="true" />Advanced options</summary>
-            <label className="checkbox">
-              <input
-                type="checkbox" name="tournament" checked={tournament} disabled={submitting}
-                onChange={(event) => onDraftChange({ ...draft, tournament: event.target.checked })}
-              />
-              Compare two candidate prompts
-            </label>
-          </details>
-          <Button type="submit" size="lg" disabled={disabled || submitting || running}>
-            {submitting ? 'Starting…' : running ? 'Building…' : upload?.phase === 'failed' ? 'Retry build' : 'Build agent'}
-          </Button>
+        <div className="builder-actions">
+          <Collapsible.Root className="build-advanced" open={showAdvanced} onOpenChange={setShowAdvanced}>
+            <Collapsible.Trigger asChild>
+              <Button type="button" variant="ghost" className="build-advanced-trigger"
+                aria-controls="build-advanced-options"
+                aria-describedby={tournament ? 'prompt-comparison-status' : undefined}>
+                <span className="build-advanced-icon"><SlidersHorizontal aria-hidden="true" /></span>
+                <span className="build-advanced-title">Advanced options</span>
+                {tournament && <span id="prompt-comparison-status" className="build-advanced-status" aria-hidden="true">
+                  <span className="sr-only">Prompt comparison is </span>On
+                </span>}
+                <ChevronDown className="build-advanced-chevron" aria-hidden="true" />
+              </Button>
+            </Collapsible.Trigger>
+            <Collapsible.Content id="build-advanced-options" forceMount inert={!showAdvanced} aria-hidden={!showAdvanced}>
+              <div className="build-advanced-content">
+                <div className="build-advanced-clip">
+                  <div className="build-advanced-setting">
+                    <div>
+                      <Label htmlFor="build-tournament">Compare two candidate prompts</Label>
+                      <p id="build-tournament-hint">Evaluate both prompts on the same checks. This can take longer.</p>
+                    </div>
+                    <Switch.Root id="build-tournament" className="build-advanced-switch" checked={tournament}
+                      aria-describedby="build-tournament-hint" disabled={submitting}
+                      onCheckedChange={(checked) => onDraftChange({ ...draft, tournament: checked })}>
+                      <Switch.Thumb />
+                    </Switch.Root>
+                  </div>
+                </div>
+              </div>
+            </Collapsible.Content>
+          </Collapsible.Root>
+          <UploadStatus upload={upload} />
+          <div className="builder-footer">
+            {blockedReason && <small role="status">{blockedReason}</small>}
+            <Button type="submit" size="lg" disabled={disabled || submitting || running}>
+              {submitting ? 'Starting…' : running ? 'Building…' : upload?.phase === 'failed' ? 'Retry build' : 'Build agent'}
+            </Button>
+          </div>
         </div>
-        {blockedReason && <small role="status">{blockedReason}</small>}
       </form>
     </section>
   )

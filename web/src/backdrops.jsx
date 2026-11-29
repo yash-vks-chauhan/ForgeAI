@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { createApp, h, reactive } from "vue"
+import GhostFibers from "./backdrops/GhostFibers.vue"
 import GradientWaves from "./backdrops/GradientWaves.vue"
 import DotGrid from "./backdrops/DotGrid.vue"
 import Threads from "./backdrops/Threads.vue"
+import "./backdrops/ghost-fibers.css"
 
 export function ThreadsBackdrop({ dark, className = "proof-background", build = false, still = false }) {
   const host = useRef(null)
@@ -50,6 +52,37 @@ export function DocumentBackdrop({ dark }) {
     }
   }, [dark])
   return <div className="document-backdrop" ref={host} aria-hidden="true" />
+}
+
+
+export function GhostFibersBackdrop({ dark }) {
+  const host = useRef(null)
+  useEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)")
+    let app
+    function mount() {
+      app?.unmount()
+      const props = {
+        glowColor: dark ? "#a4a4a4" : "#5e5e5e",
+        lineColor: dark ? "#f7f7f7" : "#454545",
+        secondaryColor: dark ? "#717171" : "#969696",
+        layers: 3, twist: 1.2, threads: 72, fiberStyle: "dots",
+        depthOfField: .25, glow: .33, foldGlow: .78, sparkle: .76, particles: .3, grain: .035,
+        hoverEffect: "focus", intro: true, mouseInteraction: true,
+        scale: 1.9, rotation: -13, speed: .32, rollSpeed: .1, pulseOnClick: false,
+        brightness: dark ? 1.04 : .95, lightMode: !dark, paused: preference.matches, dpr: 1,
+      }
+      app = createApp({ render: () => h(GhostFibers, props) })
+      app.mount(host.current)
+    }
+    mount()
+    preference.addEventListener("change", mount)
+    return () => {
+      preference.removeEventListener("change", mount)
+      app.unmount()
+    }
+  }, [dark])
+  return <div className="ghost-fibers-backdrop" data-theme={dark ? "dark" : "light"} ref={host} aria-hidden="true" />
 }
 
 

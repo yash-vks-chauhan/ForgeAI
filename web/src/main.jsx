@@ -1,16 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { ChevronDown, CircleAlert, CircleCheck, ListChecks } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { TabsContent } from '@/components/ui/tabs'
 import { Header, FileRow } from './Brand.jsx'
 import { WorkspaceFrame } from './WorkspaceFrame.jsx'
 import { BuildResults } from './BuildResults.jsx'
-import { IndexedPreview } from './IndexedPreview.jsx'
+import { SourceReader } from './IndexedPreview.jsx'
 import { RecoveryNotice } from './RecoveryNotice.jsx'
 import { uploadRequest } from './upload.js'
-import graphiteDocuments from '../design/forgeai-source-documents.svg'
-import silverDocuments from '../design/forgeai-source-documents-dark.svg'
+import readinessArt from '../design/forgeai-readiness-documents.webp'
 import { createRoot } from 'react-dom/client'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 import { AgentChat } from './AgentChat.jsx'
@@ -26,6 +24,7 @@ import { GoogleSignIn, googleSessionUser } from './GoogleSignIn.jsx'
 import { nextRunAction, runDetailView, runSummary } from './run-next-action.js'
 import './styles.css'
 import './app.css'
+import './workspace-details.css'
 import './build-progress.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
@@ -46,41 +45,55 @@ async function apiRequest(path, token, options = {}) {
   return response
 }
 
-function DocumentReadiness({ report, sources = [], topics = [], dark, actions, loadPreview, embedded = false }) {
-  const [previewId, setPreviewId] = useState(null)
+function DocumentReadiness({ report, sources = [], topics = [], actions, loadPreview, embedded = false }) {
   const {
     coverage_reviewed, usable_files, duplicate_files = [], pdf_page_issues = [], skipped_inputs = [],
   } = report || {}
   const topicGaps = report?.topic_gaps ?? topics.filter(({ status }) => status === 'unsupported')
+  const issueCount = duplicate_files.length + pdf_page_issues.length + skipped_inputs.length
   return (
     <section className="source-readiness" aria-labelledby={embedded ? undefined : "readiness-heading"}>
-      {!embedded && <div className="section-head workspace-source-heading">
-        <div><img src={dark ? silverDocuments : graphiteDocuments} width={34} height={34} alt="" /><h2 id="readiness-heading" tabIndex={-1}>Source documents</h2></div>
+      {!embedded && <div className="section-head results-heading">
+        <div><h2 id="readiness-heading" tabIndex={-1}>Source documents</h2>
+          <p>Manage the files this agent uses to answer questions.</p></div>
         {actions}
       </div>}
-      {topicGaps.length > 0 && <Alert className="source-gap">
-        <CircleAlert aria-hidden="true" />
-        <AlertTitle>{topicGaps.length === 1 ? topicGaps[0].topic : 'Source coverage needs review'}</AlertTitle>
-        <AlertDescription>{topicGaps.length === 1
-          ? topicGaps[0].evidence_requested || topicGaps[0].reason
-          : `Add evidence for ${topicGaps.length} topics in the brief.`}</AlertDescription>
-      </Alert>}
-      {sources.length > 0 && <ul className="document-list" aria-label="Indexed source documents">
-        {sources.map(({ id, path, kind }) => (
+      {(topicGaps.length > 0 || coverage_reviewed) && <div className="workspace-coverage">
+        <div>
+          <span className="coverage-status">{topicGaps.length > 0 ? <CircleAlert aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
+            {topicGaps.length > 0 ? 'Evidence needed' : 'Coverage reviewed'}
+          </span>
+          <h3>{topicGaps.length === 1 ? topicGaps[0].topic : topicGaps.length > 0 ? 'Source coverage needs review' : 'No evidence gaps flagged'}</h3>
+          <p>{topicGaps.length === 1 ? topicGaps[0].evidence_requested || topicGaps[0].reason
+            : topicGaps.length > 0 ? `Add evidence for ${topicGaps.length} topics in the brief.`
+              : 'The coverage review found supporting evidence for the topics in this brief.'}</p>
+        </div>
+        {!embedded && <img src={readinessArt} width={90} height={82} alt="" />}
+      </div>}
+      {sources.length > 0 && <>
+        <div className="workspace-document-heading"><h3>Indexed documents</h3><span>{sources.length} {sources.length === 1 ? 'file' : 'files'}</span></div>
+        <ul className="document-list" aria-label="Indexed source documents">
+        {sources.map((source) => {
+          const { id, path, kind } = source
+          return (
           <FileRow key={id || path} name={path} type={kind === 'source_policy' ? 'JSON' : undefined}>
             <span className="document-status">{kind === 'source_policy' ? 'Source catalogue' : 'Indexed'}</span>
-            {id && loadPreview && <>
+            {id && loadPreview && <SourceReader source={source} load={loadPreview}>
               <Button type="button" size="xs" variant="ghost"
-                aria-label={`${previewId === id ? 'Close preview of' : 'Preview'} ${path}`}
-                aria-expanded={previewId === id}
-                onClick={() => setPreviewId(previewId === id ? null : id)}>{previewId === id ? 'Close preview' : 'Preview'}</Button>
-              {previewId === id && <IndexedPreview key={id} source={{ id }} load={loadPreview} />}
-            </>}
+                aria-label={`Preview ${path}`}>Preview</Button>
+            </SourceReader>}
           </FileRow>
-        ))}
-      </ul>}
+          )
+        })}
+        </ul>
+      </>}
       {Number.isInteger(usable_files) && sources.length === 0 && <p>{usable_files} {usable_files === 1 ? 'file' : 'files'} usable for indexing.</p>}
       {!report && sources.length === 0 && topicGaps.length === 0 && <p>Source details are unavailable for this run.</p>}
+      {report && <details className="workspace-file-checks">
+        <summary><ListChecks size={15} aria-hidden="true" /><strong>File checks</strong>
+          <span>{issueCount ? `${issueCount} to review` : 'No issues'}</span><ChevronDown size={14} aria-hidden="true" /></summary>
+        <dl>{[['Duplicates skipped', duplicate_files.length], ['Pages with extraction issues', pdf_page_issues.length], ['Other skipped files', skipped_inputs.length]].map(([label, count]) =>
+          <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
       {duplicate_files.length > 0 && (
         <>
           <h3>Exact duplicates</h3>
@@ -101,6 +114,7 @@ function DocumentReadiness({ report, sources = [], topics = [], dark, actions, l
           <ul>{skipped_inputs.map(({ path, reason, action }) => <li key={`${path}:${reason}`}>{path}. {reason} {action}</li>)}</ul>
         </>
       )}
+      </details>}
       {topicGaps.length > 1 && (
         <>
           <h3>Topic coverage to review</h3>
@@ -128,7 +142,12 @@ function revealRunDetail(id) {
   for (let parent = target.parentElement; parent; parent = parent.parentElement) {
     if (parent instanceof HTMLDetailsElement) parent.open = true
   }
-  if (target.matches('li')) target.querySelector('details')?.setAttribute('open', '')
+  const check = target.querySelector('[data-check-detail]')
+  if (check) {
+    check.focus({ preventScroll: true })
+    check.click()
+    return
+  }
   target.focus({ preventScroll: true })
   target.scrollIntoView({ block: 'nearest' })
 }
@@ -162,6 +181,8 @@ function App({
   const [submitting, setSubmitting] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [pendingQuestion, setPendingQuestion] = useState(null)
+  const [questionFailure, setQuestionFailure] = useState(null)
+  const questionRequest = useRef(null)
   const answeringChat = pendingQuestion?.chatId
   const [refilling, setRefilling] = useState([])
   const [error, setError] = useState('')
@@ -220,6 +241,8 @@ function App({
       questionInput.current.focus()
     }
   }, [chat?.id, showChat])
+
+  useEffect(() => () => questionRequest.current?.abort(), [])
 
   useEffect(() => {
     if (runDetail && runDetail.runId === activeId && runDetail.view === runView && job) {
@@ -554,18 +577,27 @@ function App({
     setDrafts((previous) => ({ ...previous, [chat.id]: next }))
   }
 
-  async function ask(event) {
+  function ask(event) {
     event.preventDefault()
-    const asked = draft.text.trim()
-    if (!asked || busy || !canStartChat) return
+    void sendQuestion(draft)
+  }
+
+  async function sendQuestion(input) {
+    const asked = input.text.trim()
+    if (!asked || busy || !canStartChat || questionRequest.current) return
     const { runId, chatId } = active
     const clarificationId = turns.at(-1)?.answer.clarification_id
+    const controller = new AbortController()
+    questionRequest.current = controller
     const options = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: asked, clarification_id: clarificationId }),
+      signal: controller.signal,
     }
+    updateDraft(input)
     setPendingQuestion({ chatId, text: asked })
+    setQuestionFailure(null)
     setError('')
     try {
       let response
@@ -573,14 +605,15 @@ function App({
         try {
           response = await request('/jobs/' + runId + '/chat', token, options)
         } catch (failure) {
-          if (failure.status !== 404 || !await restoreRun(runId, token)) throw failure
+          if (failure.status !== 404 || !await restoreRun(runId, token, controller.signal)) throw failure
           throw new Error('The agent reopened. Please restate your complete question with the item you meant.')
         }
       } else {
         response = await requestForRun(runId, '/chat', options)
       }
       const answer = await response.json()
-      const turn = { question: asked, answer, suggestedQuestion: draft.suggestion }
+      if (controller.signal.aborted) return
+      const turn = { question: asked, answer, suggestedQuestion: input.suggestion }
       dispatch({ type: 'add-turn', runId, chatId, turn })
       setDrafts((previous) => {
         const { [chatId]: _answered, ...remaining } = previous
@@ -588,9 +621,11 @@ function App({
       })
       if (answer.status !== 'clarify') void refillSuggestions(job, [...turns, turn])
     } catch (failure) {
+      if (controller.signal.aborted) return
       if (failure.status === 404) expire(runId)
-      if (selected.current?.chatId === chatId && failure.status !== 404) setError(failure.message)
+      else setQuestionFailure({ chatId, input, message: failure.message })
     } finally {
+      questionRequest.current = null
       setPendingQuestion(null)
     }
   }
@@ -755,7 +790,8 @@ function App({
         onRenameChat={(runId, chatId, title) => dispatch({ type: 'rename-chat', runId, chatId, title })}
         onDeleteChat={deleteChat} onDeleteAgent={deleteAgent} deletionDisabled={submitting}
         onSignIn={googleGate ? afterClose((event) => openAuth(event, trigger?.current)) : undefined}
-        account={googleUser} onSignOut={onSignOut} signingOut={signingOut} />
+        account={googleUser} onSignOut={onSignOut} signingOut={signingOut}
+        dark={dark} onThemeChange={changeTheme} />
     )
   }
 
@@ -806,7 +842,7 @@ function App({
         }}
         onRun={returnToRun} runReady={!runningId} />
       <main className="forge-content" ref={content} tabIndex={-1}>
-        <div className={showRun ? 'build-progress-stage' : 'builder-page'}>
+        <div className={showRun ? 'build-progress-stage' : 'builder-page workspace-view-enter'}>
           {statusAlerts}
           {!showRun && reviewerAccess}
           {showRun ? (
@@ -815,7 +851,7 @@ function App({
                 title={agent.title} isRevision={Boolean(version.parentId)}
                 sourceCount={submittedBuild.current?.runId === activeId ? submittedBuild.current.inputs.files.length : undefined}
                 readiness={(job.document_readiness || job.requirements?.sources?.length > 0) && (
-                  <DocumentReadiness embedded report={job.document_readiness} dark={dark}
+                  <DocumentReadiness embedded report={job.document_readiness}
                     sources={job.requirements?.sources ?? job.document_readiness?.indexed_paths?.map(path => ({ path }))}
                     topics={job.requirements?.topics} loadPreview={job.status === 'completed' ? loadPreview : undefined} />
                 )}>
@@ -849,7 +885,8 @@ function App({
   return (
     <div className="forge-app">
       <WorkspaceFrame title={agentVisible ? agent.title : sampleOpen ? 'Try a sample' : undefined}
-        dark={dark} theme={changeTheme} onHome={() => setPage('landing')} sidebar={renderSidebar}
+        subtitle={agentVisible ? 'Document assistant' : undefined}
+        onHome={() => setPage('landing')} sidebar={renderSidebar}
         view={runView} onView={changeView} views={completed && !justFinished ? { chat: version.hasAgent } : null}
         versions={versions} versionId={activeId} currentId={agent?.currentId} onVersion={openVersion}
         canDownload={agentVisible && job?.can_download} onDownload={download} downloading={downloading} onRun={returnToRun} runReady={!runningId} contentRef={content}>
@@ -886,7 +923,7 @@ function App({
             {completed && showSources && (
               <TabsContent value="sources" className="workspace-pane">
                 <DocumentReadiness report={job.document_readiness} sources={job.requirements?.sources} topics={job.requirements?.topics}
-                  dark={dark} loadPreview={loadPreview} actions={isCurrent && job.can_revise && (
+                  loadPreview={loadPreview} actions={isCurrent && job.can_revise && (
                     <Button type="button" variant="outline" size="sm" onClick={() => { setRevisionUpload(null); setUpdateOpen(true) }} disabled={busy}>Update sources</Button>
                   )} />
                 <RevisionPanel key={activeId} job={job} isCurrent={isCurrent} approved={version.approved}
@@ -896,7 +933,7 @@ function App({
             )}
             {completed && runView === 'overview' && !justFinished && (
               <TabsContent value="overview" className="workspace-pane">
-                <BuildResults key={activeId} job={job} onDownload={download} downloading={downloading}
+                <BuildResults key={activeId} job={job} onDownload={download} downloading={downloading} loadPreview={loadPreview}
                   onSources={openSources} onChat={openTestChat} onReview={followNextAction} nextAction={nextAction}
                   summary={runSummary(job, { approved: version.approved, isCurrent })} onRetryInputs={canReuseInputs ? reuseBuildInputs : undefined} />
                 <RunProgress job={job} compact />
@@ -913,6 +950,8 @@ function App({
                 {!expired && !version.approved && <p role="status" className="chat-draft-note">You’re testing a draft revision. Open Sources to review it.</p>}
                 <AgentChat key={chat?.id} turns={turns} job={job} expired={expired} draft={draft} onDraft={updateDraft}
                   questionInput={questionInput} onSubmit={ask} pendingText={answeringChat === chat?.id ? pendingQuestion?.text : undefined}
+                  onAsk={sendQuestion} onStop={() => questionRequest.current?.abort()} loadPreview={loadPreview}
+                  failure={questionFailure?.chatId === chat?.id ? questionFailure : null}
                   refilling={refilling.includes(activeId)} disabled={!canStartChat || busy}
                   title={agent.title} version={versionNumber} dark={dark}
                   sourceCount={job?.requirements?.sources?.length ?? 0} onSources={openSources} />

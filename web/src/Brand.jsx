@@ -36,7 +36,7 @@ export function Header({ view, go, dark, theme, openExample, openHow, showWorksp
         {onRun && <Button type="button" variant="ghost" size="sm" className="header-run" aria-label={runReady ? 'View latest build' : 'Build run'} onClick={onRun}>
           <ListChecks aria-hidden="true" /><span>{runReady ? 'View latest build' : 'Build run'}</span>
         </Button>}
-        <ThemeButton dark={dark} theme={theme} />
+        {view !== 'builder' && <ThemeButton dark={dark} theme={theme} />}
         {showWorkspace && <Button type="button" variant="outline" size="sm" onClick={() => go("workspace")}>{view === "run" && <PanelLeft aria-hidden="true" />}Workspace</Button>}
       </div>
     </header>
