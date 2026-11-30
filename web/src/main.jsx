@@ -14,7 +14,8 @@ import { agentIdentity } from './agent-identity.js'
 import { WorkspaceSidebar } from './WorkspaceSidebar.jsx'
 import { agentTitle, findAgent } from './workspace-session.js'
 import { useWorkspace } from './workspace-storage.js'
-import { PublicSample } from './PublicSample.jsx'
+import { WorkspaceSamples } from './WorkspaceSamples.jsx'
+import { WorkspaceWelcome, WorkspaceWelcomeLoading } from './WorkspaceWelcome.jsx'
 import { Landing } from './Landing.jsx'
 import { BuildForm } from './BuildForm.jsx'
 import { RevisionPanel } from './RevisionPanel.jsx'
@@ -26,6 +27,7 @@ import './styles.css'
 import './app.css'
 import './workspace-details.css'
 import './build-progress.css'
+import './workspace-intro.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
@@ -108,6 +110,8 @@ function App({
   const buildSubmission = useRef(null)
   const revisionSubmission = useRef(null)
   const [accessOpen, setAccessOpen] = useState(false)
+  const [sampleAgent, setSampleAgent] = useState('paperbridge')
+  const buildAfterAccess = useRef(false)
   const [showBuildFinish, setShowBuildFinish] = useState(null)
   const [updateOpen, setUpdateOpen] = useState(false)
   const accessTrigger = useRef(null)
@@ -328,7 +332,8 @@ function App({
     focusContent(focusTarget)
   }
 
-  function openSample() {
+  function openSample(agent = 'paperbridge') {
+    setSampleAgent(agent)
     setPage('sample')
     focusContent()
   }
@@ -663,7 +668,8 @@ function App({
     }
   }
 
-  function openAuth(event, fallback) {
+  function openAuth(event, fallback, build = false) {
+    buildAfterAccess.current = build
     accessTrigger.current = fallback ?? event.currentTarget
     setAccessOpen(true)
   }
@@ -681,6 +687,11 @@ function App({
     }
     navigate({ type: 'build' }, 'overview')
     setPage('builder')
+  }
+
+  function startFromWelcome(event) {
+    if (googleGate) openAuth(event, undefined, true)
+    else openBuilder(event)
   }
 
   function scrollTo(id) {
@@ -709,7 +720,7 @@ function App({
 
   const auth = accessOpen && googleGate ? (
     <GoogleSignIn clientId={health.google_client_id} request={apiRequest} checking={checkingSession}
-      onSignIn={startOpen ? signInForBuild : onGoogleSignIn} onDismiss={dismissAuth} dark={dark} insideWorkspace={!startOpen} />
+      onSignIn={startOpen || buildAfterAccess.current ? signInForBuild : onGoogleSignIn} onDismiss={dismissAuth} dark={dark} insideWorkspace={!startOpen} />
   ) : null
   const agentVisible = !sampleOpen && active && agent && authorized
   const completed = agentVisible && job?.status === 'completed'
@@ -725,7 +736,7 @@ function App({
     return (
       <WorkspaceSidebar agents={workspace.agents} active={sampleOpen ? null : active}
         historyLocked={historyLocked} canStartChat={canStartChat} sampleOpen={sampleOpen}
-        buildOpen={!active && !sampleOpen} onSample={afterClose(openSample)}
+        buildOpen={!active && !sampleOpen} onSample={afterClose(() => openSample())}
         onBuild={afterClose((event) => openBuilder(event, trigger?.current))} onNewChat={afterClose(() => startChat(activeId))}
         onSelectAgent={afterClose(openVersion)}
         onSelectChat={afterClose((runId, chatId) => navigate({ type: 'select-chat', runId, chatId }, 'chat'))}
@@ -830,7 +841,7 @@ function App({
     <div className="forge-app">
       <WorkspaceFrame title={agentVisible ? agent.title : sampleOpen ? 'Try a sample' : undefined}
         onHome={() => setPage('landing')} sidebar={renderSidebar}
-        view={runView} onView={changeView} views={completed && !justFinished ? { chat: version.hasAgent } : null}
+        view={sampleOpen ? 'overview' : runView} onView={changeView} views={completed && !justFinished ? { chat: version.hasAgent } : null}
         versions={versions} versionId={activeId} currentId={agent?.currentId} onVersion={openVersion}
         canDownload={agentVisible && job?.can_download} onDownload={download} downloading={downloading} onRun={returnToRun} runReady={!runningId} contentRef={content}>
         {statusAlerts}
@@ -841,17 +852,14 @@ function App({
             <Button type="button" size="xs" variant="ghost" onClick={() => setDownloadNotice(null)}>Dismiss</Button>
           </div>
         )}
-        {sampleOpen ? <PublicSample /> : <>
+        {sampleOpen ? (
+          <WorkspaceSamples selected={sampleAgent} onSelected={setSampleAgent} onBuild={startFromWelcome}
+            requiresSignIn={googleGate} />
+        ) : <>
           {reviewerAccess}
-          {ready && !active && <section className="builder-page workspace-empty">
-            <div className="page-title builder-title"><h2>Your workspace</h2>
-              <p>{googleGate ? 'Sign in from the sidebar to build or reopen an agent.' : 'Build a new agent or choose one from the sidebar.'}</p>
-            </div>
-            <div className="workspace-actions">
-              {!googleGate && <Button type="button" onClick={openBuilder}>Build an agent</Button>}
-              <Button type="button" variant="outline" onClick={openSample}>Try a sample</Button>
-            </div>
-          </section>}
+          {!active && (!ready || (googleGate && checkingSession)
+            ? <WorkspaceWelcomeLoading />
+            : <WorkspaceWelcome onSample={openSample} onBuild={startFromWelcome} requiresSignIn={googleGate} />)}
           {active && historyLocked && <p role="status">Use reviewer access to open the agents saved in this browser.</p>}
           {agentVisible && <>
             {saveErrors[activeId] && <p className="workspace-error" role="status">{saveErrors[activeId]}{' '}
