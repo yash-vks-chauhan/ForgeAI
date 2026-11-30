@@ -9,6 +9,8 @@
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
+    "@hugeicons/core-free-icons": "4.3.3",
+    "@hugeicons/vue": "1.0.8",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.84.0",

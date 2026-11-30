@@ -719,9 +719,14 @@ function App({
     requestAnimationFrame(() => document.querySelector('.workspace-navigation [aria-selected="true"]')?.focus({ preventScroll: true }))
   }
 
+  const accessOpensBuilder = startOpen || buildAfterAccess.current
   const auth = accessOpen && googleGate ? (
     <GoogleSignIn clientId={health.google_client_id} request={apiRequest} checking={checkingSession}
-      onSignIn={startOpen || buildAfterAccess.current ? signInForBuild : onGoogleSignIn} onDismiss={dismissAuth} dark={dark} insideWorkspace={!startOpen} />
+      onSignIn={accessOpensBuilder ? signInForBuild : onGoogleSignIn} onDismiss={dismissAuth}
+      onSample={() => {
+        if (sampleOpen) dismissAuth()
+        else { setAccessOpen(false); openSample() }
+      }} dark={dark} build={accessOpensBuilder} insideSample={sampleOpen} />
   ) : null
   const agentVisible = !sampleOpen && active && agent && authorized
   const completed = agentVisible && job?.status === 'completed'

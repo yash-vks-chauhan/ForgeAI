@@ -1,10 +1,12 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, ChevronRight, Ellipsis, ListChecks, LogOut, MessageCircle, Moon, Pencil, Plus, Sun, Trash2, UserRound } from 'lucide-react'
+import { useId, useMemo, useRef, useState } from 'react'
+import { BookOpen, ChevronDown, Ellipsis, ListChecks, LogOut, MessageCircle, Moon, Pencil, Plus, Sun, Trash2, UserRound } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarProvider } from '@/components/ui/sidebar'
+import { Message01Icon } from '@hugeicons/core-free-icons'
 import { Mark } from './Brand.jsx'
+import { BranchedHistory } from './BranchedHistory.jsx'
 import { canDeleteAgent, chatTitle, maxAgentTitleLength, normalizeAgentTitle } from './workspace-session.js'
 import { agentIdentity } from './agent-identity.js'
 
@@ -16,7 +18,7 @@ function agentStatus(version) {
   return null
 }
 
-function HistoryItem({ kind, title, label, disclosure, status, onRename, onDelete, onNewChat, onBuildResults, onDeleted, children }) {
+function HistoryOptions({ kind, title, onRename, onDelete, onNewChat, onBuildResults, onDeleted }) {
   const [panel, setPanel] = useState(null)
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
@@ -76,26 +78,21 @@ function HistoryItem({ kind, title, label, disclosure, status, onRename, onDelet
   }
 
   return (
-    <li className={kind === 'agent' ? 'history-agent' : 'history-chat'}>
-      <div className="history-item-heading">
-        {label}
-        {status && <small className="agent-status">{status}</small>}
-        {disclosure}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button ref={optionsButton} type="button" size="icon-xs" variant="ghost" className="history-options-toggle"
-              aria-label={`${kindName} options for ${title}`}><Ellipsis aria-hidden="true" /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="workspace-menu" align="end">
-            {kind === 'agent' && <>
-              <DropdownMenuItem disabled={!onNewChat} onSelect={onNewChat}><MessageCircle aria-hidden="true" />New chat</DropdownMenuItem>
-              <DropdownMenuItem onSelect={onBuildResults}><ListChecks aria-hidden="true" />Build results</DropdownMenuItem>
-            </>}
-            <DropdownMenuItem disabled={!onRename} onSelect={() => selectPanel('rename')}><Pencil aria-hidden="true" />Rename {kind}</DropdownMenuItem>
-            <DropdownMenuItem disabled={!onDelete} onSelect={() => selectPanel('delete')}><Trash2 aria-hidden="true" />Delete {kind}</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button ref={optionsButton} type="button" size="icon-xs" variant="ghost" className="history-options-toggle"
+            aria-label={`${kindName} options for ${title}`}><Ellipsis aria-hidden="true" /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="workspace-menu" align="end">
+          {kind === 'agent' && <>
+            <DropdownMenuItem disabled={!onNewChat} onSelect={onNewChat}><MessageCircle aria-hidden="true" />New chat</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onBuildResults}><ListChecks aria-hidden="true" />Build results</DropdownMenuItem>
+          </>}
+          <DropdownMenuItem disabled={!onRename} onSelect={() => selectPanel('rename')}><Pencil aria-hidden="true" />Rename {kind}</DropdownMenuItem>
+          <DropdownMenuItem disabled={!onDelete} onSelect={() => selectPanel('delete')}><Trash2 aria-hidden="true" />Delete {kind}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Dialog open={Boolean(panel)} onOpenChange={(open) => { if (!open && !pending) closePanel() }}>
         <DialogContent className="forge-modal" showCloseButton={!pending}
           onOpenAutoFocus={(event) => {
@@ -136,36 +133,14 @@ function HistoryItem({ kind, title, label, disclosure, status, onRename, onDelet
           )}
         </DialogContent>
       </Dialog>
-      {children}
-    </li>
+    </>
   )
 }
 
-function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSelectChat, onRename,
-  onRenameChat, onDeleteAgent, onDeleteChat, onAgentNewChat, onDeleted }) {
-  const [expanded, setExpanded] = useState(() => agent.versions.some(({ id }) => id === active?.runId))
-  const chatsId = useId()
+function AgentOptions({ agent, deletionDisabled, onSelectAgent, onRename, onDeleteAgent, onAgentNewChat, onDeleted }) {
   const current = agent.versions.find((version) => version.id === agent.currentId)
-  const chats = agent.chats.filter((chat) => chat.turns.length > 0 || chat.id === active?.chatId)
   const canDelete = !deletionDisabled && canDeleteAgent(agent)
   const canStartChat = current?.status === 'completed' && current.hasAgent
-  const isActive = active?.runId === agent.currentId && active.view !== 'chat'
-  const { title: displayTitle, Icon } = agentIdentity(agent.title)
-  const activeChatId = active?.view === 'chat' && agent.chats.some((chat) =>
-    chat.id === active.chatId && chat.runId === active.runId) ? active.chatId : null
-
-  useEffect(() => {
-    if (activeChatId) setExpanded(true)
-  }, [activeChatId])
-
-  function openBuildResults() {
-    onSelectAgent(agent.currentId)
-  }
-
-  function openNewChat() {
-    setExpanded(true)
-    onAgentNewChat(agent.id)
-  }
 
   async function renameAgent(title) {
     const saved = await onRename(agent.id, title)
@@ -178,69 +153,16 @@ function AgentHistoryItem({ agent, active, deletionDisabled, onSelectAgent, onSe
   }
 
   return (
-    <HistoryItem
-      kind="agent"
-      title={agent.title}
-      disclosure={chats.length > 0 && (
-        <button
-          type="button"
-          className="history-group-toggle"
-          aria-label={`${expanded ? 'Collapse' : 'Expand'} chats for ${agent.title}`}
-          aria-expanded={expanded}
-          aria-controls={chatsId}
-          onClick={() => setExpanded((open) => !open)}
-        >
-          <ChevronRight size={13} aria-hidden="true" />
-        </button>
-      )}
-      label={(
-        <h3>
-          <button
-            type="button"
-            className="chat-link agent-link"
-            title={agent.title}
-            aria-current={isActive ? 'page' : undefined}
-            onClick={openBuildResults}
-          >
-            <span className="history-agent-icon"><Icon size={14} aria-hidden="true" /></span><span>{displayTitle}</span>
-          </button>
-        </h3>
-      )}
-      status={agentStatus(current)}
+    <HistoryOptions kind="agent" title={agent.title}
       onRename={onRename && renameAgent}
       onDelete={canDelete && onDeleteAgent ? deleteAgent : undefined}
-      onNewChat={canStartChat && onAgentNewChat ? openNewChat : undefined}
-      onBuildResults={openBuildResults}
-      onDeleted={onDeleted}
-    >
-      {chats.length > 0 && (
-        <div id={chatsId} className="workspace-disclosure" data-expanded={expanded} inert={!expanded}>
-          <div className="workspace-disclosure-clip">
-            <ul className="chat-branches" aria-label={`Chats for ${agent.title}`}>
-              {chats.map((chat) => (
-                <ChatHistoryItem
-                  key={chat.id}
-                  chat={chat}
-                  active={active}
-                  onSelectChat={onSelectChat}
-                  onRenameChat={onRenameChat}
-                  onDeleteChat={deletionDisabled ? undefined : onDeleteChat}
-                  onDeleted={onDeleted}
-                />
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-    </HistoryItem>
+      onNewChat={canStartChat && onAgentNewChat ? () => onAgentNewChat(agent.id) : undefined}
+      onBuildResults={() => onSelectAgent(agent.currentId)}
+      onDeleted={onDeleted} />
   )
 }
 
-function ChatHistoryItem({ chat, active, onSelectChat, onRenameChat, onDeleteChat, onDeleted }) {
-  const label = chatTitle(chat)
-  const title = chat.title || label
-  const isActive = active?.runId === chat.runId && active.chatId === chat.id && active.view === 'chat'
-
+function ChatOptions({ chat, onRenameChat, onDeleteChat, onDeleted }) {
   async function renameChat(name) {
     const saved = await onRenameChat(chat.runId, chat.id, name)
     return saved === true || saved?.agents.some((item) => item.chats.some((candidate) =>
@@ -254,25 +176,62 @@ function ChatHistoryItem({ chat, active, onSelectChat, onRenameChat, onDeleteCha
   }
 
   return (
-    <HistoryItem
-      kind="chat"
-      title={title}
-      label={(
-        <button
-          type="button"
-          className="chat-link"
-          aria-current={isActive ? 'page' : undefined}
-          onClick={() => onSelectChat(chat.runId, chat.id)}
-          title={chat.title || chat.turns[0]?.question || label}
-        >
-          <span>{label}</span>
-        </button>
-      )}
+    <HistoryOptions kind="chat" title={chat.title || chatTitle(chat)}
       onRename={onRenameChat && renameChat}
       onDelete={onDeleteChat && deleteChat}
-      onDeleted={onDeleted}
-    />
+      onDeleted={onDeleted} />
   )
+}
+
+const agentKey = (agent) => `agent:${agent.id}`
+const chatKey = (chat) => `chat:${chat.runId}:${chat.id}`
+
+function WorkspaceHistory({
+  agents, active, deletionDisabled, onSelectAgent, onSelectChat, onRename,
+  onRenameChat, onDeleteAgent, onDeleteChat, onAgentNewChat, onDeleted,
+}) {
+  const { items, chats } = useMemo(() => {
+    const chats = new Map()
+    const items = agents.map((agent) => ({
+      value: agentKey(agent),
+      label: agentIdentity(agent.title).title,
+      title: agent.title,
+      status: agentStatus(agent.versions.find(({ id }) => id === agent.currentId)),
+      children: agent.chats
+        .filter((chat) => chat.turns.length > 0 || (chat.id === active?.chatId && chat.runId === active?.runId))
+        .map((chat) => {
+          const value = chatKey(chat)
+          const label = chatTitle(chat)
+          chats.set(value, chat)
+          return { value, label, title: chat.title || chat.turns[0]?.question || label, icon: Message01Icon }
+        }),
+    }))
+    return { items, chats }
+  }, [agents, active?.chatId, active?.runId])
+
+  const activeAgent = agents.find((agent) => agent.versions.some(({ id }) => id === active?.runId))
+  const activeGroup = activeAgent ? agentKey(activeAgent) : null
+  const activeRow = active?.view === 'chat' ? chatKey({ runId: active.runId, id: active.chatId }) : activeGroup
+
+  const actions = new Map()
+  for (const agent of agents) {
+    actions.set(agentKey(agent), <AgentOptions agent={agent} deletionDisabled={deletionDisabled} onSelectAgent={onSelectAgent}
+      onRename={onRename} onDeleteAgent={onDeleteAgent} onAgentNewChat={onAgentNewChat} onDeleted={onDeleted} />)
+  }
+  for (const [key, chat] of chats) {
+    actions.set(key, <ChatOptions chat={chat} onRenameChat={onRenameChat}
+      onDeleteChat={deletionDisabled ? undefined : onDeleteChat} onDeleted={onDeleted} />)
+  }
+
+  function select(key) {
+    const chat = chats.get(key)
+    if (chat) onSelectChat(chat.runId, chat.id)
+    else {
+      const agent = agents.find((item) => agentKey(item) === key)
+      if (agent) onSelectAgent(agent.currentId)
+    }
+  }
+  return <BranchedHistory items={items} active={activeRow} activeGroup={activeGroup} onSelect={select} actions={actions} />
 }
 
 function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeChange }) {
@@ -366,14 +325,10 @@ export function WorkspaceSidebar({
             {historyLocked && <p className="history-empty">Sign in to open saved agents and chats.</p>}
             {!historyLocked && !agents.length && <p className="history-empty">Build an agent to start a conversation.</p>}
             {!historyLocked && agents.length > 0 && (
-              <ul className="agent-history">
-                {agents.map((agent) => (
-                  <AgentHistoryItem key={agent.id} agent={agent} active={active} deletionDisabled={deletionDisabled}
-                    onSelectAgent={onSelectAgent} onSelectChat={onSelectChat} onRename={onRename}
-                    onRenameChat={onRenameChat} onDeleteAgent={onDeleteAgent} onDeleteChat={onDeleteChat}
-                    onAgentNewChat={onAgentNewChat} onDeleted={() => historyHeading.current?.focus()} />
-                ))}
-              </ul>
+              <WorkspaceHistory agents={agents} active={active} deletionDisabled={deletionDisabled}
+                onSelectAgent={onSelectAgent} onSelectChat={onSelectChat} onRename={onRename} onRenameChat={onRenameChat}
+                onDeleteAgent={onDeleteAgent} onDeleteChat={onDeleteChat} onAgentNewChat={onAgentNewChat}
+                onDeleted={() => historyHeading.current?.focus()} />
             )}
           </nav>
         </SidebarContent>
