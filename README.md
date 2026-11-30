@@ -16,7 +16,7 @@
 <a href="https://forgeai-si16.onrender.com/">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/images/sample-workspace-light.webp">
-    <img src="docs/images/sample-workspace-dark.webp" alt="ForgeAI's Paperbridge Library sample with a recorded answer alongside the cited borrowing policy." width="1440" height="790">
+    <img src="docs/images/sample-workspace-dark.webp" alt="ForgeAI's Paperbridge Library sample with a recorded answer alongside the cited borrowing policy.">
   </picture>
 </a>
 
