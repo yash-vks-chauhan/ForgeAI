@@ -1,0 +1,31 @@
+.workspace-toggle .workspace-panel-icon::before {
+  transition: transform 220ms var(--workspace-ease, ease);
+}
+
+.workspace-toggle[aria-expanded="false"] .workspace-panel-icon::before {
+  transform: translateX(var(--sidebar-divider-travel, 8px));
+}
+
+.workspace-toggle:dir(rtl) .workspace-panel-icon {
+  --sidebar-divider-travel: -8px;
+}
+
+.history-account .guest-sign-in .account-icon {
+  border-color: transparent;
+  border-radius: 50%;
+  background: var(--workspace-panel);
+  color: var(--muted-foreground);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.history-account .guest-sign-in:is(:hover, :focus-visible) .account-icon {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-toggle .workspace-panel-icon::before,
+  .history-account .guest-sign-in .account-icon {
+    transition: none;
+  }
+}

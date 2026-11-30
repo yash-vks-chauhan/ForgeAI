@@ -1,11 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, ChevronRight, Ellipsis, ListChecks, LogOut, MessageCircle, Moon, Pencil, Plus, Sun, Trash2 } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronRight, Ellipsis, ListChecks, LogOut, MessageCircle, Moon, Pencil, Plus, Sun, Trash2, UserRound } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarProvider } from '@/components/ui/sidebar'
-import { ForgeGlyph, Mark } from './Brand.jsx'
-import entryGlyph from '../design/forgeai-entry.svg'
+import { Mark } from './Brand.jsx'
 import { canDeleteAgent, chatTitle, maxAgentTitleLength, normalizeAgentTitle } from './workspace-session.js'
 import { agentIdentity } from './agent-identity.js'
 
@@ -280,8 +279,8 @@ function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeCh
   return (
     <SidebarFooter className="history-account">
       {onSignIn && (
-        <Button type="button" variant="ghost" className="forge-sign-in" onClick={onSignIn}>
-          <span className="account-icon"><ForgeGlyph source={entryGlyph} /></span>Sign in
+        <Button type="button" variant="ghost" className="forge-sign-in guest-sign-in" onClick={onSignIn}>
+          <span className="account-icon"><UserRound aria-hidden="true" /></span>Sign in
         </Button>
       )}
       <DropdownMenu>

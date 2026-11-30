@@ -28,6 +28,7 @@ import './app.css'
 import './workspace-details.css'
 import './build-progress.css'
 import './workspace-intro.css'
+import './workspace-controls.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
