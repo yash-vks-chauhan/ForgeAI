@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { ArrowRight, BookOpen, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Package } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -13,8 +12,8 @@ const samples = [
   { key: 'spares', Icon: Package },
 ]
 
-export function WorkspaceSamples({ selected, onSelected, onBuild, requiresSignIn }) {
-  const [index, setIndex] = useState(0)
+export function WorkspaceSamples({ selection, onSelectionChange, onBuild, requiresSignIn }) {
+  const { agent: selected, index } = selection
   const example = publicSamples[selected]
   const answer = example.cases[index] ?? example.cases[0]
   const gap = !answer.sources.length
@@ -29,7 +28,7 @@ export function WorkspaceSamples({ selected, onSelected, onBuild, requiresSignIn
       </div>
     </section>
     <section className="sample-panel fl-sample-board" aria-label="Sample agents">
-      <Tabs value={selected} onValueChange={(key) => { setIndex(0); onSelected(key) }}>
+      <Tabs value={selected} onValueChange={(agent) => onSelectionChange({ agent, index: 0 })}>
         <TabsList variant="line" className="sample-agents" aria-label="Example agents">
           {samples.map(({ key, Icon }) => <TabsTrigger key={key} value={key}><Icon />{publicSamples[key].title}</TabsTrigger>)}
         </TabsList>
@@ -38,7 +37,7 @@ export function WorkspaceSamples({ selected, onSelected, onBuild, requiresSignIn
             <h3>{selected === 'spares' ? 'Catalogue versions' : 'Questions'}</h3>
             {selected === 'spares' && <p>Quote 3 units of SP-042.</p>}
             {example.cases.map((item, position) =>
-              <button type="button" key={item.id} aria-pressed={answer.id === item.id} onClick={() => setIndex(position)}>
+              <button type="button" key={item.id} aria-pressed={answer.id === item.id} onClick={() => onSelectionChange({ agent: selected, index: position })}>
                 {item.label}<ChevronRight />
               </button>
             )}

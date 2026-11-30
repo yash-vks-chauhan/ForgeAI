@@ -110,7 +110,7 @@ function App({
   const buildSubmission = useRef(null)
   const revisionSubmission = useRef(null)
   const [accessOpen, setAccessOpen] = useState(false)
-  const [sampleAgent, setSampleAgent] = useState('paperbridge')
+  const [sampleSelection, setSampleSelection] = useState({ agent: 'paperbridge', index: 0 })
   const buildAfterAccess = useRef(false)
   const [showBuildFinish, setShowBuildFinish] = useState(null)
   const [updateOpen, setUpdateOpen] = useState(false)
@@ -333,7 +333,7 @@ function App({
   }
 
   function openSample(agent = 'paperbridge') {
-    setSampleAgent(agent)
+    setSampleSelection({ agent, index: 0 })
     setPage('sample')
     focusContent()
   }
@@ -853,7 +853,7 @@ function App({
           </div>
         )}
         {sampleOpen ? (
-          <WorkspaceSamples selected={sampleAgent} onSelected={setSampleAgent} onBuild={startFromWelcome}
+          <WorkspaceSamples selection={sampleSelection} onSelectionChange={setSampleSelection} onBuild={startFromWelcome}
             requiresSignIn={googleGate} />
         ) : <>
           {reviewerAccess}
