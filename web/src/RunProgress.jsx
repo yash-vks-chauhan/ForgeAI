@@ -72,11 +72,15 @@ function ActivitySignal({ moving }) {
   return <span className="activity-signal" data-motion={moving} aria-hidden="true" />
 }
 
-function ActivityCard({ view, events, moving }) {
+function ActivityCard({ view, events, moving, runDetails }) {
   const active = view.status === 'running'
   return <section className="detail-card" aria-label="Progress log">
     <div className="detail-heading"><h2>Progress log</h2>
-      <DetailSheet label="Technical details" title="Technical details" description="The latest raw events recorded for this run, in order.">
+      <DetailSheet label="Technical details" title="Technical details" description={runDetails
+        ? 'Review the run report, evaluation artifacts, and progress events.'
+        : 'The latest raw events recorded for this run, in order.'}>
+        {runDetails}
+        {runDetails && <h3 className="raw-event-heading">Raw events</h3>}
         <RawEvents events={events} />
       </DetailSheet>
     </div>
@@ -128,7 +132,7 @@ function SourceCard({ job, sourceCount, readiness }) {
   </section>
 }
 
-export function RunProgress({ job, error, title, sourceCount, isRevision, compact = false, children, readiness }) {
+export function RunProgress({ job, error, title, sourceCount, isRevision, compact = false, children, readiness, runDetails }) {
   const view = runPresentation(job, error, isRevision)
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(() => matchMedia(motionQuery).matches)
@@ -141,7 +145,7 @@ export function RunProgress({ job, error, title, sourceCount, isRevision, compac
   }, [])
   const active = view.status === 'running'
   const moving = active && !paused && !reduced
-  const activity = <ActivityCard view={view} events={job.events ?? []} moving={moving} />
+  const activity = <ActivityCard view={view} events={job.events ?? []} moving={moving} runDetails={runDetails} />
   if (compact) return <div className="build-monitor compact-monitor">{activity}</div>
   return <section className="build-monitor" aria-label="Build progress">
     <div className="page-heading"><div><h1>Build progress</h1><p>{title}</p></div><Elapsed job={job} /></div>

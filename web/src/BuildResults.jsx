@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronDown, ChevronRight, CircleAlert, CircleCheck,
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { SourceReader } from './IndexedPreview.jsx'
+import { RunProgress } from './RunProgress.jsx'
 import { caseTarget } from './run-next-action.js'
 
 const outcomes = {
@@ -204,9 +205,8 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
         {job.has_agent && <Button type="button" size="sm" onClick={onChat}>Open test chat</Button>}
         {onRetryInputs && <Button type="button" size="sm" variant="outline" onClick={onRetryInputs}>Edit original inputs</Button>}
       </div>
-      {(job.requirements || job.scorecards || report) && (
-        <details className="run-technical-details">
-          <summary>Technical details</summary>
+      <RunProgress job={job} compact runDetails={(job.requirements || job.scorecards || report || job.run_status || job.stop_reason) && (
+        <section className="run-technical-details" aria-label="Run report and artifacts">
           {score?.answer_score && <p>Final answers: {score.answer_score.passed}/{score.answer_score.total} passed</p>}
           {score?.tool_score?.total > 0 && <p>Tool behavior: {score.tool_score.passed}/{score.tool_score.total} passed · {score.tool_score.unscored} unscored</p>}
           {job.run_status && <p>Run status {job.run_status.replaceAll('_', ' ')}</p>}
@@ -214,8 +214,8 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
           <JsonDetails label="Requirements" value={job.requirements} />
           <JsonDetails label="Scorecards" value={job.scorecards} />
           <JsonDetails label="Run report" value={report} />
-        </details>
-      )}
+        </section>
+      )} />
     </section>
   )
 }

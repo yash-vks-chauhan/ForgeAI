@@ -894,7 +894,6 @@ function App({
                 <BuildResults key={activeId} job={job} onDownload={download} downloading={downloading} loadPreview={loadPreview}
                   onSources={openSources} onChat={openTestChat} onReview={followNextAction} nextAction={nextAction}
                   summary={runSummary(job, { approved: version.approved, isCurrent })} onRetryInputs={canReuseInputs ? reuseBuildInputs : undefined} />
-                <RunProgress job={job} compact />
               </TabsContent>
             )}
             {(expired || (showChat && job?.has_agent && chat)) && (
