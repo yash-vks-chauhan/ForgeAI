@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { CircleCheck, Ellipsis, Files, ListChecks, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -16,6 +16,7 @@ export function WorkspaceFrame({
     try { return sessionStorage.getItem('forgeai-sidebar') !== 'closed' } catch { return true }
   })
   const [mobile, setMobile] = useState(false)
+  const frame = useRef(null)
   const sidebarId = useId()
   const mobileToggle = useRef(null)
   const skipReturnFocus = useRef(false)
@@ -26,13 +27,35 @@ export function WorkspaceFrame({
   const versionOptions = versions?.map((entry, position) => [entry.id, `v${position + 1} · ${versionStatus[position]}`])
 
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 621px)')
+    const desktop = window.matchMedia('(width > 700px)')
     function closeOnDesktop(event) {
       if (event.matches) setMobile(false)
     }
     desktop.addEventListener('change', closeOnDesktop)
     return () => desktop.removeEventListener('change', closeOnDesktop)
   }, [])
+
+  useLayoutEffect(() => {
+    if (window.matchMedia('(max-width: 700px)').matches) window.scrollTo(0, 0)
+  }, [view, versionId])
+
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const shell = frame.current
+    if (view !== 'chat' || !viewport || !shell) return undefined
+
+    function fitComposer() {
+      if (viewport.scale === 1) shell.style.setProperty('--chat-viewport', `${viewport.height}px`)
+      else shell.style.removeProperty('--chat-viewport')
+    }
+
+    fitComposer()
+    viewport.addEventListener('resize', fitComposer)
+    return () => {
+      viewport.removeEventListener('resize', fitComposer)
+      shell.style.removeProperty('--chat-viewport')
+    }
+  }, [view])
 
   function toggle() {
     setOpen(!open)
@@ -45,7 +68,7 @@ export function WorkspaceFrame({
   }
 
   return (
-    <Tabs className="workspace-shell" data-sidebar-open={open} data-view={view} value={view} onValueChange={onView}>
+    <Tabs ref={frame} className="workspace-shell" data-sidebar-open={open} data-view={view} value={view} onValueChange={onView}>
       <Button type="button" variant="ghost" size="icon-sm" className="workspace-toggle desktop-history"
         aria-label={sidebarLabel} aria-expanded={open} aria-controls={sidebarId} title={sidebarLabel} onClick={toggle}>
         <span className="workspace-panel-icon" aria-hidden="true" />
@@ -85,7 +108,7 @@ export function WorkspaceFrame({
               {sidebar(finishMobile, mobileToggle)}
             </SheetContent>
           </Sheet>
-          <div className={`workspace-identity${title ? '' : ' sr-only'}`}>
+          <div className={`workspace-identity${title ? '' : ' sr-only workspace-identity-empty'}`}>
             <span className="workspace-identity-icon"><Icon size={17} aria-hidden="true" /></span>
             <div>
               <h1 className="workspace-agent-title" title={title || undefined}>{displayTitle || 'Agent workspace'}</h1>

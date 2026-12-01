@@ -12,26 +12,52 @@ import sources from '../design/landing/sources.webp'
 import sourcesLight from '../design/landing/sources-light.webp'
 import results from '../design/landing/checks.webp'
 import resultsLight from '../design/landing/checks-light.webp'
+import phoneHero from '../design/landing/mobile/hero-dark.webp'
+import phoneHeroLight from '../design/landing/mobile/hero-light.webp'
+import phoneBuilder from '../design/landing/mobile/build-dark.webp'
+import phoneBuilderLight from '../design/landing/mobile/build-light.webp'
+import phoneChat from '../design/landing/mobile/chat-dark.webp'
+import phoneChatLight from '../design/landing/mobile/chat-light.webp'
+import phoneSources from '../design/landing/mobile/sources-dark.webp'
+import phoneSourcesLight from '../design/landing/mobile/sources-light.webp'
+import phoneResults from '../design/landing/mobile/checks-dark.webp'
+import phoneResultsLight from '../design/landing/mobile/checks-light.webp'
 import './landing.css'
+
+const chatOnPhone = { dark: phoneChat, light: phoneChatLight, height: 720 }
+const phoneMedia = '(max-width: 700px)'
 
 const screens = [
   { id: 'build', label: 'Build', Icon: SquarePen, image: builder, lightImage: builderLight,
+    phone: { dark: phoneBuilder, light: phoneBuilderLight, height: 882 },
     title: 'Describe the job. Add the sources.',
     detail: 'Set the agent’s scope in a brief and upload the policies, guides, or catalogues it should use.',
     alt: 'The ForgeAI builder with a library assistant brief and two Markdown source files.' },
   { id: 'sources', label: 'Sources', Icon: Files, image: sources, lightImage: sourcesLight,
+    phone: { dark: phoneSources, light: phoneSourcesLight, height: 748 },
     title: 'See what your documents cover.',
     detail: 'Preview indexed files and find out which parts of the brief need more evidence.',
     alt: 'The Sources tab flags missing evidence for branch opening hours and lists the two indexed files.' },
   { id: 'checks', label: 'Build results', Icon: CircleCheck, image: results, lightImage: resultsLight,
+    phone: { dark: phoneResults, light: phoneResultsLight, height: 810 },
     title: 'Review the checks before you share.',
     detail: 'See which checks passed, inspect each recorded answer, and download the run as a ZIP.',
     alt: 'The Build results tab reports passed and failed checks and shows the question that needs attention.' },
   { id: 'chat', label: 'Test chat', Icon: MessageCircle, image: chat, lightImage: chatLight,
+    phone: chatOnPhone,
     title: 'Open the evidence behind an answer.',
     detail: 'Ask the agent a real question and inspect the cited passage alongside its reply.',
     height: 720, alt: 'Paperbridge Library answers a question about borrowing books and shows its supporting loan policy.' },
 ]
+
+function ProductScreenshot({ desktop, desktopHeight, phone, alt, eager = false }) {
+  return <picture className="landing-window">
+    <source media={phoneMedia} srcSet={phone.src} width="390" height={phone.height} />
+    <img src={desktop} width="1440" height={desktopHeight} alt={alt}
+      loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'auto' : 'async'}
+      fetchPriority={eager ? 'high' : 'auto'} />
+  </picture>
+}
 
 function BuildButton({ access, canBuild }) {
   return <Button type="button" size="lg" className="landing-primary" onClick={access} disabled={!canBuild}>
@@ -40,6 +66,7 @@ function BuildButton({ access, canBuild }) {
 }
 
 export function Landing({ access, canBuild, dark }) {
+  const tone = dark ? 'dark' : 'light'
   const heroImage = dark ? chat : chatLight
 
   return (
@@ -52,15 +79,17 @@ export function Landing({ access, canBuild, dark }) {
             <p>Give ForgeAI a brief and source files. Get an agent you can test in chat, with citations you can open and checks you can review.</p>
             <div className="landing-actions">
               <BuildButton access={access} canBuild={canBuild} />
-              <Button asChild size="lg" variant="outline" className="landing-secondary">
+              <Button asChild size="lg" variant="outline" className="landing-secondary landing-desktop-only">
                 <a href="#forge-how">See how it works <ArrowDown aria-hidden="true" /></a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="landing-secondary landing-phone-only">
+                <a href="#forge-example">Try a sample</a>
               </Button>
             </div>
           </div>
           <figure className="landing-feature landing-in">
-            <div className="landing-window">
-              <img src={heroImage} width="1440" height="720" alt={screens[3].alt} fetchPriority="high" />
-            </div>
+            <ProductScreenshot desktop={heroImage} desktopHeight={720}
+              phone={{ src: dark ? phoneHero : phoneHeroLight, height: 556 }} alt={screens[3].alt} eager />
             <figcaption>Paperbridge Library in ForgeAI’s test chat</figcaption>
           </figure>
         </section>
@@ -73,16 +102,19 @@ export function Landing({ access, canBuild, dark }) {
                 <TabsTrigger key={id} value={id}><Icon aria-hidden="true" />{label}</TabsTrigger>
               ))}
             </TabsList>
-            {screens.map(({ id, label, image, lightImage, title, detail, height = 900, alt }) => {
+            {screens.map(({ id, label, image, lightImage, phone, title, detail, height = 900, alt }) => {
               const screenshot = dark ? image : lightImage
+              const phoneImage = phone[tone]
               return (
                 <TabsContent key={id} value={id} className="landing-screen">
                   <div className="landing-screen-copy">
                     <h3>{title}</h3>
                     <p>{detail}</p>
-                    <a href={screenshot} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
+                    <a className="landing-desktop-only" href={screenshot} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
+                    <a className="landing-phone-only" href={phoneImage} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
                   </div>
-                  <div className="landing-window"><img src={screenshot} loading="lazy" decoding="async" width="1440" height={height} alt={alt} /></div>
+                  <ProductScreenshot desktop={screenshot} desktopHeight={height}
+                    phone={{ src: phoneImage, height: phone.height }} alt={alt} />
                 </TabsContent>
               )
             })}

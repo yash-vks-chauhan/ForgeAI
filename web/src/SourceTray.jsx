@@ -95,7 +95,7 @@ export function SourceTray({
         <DocumentBackdrop dark={dark} />
         <img className="source-art" src={dark ? silverDocuments : graphiteDocuments} alt="" width={58} height={58} draggable={false} />
         <div className="drop-zone-copy">
-          <p>Drop documents here</p>
+          <p><span className="source-mouse-label">Drop documents here</span><span className="source-touch-label">Add documents</span></p>
           <p className="muted-copy" id={`${id}-limits`}>PDF, TXT, MD, CSV, or forgeai-sources.json. Up to 12 files, 5 MB each and 12 MB per upload.</p>
         </div>
         <input ref={chooser} id={`${id}-files`} type="file" accept={acceptedSourceFiles} multiple hidden disabled={disabled}

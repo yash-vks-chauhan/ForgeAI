@@ -52,7 +52,7 @@ html:not(.dark) .landing-waves {
   animation-delay: 90ms;
 }
 .landing-window {
-  overflow: hidden; padding: 6px; border: 1px solid var(--landing-line); border-radius: 18px;
+  display: block; min-width: 0; overflow: hidden; padding: 6px; border: 1px solid var(--landing-line); border-radius: 18px;
   background: color-mix(in oklab, var(--workspace-panel) 78%, transparent);
 }
 .landing-feature .landing-window {
@@ -108,6 +108,11 @@ html:not(.dark) .landing-waves {
   color: var(--muted-foreground); font-size: 13px;
 }
 .landing-footer span:first-child { display: inline-flex; align-items: center; gap: 7px; color: var(--foreground); font-weight: 620; }
+.landing .landing-phone-only { display: none; }
+@media (max-width: 700px) {
+  .landing .landing-desktop-only { display: none; }
+  .landing .landing-phone-only { display: inline-flex; }
+}
 .landing-in { animation: landing-enter 520ms cubic-bezier(.22,.72,.18,1) both; }
 @keyframes landing-enter {
   from { opacity: 0; transform: translateY(10px); }

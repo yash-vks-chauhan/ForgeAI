@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Check, ChevronRight, CircleCheck, CircleMinus, CircleX, Download, FileText } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleMinus, CircleX, Download, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { SourceReader } from './IndexedPreview.jsx'
 import { caseTarget } from './run-next-action.js'
-import { WorkspaceChoiceMenu } from './WorkspaceChoiceMenu.jsx'
 
 const outcomes = {
   pass: { label: 'Passed', icon: CircleCheck },
@@ -76,7 +75,7 @@ function ResultCase({ row, section, expectation, indexedSources, loadPreview, on
             <div><dt>Recorded reply</dt><dd>{row.response?.text || 'No reply was recorded.'}</dd></div>
           </dl>
           {row.reason && <p className="result-note">{row.reason}</p>}
-          {row.outcome !== 'pass' && <p className="result-next-step"><strong>Next step</strong> {step}</p>}
+          {row.outcome !== 'pass' && <section className="result-next-step"><h4>Next step</h4><p>{step}</p></section>}
           {toolChecks.length > 0 && <ul className="detail-list">{toolChecks.map((check, index) => <li key={index}>{check.detail}</li>)}</ul>}
           {sources.length > 0 && <div className="result-evidence">
             <h4 className="small-heading">Source excerpts</h4>
@@ -93,7 +92,7 @@ function ResultCase({ row, section, expectation, indexedSources, loadPreview, on
             })}
           </div>}
           {row.failure === 'retrieval_miss' && <DialogClose asChild>
-            <Button type="button" variant="outline" size="sm" onClick={onSources}>Review source coverage</Button>
+            <Button type="button" size="sm" onClick={onSources}>Review source coverage <ArrowRight aria-hidden="true" /></Button>
           </DialogClose>}
         </div>
         </DialogContent>
@@ -174,8 +173,6 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
             {filters.map(([id, label, count]) => <Button key={id} type="button" size="xs" variant="ghost"
               aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<small>{count}</small></Button>)}
           </div>
-          <WorkspaceChoiceMenu className="results-filter" label="Filter checks" value={filter} onChange={setFilter}
-            options={filters.map(([id, label, count]) => [id, `${label} (${count})`])} />
         </div>
         {visible.length > 0 ? <ul className="result-list workspace-row-list" aria-label="Evaluation cases">
           {visible.map((row) => <ResultCase key={row.case_id} row={row} section={report?.score ? 'replay' : 'partial'}
@@ -193,8 +190,11 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
         </details>}
       </>}
       {qualityNotes.length > 0 && <details className="quality-checks">
-        <summary>Quality target unmet</summary>
-        <ul className="detail-list">{qualityNotes.map((note) => <li key={note}>{note}</li>)}</ul>
+        <summary>
+          <CircleAlert size={15} aria-hidden="true" /><strong>Quality target unmet</strong>
+          <ChevronDown size={14} aria-hidden="true" />
+        </summary>
+        <ul className="quality-check-details">{qualityNotes.map((note) => <li key={note}>{note}</li>)}</ul>
       </details>}
       {gaps.length > 0 && <div className="results-context results-source-gap">
         <div><p>Source coverage needs review</p><p>{gaps[0].evidence_requested || gaps[0].topic}</p></div>

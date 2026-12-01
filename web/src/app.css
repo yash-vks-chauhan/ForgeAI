@@ -110,7 +110,6 @@ body { background: var(--background); color: var(--foreground); }
 .chat-copy { margin-top: 5px; color: var(--muted-foreground); }
 .chat-copy-status, .chat-answering { color: var(--muted-foreground); font-size: .78rem; }
 .chat-copy-fallback { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-.quality-checks { margin-bottom: 14px; color: var(--muted-foreground); font-size: .83rem; }
 .result-note { margin-top: 10px; font-size: .83rem; color: var(--muted-foreground); }
 .access-action > p { font-size: .85rem; color: var(--muted-foreground); }
 .access-action .google-identity-button { overflow: hidden; min-width: 0; width: 100%; }
@@ -119,7 +118,7 @@ body { background: var(--background); color: var(--foreground); }
   .forge-header-actions .header-run[data-slot=button] { width: 34px; padding-inline: 0; }
   .header-run span { display: none; }
 }
-@media (max-width: 620px) {
+@media (max-width: 700px) {
   .workspace-shell[data-sidebar-open] { --workspace-frame-height: 100dvh; }
   .history-sheet .forge-sign-in { min-height: 44px; }
 }
