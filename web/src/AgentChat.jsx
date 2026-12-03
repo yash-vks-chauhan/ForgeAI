@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, CircleAlert, Copy, Files, 
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
 import { Mark } from './Brand.jsx'
+import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
 import { GhostFibersBackdrop } from './backdrops.jsx'
 import { CopyText, SourceReader } from './IndexedPreview.jsx'
 import { answerWithSources, sourceLabel } from './chat-answer.js'
@@ -64,7 +65,7 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
         <span className="chat-avatar"><Mark size={17} /></span>
         <div className="chat-response-body">
           <div className="chat-response-label"><strong>{title}</strong>{status && <span>{status}</span>}</div>
-          <div className="chat-reply">{answer.text.split(/\n\n+/).map((paragraph, paragraphIndex) => (
+          <div className="chat-reply forge-reveal">{answer.text.split(/\n\n+/).map((paragraph, paragraphIndex) => (
             <p key={paragraphIndex}>{paragraph.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
               index % 2 ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</p>
           ))}</div>
@@ -98,10 +99,10 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
 
 export function AgentChat({
   turns, job, expired, draft, onDraft, questionInput, onSubmit, onAsk, onStop, disabled, pendingText, refilling, failure, loadPreview,
-  title, dark, sourceCount, onSources,
+  title, dark, sourceCount, onSources, loading,
 }) {
   const answering = Boolean(pendingText)
-  const empty = !expired && !turns.length && !answering && !failure
+  const empty = !loading && !expired && !turns.length && !answering && !failure
   const lastAnswer = turns.at(-1)?.answer
   const displayTitle = agentIdentity(title).title
   const selection = selectSuggestions(job?.suggested_questions || [], turns)
@@ -117,7 +118,7 @@ export function AgentChat({
       messages.scrollTop = messages.scrollHeight
       followLatest.current = true
     }
-  }, [turns.length, answering, failure])
+  }, [turns.length, answering, failure, loading])
 
   useLayoutEffect(() => {
     const messages = transcript.current
@@ -155,19 +156,30 @@ export function AgentChat({
     )
 
   return (
-    <section className="chat-column" data-empty={empty} aria-label="Chat with this agent">
+    <section className="chat-column" data-empty={empty} data-loading={loading ? 'chat' : undefined}
+      aria-label="Chat with this agent" aria-busy={loading || undefined}>
+      {loading && <LoadingStatus>Opening test chat…</LoadingStatus>}
       {empty && <GhostFibersBackdrop dark={dark} />}
       <div className="chat-flow" ref={transcript} role="log" aria-label="Conversation" onScroll={onScroll}>
         {turns.map(({ question, answer }, index) => <ChatTurn key={index} question={question} answer={answer} title={displayTitle}
           sources={job?.requirements?.sources ?? []} loadPreview={loadPreview}
           clarificationChoices={index === turns.length - 1 ? clarificationChoices : null} />)}
+        {loading && !turns.length && <div className="chat-pane-skeleton" aria-hidden="true">
+          <SkeletonBlock className="chat-question" width="55%" height="38px" radius="16px" />
+          <div className="chat-response">
+            <span className="chat-avatar"><Mark size={17} /></span>
+            <SkeletonLines className="chat-reply-skeleton" widths={[45, 89, 68]} />
+          </div>
+        </div>}
         {answering && (
           <article className="chat-turn pending-turn" aria-label="Question being answered">
             <p className="chat-question">{pendingText}</p>
             <div className="chat-response chat-pending" role="status">
               <span className="chat-avatar"><Mark size={17} /></span>
-              <div><p><span className="chat-thinking-dot" />Checking the sources</p>
-                <small>Looking for the passages that answer your question.</small></div>
+              <div>
+                <div className="chat-response-label"><strong>{displayTitle}</strong><span>Checking the sources</span></div>
+                <SkeletonLines className="chat-reply-skeleton" widths={[84, 93, 66]} />
+              </div>
             </div>
           </article>
         )}
@@ -214,8 +226,8 @@ export function AgentChat({
                 disabled={answering} required
               />
               <InputGroupAddon align="block-end" className="chat-composer-actions">
-                <Button type="button" variant="outline" size="sm" onClick={onSources}>
-                  <Files aria-hidden="true" />{sourceCount} {sourceCount === 1 ? 'source' : 'sources'}
+                <Button type="button" variant="outline" size="sm" onClick={onSources} disabled={loading}>
+                  <Files aria-hidden="true" />{loading ? 'Sources' : `${sourceCount} ${sourceCount === 1 ? 'source' : 'sources'}`}
                 </Button>
                 <span className="chat-send-hint">{answering ? 'Reply in progress' : 'Enter to send'}</span>
                 {answering

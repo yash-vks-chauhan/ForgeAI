@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FileRow } from './Brand.jsx'
 import { DocumentBackdrop } from './backdrops.jsx'
+import { DocumentSkeleton } from './LoadingSkeleton.jsx'
 import graphiteDocuments from '../design/forgeai-source-documents.svg'
 import silverDocuments from '../design/forgeai-source-documents-dark.svg'
 import { acceptedSourceFiles, maxSourceFiles, sourceSizeLabel, uploadSizeError, validateSourceSelection } from './build-inputs.js'
@@ -29,7 +30,7 @@ function SourcePreview({ file, id }) {
 
   return (
     <div id={id} className="build-source-preview" role="region" aria-label={`Preview of ${file.name}`}>
-      {!preview ? <p role="status">Opening preview…</p>
+      {!preview ? <DocumentSkeleton label="Opening preview…" />
         : preview.error ? <p role="status">{preview.error}</p>
           : pdf ? (
             <>
@@ -41,7 +42,7 @@ function SourcePreview({ file, id }) {
           ) : (
             <>
               {file.size > previewBytes && <small>Showing the first {sourceSizeLabel(previewBytes)}.</small>}
-              <pre tabIndex={0}>{preview.text}</pre>
+              <pre className="forge-reveal" tabIndex={0}>{preview.text}</pre>
             </>
           )}
     </div>

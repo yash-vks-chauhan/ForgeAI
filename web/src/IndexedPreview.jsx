@@ -3,6 +3,7 @@ import { ArrowLeft, Copy, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DocumentSkeleton } from './LoadingSkeleton.jsx'
 
 const formats = { md: 'Markdown', csv: 'CSV', pdf: 'PDF', txt: 'Plain text', json: 'JSON', source_policy: 'JSON' }
 
@@ -43,7 +44,7 @@ function DocumentText({ name, text }) {
   if (/\.csv$/i.test(name)) {
     const [headers = [], ...rows] = csvRows(text)
     if (headers.length > 1) return (
-      <div className="document-table-scroll" tabIndex={0} aria-label="Source table">
+      <div className="document-table-scroll forge-reveal" tabIndex={0} aria-label="Source table">
         <table aria-label={name}>
           <thead><tr>{headers.map((cell, index) => <th key={index} scope="col">{cell}</th>)}</tr></thead>
           <tbody>{rows.map((row, index) => <tr key={index}>
@@ -54,7 +55,7 @@ function DocumentText({ name, text }) {
     )
   }
   const markdown = /\.md$/i.test(name)
-  return <div className="document-prose">{text.trim().split(/\r?\n[ \t]*\r?\n/).map((block, index) => {
+  return <div className="document-prose forge-reveal">{text.trim().split(/\r?\n[ \t]*\r?\n/).map((block, index) => {
     const heading = markdown && /^(#{1,6})[ \t]+([^\r\n]+)/.exec(block)
     if (!heading) return <p key={index}>{block}</p>
     const title = heading[2].trim()
@@ -142,7 +143,7 @@ function ReaderContent({ source, citation, load, initialView, backLabel }) {
           {copyContent && <CopyText key={activeView} text={copyContent} label={activeView === 'excerpt' ? 'Copy excerpt' : 'Copy document text'} />}
         </div>
         {passage && <TabsContent value="excerpt" className="reader-body">
-          <div className="reader-passage">
+          <div className="reader-passage forge-reveal">
             <h3>{passage.locator || 'Cited passage'}</h3>
             <blockquote>{passage.excerpt}</blockquote>
           </div>
@@ -155,7 +156,7 @@ function ReaderContent({ source, citation, load, initialView, backLabel }) {
             {preview.truncated && <p className="reader-location">{preview.location} · Partial preview</p>}
             {preview.text ? <DocumentText name={name} text={preview.text} />
               : <p>No extractable text was found in this part of the file.</p>}
-          </> : <p role="status">Opening the source…</p>}
+          </> : <DocumentSkeleton label="Opening the source…" />}
         </TabsContent>}
       </Tabs>
     </>

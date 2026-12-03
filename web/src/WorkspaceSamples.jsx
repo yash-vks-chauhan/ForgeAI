@@ -1,9 +1,10 @@
-import { ArrowRight, BookOpen, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Package } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronRight, Package } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Mark } from './Brand.jsx'
 import { publicSamples } from './public-samples.js'
-import { AnswerReferences, SampleEvidence } from './SampleEvidence.jsx'
+import { LoadingStatus, SkeletonLines } from './LoadingSkeleton.jsx'
+import { deferView } from './deferred-view.jsx'
 import { WorkspaceIntroBackdrop } from './WorkspaceIntroBackdrop.jsx'
 import './public-sample.css'
 
@@ -12,13 +13,12 @@ const samples = [
   { key: 'spares', Icon: Package },
 ]
 
+const SampleAnswer = deferView(() => import('./SampleEvidence.jsx').then(module => module.WorkspaceSampleAnswer))
+
 export function WorkspaceSamples({ selection, onSelectionChange, onBuild, requiresSignIn }) {
   const { agent: selected, index } = selection
   const example = publicSamples[selected]
   const answer = example.cases[index] ?? example.cases[0]
-  const gap = !answer.sources.length
-  const clarification = answer.id === 'overlap'
-  const Status = gap ? CircleAlert : clarification ? CircleHelp : CircleCheck
   return <div className="first-look">
     <section className="fl-sample-intro" aria-labelledby="fl-sample-title">
       <WorkspaceIntroBackdrop compact />
@@ -42,20 +42,23 @@ export function WorkspaceSamples({ selection, onSelectionChange, onBuild, requir
               </button>
             )}
           </div>
-          <article className="fl-answer" aria-label="Agent answer">
-            <div key={answer.id} className="fl-in">
-              <div className="fl-answer-heading">
-                <div className="fl-answer-agent"><Mark size={21} /><h3>Agent answer</h3></div>
-                <span className="fl-answer-status"><Status />{gap ? 'Evidence missing' : clarification ? 'Clarification needed' : answer.sources.length === 1 ? 'Source cited' : 'Sources cited'}</span>
-              </div>
-              <div aria-live="polite" aria-atomic="true">
-                <p className="sample-reply">{answer.reply}</p>
-                {!gap && answer.followUp && <p className="fl-follow-up">{answer.followUp}</p>}
-              </div>
-              <AnswerReferences sources={answer.sources} />
-            </div>
-          </article>
-          <SampleEvidence answer={answer} />
+          <SampleAnswer answer={answer} fallback={<>
+            <article className="fl-answer sample-loading-answer" aria-label="Agent answer" aria-busy="true">
+              <div className="fl-answer-agent"><Mark size={21} /><h3>Agent answer</h3></div>
+              <LoadingStatus>Opening the sample answer and citations…</LoadingStatus>
+              <SkeletonLines widths={[94, 88, 64]} />
+            </article>
+            <section className="fl-evidence sample-loading-source" aria-label="Sources" aria-busy="true">
+              <h3>Sources</h3>
+              <div className="fl-source-card"><SkeletonLines widths={[57, 86, 69]} /></div>
+            </section>
+          </>} unavailable={<>
+            <article className="fl-answer" aria-label="Agent answer"><h3>Agent answer</h3><p className="sample-reply">{answer.reply}</p></article>
+            <section className="fl-evidence" aria-label="Sources"><h3>Sources</h3>
+              {answer.sources.length > 0 ? answer.sources.map(source => <div key={source.file} className="sample-source"><strong>{source.file}</strong><blockquote>{source.excerpt}</blockquote></div>)
+                : <p className="sample-note">{answer.followUp}</p>}
+            </section>
+          </>} />
         </TabsContent>
       </Tabs>
     </section>

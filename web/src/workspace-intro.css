@@ -57,18 +57,6 @@
 .first-look .fl-footer p { font-size: 12px; color: var(--muted-foreground); }
 .first-look .fl-in { animation: fl-enter 200ms ease both; }
 @keyframes fl-enter { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-.first-look .fl-dots { display: flex; gap: 5px; margin-top: 18px; }
-.first-look .fl-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted-foreground); animation: fl-dot .9s ease-in-out infinite alternate; }
-.first-look .fl-dots i:nth-child(2) { animation-delay: .13s; }
-.first-look .fl-dots i:nth-child(3) { animation-delay: .26s; }
-@keyframes fl-dot { from { opacity: .38; } to { opacity: 1; transform: translateY(-3px); } }
-.first-look .fl-sketch { padding: 17px; min-height: 225px; display: grid; gap: 11px; align-content: start; }
-.first-look .fl-sketch i { height: 9px; border-radius: 6px; background: linear-gradient(105deg,var(--muted) 35%, var(--workspace-panel-border) 50%, var(--muted) 65%); background-size: 220% 100%; animation: fl-shimmer 2s linear infinite; }
-.first-look .fl-sketch i:first-child { width: 30px; height: 30px; border-radius: 9px; }
-.first-look .fl-sketch i:nth-child(2) { width: 74%; height: 28px; margin-left: auto; border-radius: 13px; }
-.first-look .fl-sketch i:nth-child(4) { width: 80%; }
-.first-look .fl-sketch i:nth-child(5) { width: 42%; }
-@keyframes fl-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @container (max-width: 920px) {
   .workspace-shell[data-sidebar-open=true] .first-look .fl-sample-grid { grid-template-columns: minmax(140px,.7fr) minmax(0,1.6fr); }
   .workspace-shell[data-sidebar-open=true] .first-look .fl-evidence { grid-column: 2; border-inline-start: 0; border-top: 1px solid var(--workspace-panel-rule); }
@@ -86,7 +74,7 @@
   .workspace-shell[data-sidebar-open] .first-look .fl-evidence { grid-column: auto; border-inline-start: 0; border-top: 1px solid var(--workspace-panel-rule); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .first-look :is(.fl-terrain,.fl-in,.fl-dots i,.fl-sketch i) { animation: none; }
+  .first-look :is(.fl-terrain,.fl-in) { animation: none; }
 }
 
 .first-look .fl-answer-heading, .first-look .fl-evidence-heading {

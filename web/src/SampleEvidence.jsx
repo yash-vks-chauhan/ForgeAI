@@ -1,6 +1,7 @@
-import { ChevronRight, CircleAlert, FileText } from 'lucide-react'
+import { ChevronRight, CircleAlert, CircleCheck, CircleHelp, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SourceReader, sourceFormat } from './IndexedPreview.jsx'
+import { Mark } from './Brand.jsx'
 import borrowing from '../../examples/library/docs/borrowing.md?raw'
 import purchasing from '../../examples/ship-spares/docs/purchasing-policy.md?raw'
 import catalogueR1 from '../../examples/ship-spares/docs/saltmere-r1.csv?raw'
@@ -27,7 +28,7 @@ function CitedSource({ item, children }) {
   </SourceReader>
 }
 
-export function AnswerReferences({ sources }) {
+function AnswerReferences({ sources }) {
   if (!sources.length) return null
   return <div className="fl-refs" role="group" aria-label="Answer citations">
     <span>Open citation</span>
@@ -56,7 +57,7 @@ function EvidenceCard({ item, number }) {
   </CitedSource>
 }
 
-export function SampleEvidence({ answer }) {
+function SampleEvidence({ answer }) {
   const gap = answer.sources.length === 0
   return <section className="fl-evidence" aria-label={gap ? 'Evidence needed' : 'Supporting sources'}>
     <div className="fl-in" key={answer.id}>
@@ -74,4 +75,26 @@ export function SampleEvidence({ answer }) {
       </ol>}
     </div>
   </section>
+}
+
+export function WorkspaceSampleAnswer({ answer }) {
+  const gap = answer.sources.length === 0
+  const clarification = answer.id === 'overlap'
+  const Status = gap ? CircleAlert : clarification ? CircleHelp : CircleCheck
+  return <>
+    <article className="fl-answer" aria-label="Agent answer">
+      <div key={answer.id} className="fl-in">
+        <div className="fl-answer-heading">
+          <div className="fl-answer-agent"><Mark size={21} /><h3>Agent answer</h3></div>
+          <span className="fl-answer-status"><Status />{gap ? 'Evidence missing' : clarification ? 'Clarification needed' : answer.sources.length === 1 ? 'Source cited' : 'Sources cited'}</span>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <p className="sample-reply">{answer.reply}</p>
+          {!gap && answer.followUp && <p className="fl-follow-up">{answer.followUp}</p>}
+        </div>
+        <AnswerReferences sources={answer.sources} />
+      </div>
+    </article>
+    <SampleEvidence answer={answer} />
+  </>
 }

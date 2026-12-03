@@ -9,6 +9,7 @@ import { Mark } from './Brand.jsx'
 import { BranchedHistory } from './BranchedHistory.jsx'
 import { canDeleteAgent, chatTitle, maxAgentTitleLength, normalizeAgentTitle } from './workspace-session.js'
 import { agentIdentity } from './agent-identity.js'
+import { HistorySkeleton } from './LoadingSkeleton.jsx'
 
 function agentStatus(version) {
   if (version?.status === 'running') return 'Building'
@@ -275,13 +276,13 @@ function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeCh
 }
 
 export function WorkspaceSidebar({
-  agents, active, historyLocked, canStartChat, sampleOpen, buildOpen, deletionDisabled, onSample, onBuild, onNewChat,
+  agents, active, historyLocked, loading, canStartChat, sampleOpen, buildOpen, deletionDisabled, onSample, onBuild, onNewChat,
   onSelectAgent, onSelectChat, onRename, onRenameChat, onDeleteAgent, onDeleteChat, onAgentNewChat,
   onSignIn, account, onSignOut, signingOut, dark, onThemeChange,
 }) {
   const historyHeading = useRef(null)
   const selectedAgent = useRef(null)
-  const eligible = historyLocked ? [] : agents.filter((agent) =>
+  const eligible = historyLocked || loading ? [] : agents.filter((agent) =>
     agent.versions.some((version) => version.id === agent.currentId && version.status === 'completed' && version.hasAgent))
   const defaultAgent = eligible[0]
 
@@ -322,9 +323,8 @@ export function WorkspaceSidebar({
               <Button type="button" variant="ghost" size="icon-sm" className="history-new-agent" onClick={onBuild}
                 aria-label="New agent" title="New agent" aria-current={buildOpen ? 'page' : undefined}><Plus aria-hidden="true" /></Button>
             </div>
-            {historyLocked && <p className="history-empty">Sign in to open saved agents and chats.</p>}
-            {!historyLocked && !agents.length && <p className="history-empty">Build an agent to start a conversation.</p>}
-            {!historyLocked && agents.length > 0 && (
+            {loading ? <HistorySkeleton /> : historyLocked ? <p className="history-empty">Sign in to open saved agents and chats.</p>
+              : !agents.length ? <p className="history-empty">Build an agent to start a conversation.</p> : (
               <WorkspaceHistory agents={agents} active={active} deletionDisabled={deletionDisabled}
                 onSelectAgent={onSelectAgent} onSelectChat={onSelectChat} onRename={onRename} onRenameChat={onRenameChat}
                 onDeleteAgent={onDeleteAgent} onDeleteChat={onDeleteChat} onAgentNewChat={onAgentNewChat}

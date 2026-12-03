@@ -166,7 +166,7 @@
 }
 .build-detail-sheet [data-slot=sheet-title] { padding-inline-end: 28px; font-size: 23px; letter-spacing: -.04em; line-height: 1.2; }
 .build-detail-sheet .run-technical-details { margin-top: 0; }
-.build-detail-sheet .run-technical-details > :is(p, details) { margin-block: 5px; }
+.build-detail-sheet :is(.run-technical-details > p, .run-artifacts > details) { margin-block: 5px; }
 .build-detail-sheet .run-technical-details summary { padding-block: 5px; cursor: pointer; }
 .build-detail-sheet .raw-event-heading {
   padding-top: 12px; border-top: 1px solid var(--border); font-size: 14px; font-weight: 620;

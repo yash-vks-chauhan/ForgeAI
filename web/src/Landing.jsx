@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { ArrowDown, ArrowRight, CircleCheck, Files, MessageCircle, SquarePen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LandingBackdrop } from './backdrops.jsx'
 import { Mark } from './Brand.jsx'
 import { PublicSample } from './PublicSample.jsx'
+import { SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
 import builder from '../design/landing/build.webp'
 import builderLight from '../design/landing/build-light.webp'
 import chat from '../design/landing/chat.webp'
@@ -50,13 +52,29 @@ const screens = [
     height: 720, alt: 'Paperbridge Library answers a question about borrowing books and shows its supporting loan policy.' },
 ]
 
-function ProductScreenshot({ desktop, desktopHeight, phone, alt, eager = false }) {
-  return <picture className="landing-window">
-    <source media={phoneMedia} srcSet={phone.src} width="390" height={phone.height} />
-    <img src={desktop} width="1440" height={desktopHeight} alt={alt}
-      loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'auto' : 'async'}
-      fetchPriority={eager ? 'high' : 'auto'} />
-  </picture>
+function ProductScreenshot({ desktop, desktopHeight, phone, alt, layout, eager = false }) {
+  const [state, setState] = useState('loading')
+  return <div className="landing-window" data-image-state={state} aria-busy={state === 'loading'}
+    style={{ '--desktop-image-ratio': `1440 / ${desktopHeight}`, '--phone-image-ratio': `390 / ${phone.height}` }}>
+    <picture>
+      <source media={phoneMedia} srcSet={phone.src} width="390" height={phone.height} />
+      <img src={desktop} width="1440" height={desktopHeight} alt={alt}
+        loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'auto' : 'async'}
+        fetchPriority={eager ? 'high' : 'auto'}
+        onLoad={() => setState('ready')} onError={() => setState('failed')} />
+    </picture>
+    {state === 'loading' && <div className="landing-image-skeleton" data-layout={layout} aria-hidden="true">
+      <SkeletonLines className="landing-skeleton-sidebar" widths={[78, 66, 81]} />
+      <div className="landing-skeleton-content">
+        <SkeletonBlock width="34%" height="10px" />
+        <SkeletonBlock className={layout === 'chat' ? 'landing-skeleton-question' : 'landing-skeleton-panel'}
+          width={layout === 'chat' ? '48%' : '95%'} height={layout === 'chat' ? '32px' : 'clamp(43px, 7vw, 90px)'} radius="10px" />
+        <SkeletonLines className={layout === 'chat' ? 'landing-skeleton-answer' : ''} widths={[79, 88, 51]} />
+        <SkeletonBlock width="30%" height="18px" radius="7px" />
+      </div>
+    </div>}
+    {state === 'failed' && <div className="landing-image-fallback" role="status">This screenshot couldn’t load.</div>}
+  </div>
 }
 
 function BuildButton({ access, canBuild }) {
@@ -88,7 +106,7 @@ export function Landing({ access, canBuild, dark }) {
             </div>
           </div>
           <figure className="landing-feature landing-in">
-            <ProductScreenshot desktop={heroImage} desktopHeight={720}
+            <ProductScreenshot key={tone} desktop={heroImage} desktopHeight={720} layout="chat"
               phone={{ src: dark ? phoneHero : phoneHeroLight, height: 556 }} alt={screens[3].alt} eager />
             <figcaption>Paperbridge Library in ForgeAI’s test chat</figcaption>
           </figure>
@@ -113,7 +131,7 @@ export function Landing({ access, canBuild, dark }) {
                     <a className="landing-desktop-only" href={screenshot} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
                     <a className="landing-phone-only" href={phoneImage} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
                   </div>
-                  <ProductScreenshot desktop={screenshot} desktopHeight={height}
+                  <ProductScreenshot key={tone} desktop={screenshot} desktopHeight={height} layout={id}
                     phone={{ src: phoneImage, height: phone.height }} alt={alt} />
                 </TabsContent>
               )

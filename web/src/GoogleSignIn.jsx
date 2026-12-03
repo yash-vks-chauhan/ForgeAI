@@ -3,6 +3,7 @@ import { ArrowRight, Check, CircleAlert, LoaderCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Mark } from './Brand.jsx'
+import { SkeletonBlock } from './LoadingSkeleton.jsx'
 import { SignInSilk } from './backdrops/SignInSilk.jsx'
 import { isGoogleWorkspaceId } from './workspace-session.js'
 import './sign-in.css'
@@ -216,7 +217,10 @@ export function GoogleSignIn({
             <div className="auth-actions">
               <div ref={setTarget} className="auth-google-target" data-visible={phase === 'ready'}
                 inert={phase !== 'ready'} />
-              {(connect || wait || verifying) && <div className="auth-busy" role="status"><LoaderCircle size={16} aria-hidden="true" />{busyText}</div>}
+              {connect && <div className="auth-loading" role="status">
+                <SkeletonBlock height="42px" radius="999px" />{busyText}
+              </div>}
+              {(wait || verifying) && <div className="auth-busy" role="status"><LoaderCircle size={16} aria-hidden="true" />{busyText}</div>}
               {failed && <>
                 {phase === 'failed' && <p className="auth-feedback" role="alert"><CircleAlert size={15} aria-hidden="true" />{error}</p>}
                 <Button type="button" className="auth-primary" variant="outline" onClick={retry}>Try again</Button>

@@ -1,5 +1,6 @@
 import { CircleAlert, CloudUpload, FileCheck2 } from 'lucide-react'
 import { Progress } from '@/components/ui/progress'
+import { SkeletonBlock } from './LoadingSkeleton.jsx'
 
 export function UploadStatus({ upload }) {
   if (!upload) return null
@@ -13,9 +14,9 @@ export function UploadStatus({ upload }) {
       <div>
         <p role={failed ? 'alert' : 'status'}><strong>{title}</strong></p>
         <p>{failed ? upload.error : sent ? 'The upload was sent. ForgeAI is confirming your run.' : 'Keep this page open while your files are sent.'}</p>
-        {!failed && !sent && upload.progress != null && (
-          <Progress value={upload.progress} aria-label="Source upload progress" />
-        )}
+        {!failed && (sent || upload.progress == null
+          ? <SkeletonBlock className="source-upload-skeleton" height="3px" radius="999px" />
+          : <Progress value={upload.progress} aria-label="Source upload progress" />)}
       </div>
     </div>
   )

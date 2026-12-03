@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { ArrowRight, Check, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleMinus, CircleX, Download, FileText } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleMinus, CircleX, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { SourceReader } from './IndexedPreview.jsx'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { RunProgress } from './RunProgress.jsx'
 import { caseTarget } from './run-next-action.js'
+import { DocumentSkeleton } from './LoadingSkeleton.jsx'
+import { deferView } from './deferred-view.jsx'
+
+const CheckDetail = deferView(() => import('./CheckDetail.jsx').then(module => module.CheckDetail))
+const RunArtifacts = deferView(() => import('./RunArtifacts.jsx').then(module => module.RunArtifacts))
 
 const outcomes = {
   pass: { label: 'Passed', icon: CircleCheck },
@@ -28,29 +32,9 @@ const emptyFilters = {
   all: 'No checks were recorded.',
 }
 
-const nextSteps = {
-  retrieval_miss: 'Check that the source contains the required passage, then update the sources and replay this case.',
-  prompt_defect: 'Review the expected behavior and the recorded reply. Test the question again after updating the brief.',
-  hallucination: 'Compare the reply with the quoted source. Verify the missing evidence before using this answer.',
-  wrong_refusal: 'Check the scope and refusal rules in the brief, then test the question again.',
-  tool_defect: 'Review the recorded tool checks and verify the catalogue row or calculation inputs.',
-}
-
-function JsonDetails({ label, value }) {
-  if (value == null) return null
-  return <details><summary>{label}</summary><pre>{JSON.stringify(value, null, 2)}</pre></details>
-}
-
 function ResultCase({ row, section, expectation, indexedSources, loadPreview, onSources }) {
   const { label, icon: Icon } = outcomes[row.outcome]
   const condition = row.outcome === 'unscored' ? 'No verdict' : failureLabels[row.failure]
-  const evidence = row.trace?.evidence ?? []
-  const cited = new Set(row.response?.citations ?? [])
-  const sources = evidence.filter((source) => cited.has(source.chunk_id))
-  const expected = { answer: 'Answer from the supplied sources', refuse: 'Refuse the request', clarify: 'Ask a clarifying question' }
-  const step = nextSteps[row.failure] ?? (row.outcome === 'unscored'
-    ? 'Replay the check to obtain a verdict.' : 'Review the expected behavior and the recorded reply before replaying this case.')
-  const toolChecks = row.tool_behavior?.checks?.filter((check) => !check.passed) ?? []
   return (
     <li id={caseTarget(section, row.case_id)} tabIndex={-1}>
       <Dialog>
@@ -68,34 +52,14 @@ function ResultCase({ row, section, expectation, indexedSources, loadPreview, on
             <DialogTitle>Check details</DialogTitle>
             <DialogDescription>{condition || label}</DialogDescription>
           </DialogHeader>
-        <div className="result-case-details">
-          <span className="result-badge"><Icon size={13} aria-hidden="true" />{label}</span>
-          <h3 className="check-question-heading">{row.question || row.case_id}</h3>
-          <dl className="result-comparison">
-            <div><dt>Expected behavior</dt><dd>{expectation ?? expected[row.expected_status] ?? 'See the run report'}</dd></div>
-            <div><dt>Recorded reply</dt><dd>{row.response?.text || 'No reply was recorded.'}</dd></div>
-          </dl>
-          {row.reason && <p className="result-note">{row.reason}</p>}
-          {row.outcome !== 'pass' && <section className="result-next-step"><h4>Next step</h4><p>{step}</p></section>}
-          {toolChecks.length > 0 && <ul className="detail-list">{toolChecks.map((check, index) => <li key={index}>{check.detail}</li>)}</ul>}
-          {sources.length > 0 && <div className="result-evidence">
-            <h4 className="small-heading">Source excerpts</h4>
-            {sources.map((source) => {
-              const indexed = indexedSources.find(({ path }) => path === source.source_path)
-              return <div className="evidence-area" key={source.chunk_id}>
-                <p className="evidence-file"><FileText size={13} aria-hidden="true" /><strong>{source.source_path}</strong><small>{source.locator}</small></p>
-                <blockquote className="evidence-copy">{source.text}</blockquote>
-                {indexed?.id && <SourceReader source={indexed} load={loadPreview} backLabel="Back to check"
-                  citation={{ locator: source.locator, excerpt: source.text }}>
-                  <Button type="button" variant="ghost" size="xs">View source</Button>
-                </SourceReader>}
-              </div>
-            })}
-          </div>}
-          {row.failure === 'retrieval_miss' && <DialogClose asChild>
-            <Button type="button" size="sm" onClick={onSources}>Review source coverage <ArrowRight aria-hidden="true" /></Button>
-          </DialogClose>}
-        </div>
+          <CheckDetail row={row} label={label} icon={Icon} expectation={expectation} indexedSources={indexedSources}
+            loadPreview={loadPreview} onSources={onSources}
+            fallback={<div className="result-case-details"><DocumentSkeleton label="Opening check details…" /></div>}
+            unavailable={<div className="result-case-details" role="status">
+              <h3 className="check-question-heading">{row.question || row.case_id}</h3>
+              <p>{row.response?.text || 'No reply was recorded.'}</p>
+              <p className="result-note">The full check details couldn’t load. They’re available in the run report.</p>
+            </div>} />
         </DialogContent>
       </Dialog>
     </li>
@@ -211,9 +175,9 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
           {score?.tool_score?.total > 0 && <p>Tool behavior: {score.tool_score.passed}/{score.tool_score.total} passed · {score.tool_score.unscored} unscored</p>}
           {job.run_status && <p>Run status {job.run_status.replaceAll('_', ' ')}</p>}
           {job.stop_reason && <p>Stop reason {job.stop_reason.replaceAll('_', ' ')}</p>}
-          <JsonDetails label="Requirements" value={job.requirements} />
-          <JsonDetails label="Scorecards" value={job.scorecards} />
-          <JsonDetails label="Run report" value={report} />
+          {(job.requirements || job.scorecards || report) && <RunArtifacts requirements={job.requirements} scorecards={job.scorecards}
+            report={report} fallback={<DocumentSkeleton label="Opening run artifacts…" />}
+            unavailable={<p role="status">The artifact preview couldn’t load. The run ZIP contains the saved artifacts.</p>} />}
         </section>
       )} />
     </section>

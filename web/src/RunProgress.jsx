@@ -3,6 +3,7 @@ import { Check, ChevronRight, CircleAlert, Clock3, Info, Pause, Play } from 'luc
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { BuildBackdrop } from './backdrops.jsx'
+import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
 import { formatRunTime, runPresentation } from './run-progress.js'
 import documentStack from '../design/forgeai-readiness-documents.webp'
 
@@ -74,6 +75,7 @@ function ActivitySignal({ moving }) {
 
 function ActivityCard({ view, events, moving, runDetails }) {
   const active = view.status === 'running'
+  const pending = active && events.length === 0
   return <section className="detail-card" aria-label="Progress log">
     <div className="detail-heading"><h2>Progress log</h2>
       <DetailSheet label="Technical details" title="Technical details" description={runDetails
@@ -81,10 +83,15 @@ function ActivityCard({ view, events, moving, runDetails }) {
         : 'The latest raw events recorded for this run, in order.'}>
         {runDetails}
         {runDetails && <h3 className="raw-event-heading">Raw events</h3>}
-        <RawEvents events={events} />
+        {pending ? <div aria-busy="true"><LoadingStatus>Waiting for the first build event…</LoadingStatus>
+          <SkeletonLines widths={[72, 89, 59]} />
+        </div> : <RawEvents events={events} />}
       </DetailSheet>
     </div>
-    <ol className="milestones" aria-label="Recent build activity, latest first">
+    {pending ? <div className="skeleton-milestones" aria-busy="true">
+      <LoadingStatus>Waiting for the first build update…</LoadingStatus>
+      <SkeletonLines widths={[41, 64]} />
+    </div> : <ol className="milestones forge-reveal" aria-label="Recent build activity, latest first">
       {view.milestones.map((entry, index) => {
         const status = index === 0 ? (active ? 'active' : view.status) : entry.done ? 'done' : 'started'
         return <li key={entry.key + index} data-status={status} aria-current={index === 0 && active ? 'true' : undefined}>
@@ -98,7 +105,7 @@ function ActivityCard({ view, events, moving, runDetails }) {
           {index === 0 && active && entry.pass && view.count && <span className="milestone-count">{view.count.checked} / {view.count.total}</span>}
         </li>
       })}
-    </ol>
+    </ol>}
   </section>
 }
 
@@ -110,18 +117,27 @@ function SourceCard({ job, sourceCount, readiness }) {
   const gap = gaps[0]
   const fileIssue = report?.skipped_inputs?.[0] ?? report?.pdf_page_issues?.[0] ?? report?.duplicate_files?.[0]
   const working = job.status === 'running'
+  const pendingFiles = working && total == null
+  const pendingCoverage = working && !report?.coverage_reviewed && !gap && !fileIssue
   const summary = total != null ? `${total} ${total === 1 ? 'file' : 'files'} indexed`
     : working ? sourceCount ? `Checking ${sourceCount} source ${sourceCount === 1 ? 'file' : 'files'}` : 'Checking source files' : 'Source checks unavailable'
   return <section className="detail-card" aria-label="Source readiness">
     <div className="detail-heading"><h2>Source readiness</h2>
       {readiness && <DetailSheet label="View source details" title="Source readiness" description="Indexed files, file checks and supporting evidence for your brief.">{readiness}</DetailSheet>}
     </div>
-    <div className="source-summary"><div><p className="source-summary-title">{summary}</p>
+    {pendingFiles ? <div className="source-summary" aria-busy="true">
+      <LoadingStatus>{summary}…</LoadingStatus>
+      <SkeletonLines className="source-readiness-placeholder" widths={[42, 71]} />
+      <SkeletonBlock width="54px" height="54px" radius="10px" />
+    </div> : <div className="source-summary forge-reveal"><div><p className="source-summary-title">{summary}</p>
       <p className="source-summary-files">{paths.length ? <>
         {paths.slice(0, 2).map(path => <span key={path}>{path}</span>)}{paths.length > 2 && <span>+{paths.length - 2} more</span>}
       </> : !report && working ? 'Coverage will appear after the source checks.' : null}</p>
-    </div><img className="source-illustration" src={documentStack} width="104" height="84" alt="" /></div>
-    {(report || gap) && <div className="source-evidence" data-attention={Boolean(gap || fileIssue)}>
+    </div><img className="source-illustration" src={documentStack} width="104" height="84" alt="" /></div>}
+    {pendingCoverage ? <div className="source-evidence-placeholder" aria-busy="true">
+      <LoadingStatus>Checking source coverage…</LoadingStatus>
+      <SkeletonLines widths={[35, 72, 53]} />
+    </div> : (report || gap) && <div className="source-evidence forge-reveal" data-attention={Boolean(gap || fileIssue)}>
       {gap || fileIssue || !report?.coverage_reviewed ? <Info size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
       <div><p className="evidence-category">{gap ? 'Evidence needed' : fileIssue ? 'File finding' : 'Source coverage'}</p>
         <h3>{gap?.topic ?? fileIssue?.path ?? (report?.coverage_reviewed ? 'No evidence gaps flagged' : 'Coverage review pending')}</h3>

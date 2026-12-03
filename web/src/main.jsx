@@ -15,7 +15,8 @@ import { WorkspaceSidebar } from './WorkspaceSidebar.jsx'
 import { agentTitle, findAgent } from './workspace-session.js'
 import { useWorkspace } from './workspace-storage.js'
 import { WorkspaceSamples } from './WorkspaceSamples.jsx'
-import { WorkspaceWelcome, WorkspaceWelcomeLoading } from './WorkspaceWelcome.jsx'
+import { WorkspaceWelcome } from './WorkspaceWelcome.jsx'
+import { AgentPaneSkeleton } from './LoadingSkeleton.jsx'
 import { Landing } from './Landing.jsx'
 import { BuildForm } from './BuildForm.jsx'
 import { RevisionPanel } from './RevisionPanel.jsx'
@@ -30,6 +31,7 @@ import './build-progress.css'
 import './workspace-intro.css'
 import './workspace-controls.css'
 import './mobile.css'
+import './loading.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
@@ -176,11 +178,11 @@ function App({
           : resuming || answeringChat || downloading ? 'Wait for the current action to finish.' : ''
 
   useEffect(() => {
-    if (showChat && focusNextQuestion.current && questionInput.current) {
+    if (canStartChat && showChat && focusNextQuestion.current && questionInput.current) {
       focusNextQuestion.current = false
       questionInput.current.focus()
     }
-  }, [answeringChat, chat?.id, showChat])
+  }, [answeringChat, canStartChat, chat?.id, showChat])
 
   useEffect(() => () => questionRequest.current?.abort(), [])
 
@@ -731,6 +733,8 @@ function App({
   ) : null
   const agentVisible = !sampleOpen && active && agent && authorized
   const completed = agentVisible && job?.status === 'completed'
+  const openingAgent = agentVisible && !expired && !job && reopenNeeded !== activeId
+  const sessionLoading = !ready || (googleGate && checkingSession)
   const versions = agentVisible ? agent.versions : undefined
   const showRun = agentVisible && job && !showChat && (job.status !== 'completed' || justFinished)
   const returnToRun = resumeRunId && (resumeRunId !== activeId || !showRun) ? () => openVersion(resumeRunId) : undefined
@@ -742,7 +746,7 @@ function App({
     }
     return (
       <WorkspaceSidebar agents={workspace.agents} active={sampleOpen ? null : active}
-        historyLocked={historyLocked} canStartChat={canStartChat} sampleOpen={sampleOpen}
+        historyLocked={historyLocked} loading={sessionLoading} canStartChat={canStartChat} sampleOpen={sampleOpen}
         buildOpen={!active && !sampleOpen} onSample={afterClose(() => openSample())}
         onBuild={afterClose((event) => openBuilder(event, trigger?.current))} onNewChat={afterClose(() => startChat(activeId))}
         onSelectAgent={afterClose(openVersion)}
@@ -833,9 +837,9 @@ function App({
                 </>}
               </RunProgress>
             </>
-          ) : ready && !googleGate && (
+          ) : !googleGate && (
             <BuildForm draft={buildDraft} onDraftChange={changeBuildDraft} upload={buildUpload} onSubmit={build}
-              disabled={Boolean(buildBlockedReason || submitting)} blockedReason={buildBlockedReason}
+              disabled={Boolean(!ready || buildBlockedReason || submitting)} blockedReason={buildBlockedReason}
               submitting={submitting} running={Boolean(runningId)} dark={dark} />
           )}
         </div>
@@ -848,7 +852,8 @@ function App({
     <div className="forge-app">
       <WorkspaceFrame title={agentVisible ? agent.title : sampleOpen ? 'Try a sample' : undefined}
         onHome={() => setPage('landing')} sidebar={renderSidebar}
-        view={sampleOpen ? 'overview' : runView} onView={changeView} views={completed && !justFinished ? { chat: version.hasAgent } : null}
+        view={sampleOpen ? 'overview' : runView} onView={changeView}
+        views={(completed || (openingAgent && version.status === 'completed')) && !justFinished ? { chat: version.hasAgent } : null}
         versions={versions} versionId={activeId} currentId={agent?.currentId} onVersion={openVersion}
         canDownload={agentVisible && job?.can_download} onDownload={download} downloading={downloading} onRun={returnToRun} runReady={!runningId} contentRef={content}>
         {statusAlerts}
@@ -864,15 +869,14 @@ function App({
             requiresSignIn={googleGate} />
         ) : <>
           {reviewerAccess}
-          {!active && (!ready || (googleGate && checkingSession)
-            ? <WorkspaceWelcomeLoading />
-            : <WorkspaceWelcome onSample={openSample} onBuild={startFromWelcome} requiresSignIn={googleGate} />)}
+          {!active && <WorkspaceWelcome onSample={openSample} onBuild={startFromWelcome}
+            requiresSignIn={googleGate} loading={sessionLoading} canBuild={Boolean(health)} />}
           {active && historyLocked && <p role="status">Use reviewer access to open the agents saved in this browser.</p>}
           {agentVisible && <>
             {saveErrors[activeId] && <p className="workspace-error" role="status">{saveErrors[activeId]}{' '}
               <Button type="button" size="sm" onClick={() => void saveRun(activeId)}>Retry save</Button>
             </p>}
-            {!expired && !job && reopenNeeded !== activeId && <p role="status">Reopening the agent…</p>}
+            {openingAgent && runView !== 'chat' && <AgentPaneSkeleton view={runView} />}
             {reopenNeeded === activeId && (
               <RecoveryNotice title="Couldn’t reopen this agent" detail="Try again to load its saved documents and results.">
                 <Button type="button" size="sm" disabled={resuming} onClick={resumeHistory}>{resuming ? 'Reopening…' : 'Retry opening'}</Button>
@@ -896,7 +900,7 @@ function App({
                   summary={runSummary(job, { approved: version.approved, isCurrent })} onRetryInputs={canReuseInputs ? reuseBuildInputs : undefined} />
               </TabsContent>
             )}
-            {(expired || (showChat && job?.has_agent && chat)) && (
+            {(expired || (showChat && chat && (openingAgent || job?.has_agent))) && (
               <TabsContent value="chat" className="workspace-pane">
                 {expired && <RecoveryNotice title="This run expired"
                   detail={turns.length ? 'This conversation is saved. Build a new agent to ask more questions.' : 'Start a new build to run this agent again.'}>
@@ -910,7 +914,7 @@ function App({
                   onAsk={sendQuestion} onStop={stopQuestion} loadPreview={loadPreview}
                   failure={questionFailure?.chatId === chat?.id ? questionFailure : null}
                   refilling={refilling.includes(activeId)} disabled={!canStartChat || busy}
-                  title={agent.title} dark={dark}
+                  title={agent.title} dark={dark} loading={openingAgent}
                   sourceCount={job?.requirements?.sources?.length ?? 0} onSources={openSources} />
               </TabsContent>
             )}
