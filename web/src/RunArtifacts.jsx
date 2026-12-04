@@ -1,9 +1,11 @@
 import { useState } from 'react'
 
 function JsonDetails({ label, value }) {
-  const [open, setOpen] = useState(false)
+  const [visited, setVisited] = useState(false)
   if (value == null) return null
-  return <details onToggle={event => setOpen(event.currentTarget.open)}><summary>{label}</summary>{open && <pre className="forge-disclosure-body">{JSON.stringify(value, null, 2)}</pre>}</details>
+  return <details onToggle={event => { if (event.currentTarget.open) setVisited(true) }}>
+    <summary>{label}</summary>{visited && <pre className="forge-disclosure-body">{JSON.stringify(value, null, 2)}</pre>}
+  </details>
 }
 
 export function RunArtifacts({ requirements, scorecards, report }) {

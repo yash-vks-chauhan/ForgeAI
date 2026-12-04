@@ -1,6 +1,7 @@
 import { BookOpen, ChevronRight, FileText, Package } from 'lucide-react'
 import { useState } from 'react'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { MotionTabs } from './MotionTabs.jsx'
+import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { publicSamples } from './public-samples.js'
 import './public-sample.css'
 
@@ -28,11 +29,11 @@ export function PublicSample() {
   return (
     <section className="sample-panel" aria-label="Sample agents">
       <Tabs value={selectedExample} onValueChange={value => { setExample(value); setQuestion(0) }}>
-        <TabsList variant="line" className="sample-agents" aria-label="Example agents">
+        <MotionTabs className="sample-agents" aria-label="Example agents">
           {publicExamples.map(({ key, title, Icon }) => (
             <TabsTrigger key={key} value={key}><Icon aria-hidden="true" />{title}</TabsTrigger>
           ))}
-        </TabsList>
+        </MotionTabs>
         <TabsContent value={selectedExample} className="sample-body">
           <div className="sample-cases" role="group" aria-label={catalogue ? 'Catalogue versions' : 'Sample questions'}>
             <h3>{catalogue ? 'Catalogue versions' : 'Questions'}</h3>

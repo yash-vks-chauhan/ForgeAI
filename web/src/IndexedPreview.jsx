@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Copy, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { MotionTabs } from './MotionTabs.jsx'
+import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { DocumentSkeleton } from './LoadingSkeleton.jsx'
 
 const formats = { md: 'Markdown', csv: 'CSV', pdf: 'PDF', txt: 'Plain text', json: 'JSON', source_policy: 'JSON' }
@@ -136,10 +137,10 @@ function ReaderContent({ source, citation, load, initialView, backLabel }) {
           </DialogClose>
         </div>}
         <div className="reader-bar">
-          <TabsList variant="line" aria-label="Document view">
+          <MotionTabs aria-label="Document view">
             {passage && <TabsTrigger value="excerpt">Excerpt</TabsTrigger>}
             {canLoad && <TabsTrigger value="document">{documentLabel}</TabsTrigger>}
-          </TabsList>
+          </MotionTabs>
           {copyContent && <CopyText key={activeView} text={copyContent} label={activeView === 'excerpt' ? 'Copy excerpt' : 'Copy document text'} />}
         </div>
         {passage && <TabsContent value="excerpt" className="reader-body">

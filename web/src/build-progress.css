@@ -53,10 +53,6 @@
   .hero-copy h2 { margin-top: 12px; color: #fcfcfe; font-size: clamp(24px, 4.2vw, 34px); font-weight: 660; line-height: 1.08; letter-spacing: -.048em; }
   .hero-description { margin-top: 10px; color: #c2c3cd; font-size: 14px; line-height: 1.58; max-width: 42ch; }
   .test-count { display: flex; align-items: center; gap: 12px; margin-top: 25px; color: #e7e9f2; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .test-count progress { border: 0; appearance: none; width: min(52%, 175px); height: 4px; border-radius: 9px; background: #4c4e66; }
-  .test-count progress::-webkit-progress-bar { border-radius: 9px; background: #4c4e66; }
-  .test-count progress::-webkit-progress-value { border-radius: 9px; background: var(--run-accent); }
-  .test-count progress::-moz-progress-bar { border-radius: 9px; background: var(--run-accent); }
   .motion-toggle { display: grid; place-items: center; border-radius: 50%; border: 1px solid; position: absolute; inset: auto 13px 13px auto; min-height: 32px; width: 32px; padding: 0; background: #151521a8; border-color: #afb6df36; color: #d5d9ef; }
   .motion-toggle:hover { background: #24243c; }
   .hero-actions { margin-top: 19px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }

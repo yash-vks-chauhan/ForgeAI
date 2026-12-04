@@ -1,0 +1,102 @@
+:root {
+  --motion-ease: cubic-bezier(.22, .72, .18, 1);
+  --motion-fast: 150ms;
+  --motion-content: 190ms;
+  --motion-panel: 240ms;
+}
+
+.motion-enter { animation: content-arrive var(--motion-content) var(--motion-ease) both; }
+@keyframes content-arrive {
+  from { opacity: .42; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+.motion-tabs { position: relative; --indicator-inset: 0px; }
+.motion-tabs[data-indicator-ready] [role=tab]::after { opacity: 0 !important; }
+.motion-tabs::after {
+  content: ''; position: absolute; pointer-events: none;
+  left: var(--indicator-inset); bottom: var(--indicator-bottom, -1px);
+  width: calc(var(--indicator-width, 0px) - var(--indicator-inset) * 2);
+  height: 2px; border-radius: 3px; background: var(--foreground); opacity: 0;
+  transform: translateX(var(--indicator-x, 0px));
+  transition: transform var(--motion-panel) var(--motion-ease), width var(--motion-panel) var(--motion-ease),
+    opacity var(--motion-fast) ease;
+}
+.motion-tabs[data-indicator-visible][data-indicator-ready]::after { opacity: 1; }
+.document-reader-tabs .motion-tabs { --indicator-bottom: 0px; }
+
+#root .build-monitor .build-stages { position: relative; }
+.build-stages::after {
+  content: ''; position: absolute; top: -3px; left: -3px;
+  width: calc(var(--indicator-width, 0px) + 6px); height: calc(var(--indicator-height, 0px) + 6px);
+  border: 1px solid color-mix(in srgb, var(--run-accent) 44%, transparent);
+  border-radius: 50%; opacity: 0; pointer-events: none;
+  transform: translate(var(--indicator-x, 0px), var(--indicator-y, 0px));
+  transition: transform var(--motion-panel) var(--motion-ease), opacity var(--motion-fast) ease;
+}
+.build-stages[data-indicator-visible][data-indicator-ready]::after { opacity: 1; }
+#root .build-monitor .stage-icon { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
+#root .build-monitor .build-hero { align-items: start; }
+#root .build-monitor .hero-copy { width: min(100%, 550px); }
+#root .build-monitor .hero-description { min-height: 2lh; }
+#root .build-monitor .test-count { margin-top: 15px; min-height: 25px; }
+.build-monitor .test-track { width: min(52%, 175px); height: 4px; border-radius: 9px; background: #4c4e66; overflow: hidden; }
+.build-monitor .test-track > span {
+  display: block; width: 100%; height: 100%; background: var(--run-accent); border-radius: inherit;
+  transform-origin: left center; transition: transform var(--motion-panel) var(--motion-ease);
+}
+#root .build-monitor .hero-actions { margin-top: 12px; }
+#root .build-monitor .wait-note { animation: content-arrive var(--motion-content) var(--motion-ease) both; }
+
+.chat-turn[data-new-turn=true] > .chat-question { animation: content-arrive var(--motion-content) var(--motion-ease) both; }
+.chat-dock > .chat-actions[data-awaiting] { transition: opacity var(--motion-fast) ease; }
+.chat-dock > .chat-actions[data-awaiting=true] { opacity: 0; pointer-events: none; }
+.chat-dock > .chat-actions[data-awaiting=false] { animation: content-arrive var(--motion-content) var(--motion-ease) both; }
+.chat-jump { animation: content-arrive var(--motion-fast) var(--motion-ease) both; }
+
+.local-preview-disclosure { grid-column: 1 / -1; width: 100%; }
+.local-preview-disclosure .build-source-preview { margin-block-start: 6px; }
+.reader-body[data-state=active] { animation: content-arrive var(--motion-content) var(--motion-ease) both; }
+.reader-body .forge-reveal { animation: none; }
+.auth-copy :is([data-slot=dialog-title],[data-slot=dialog-description]) > .motion-enter { display: inline-block; }
+.auth-actions { min-height: 42px; }
+
+.landing-window[data-image-state=loading] > .landing-previous-shot,
+.landing-window[data-image-state=ready] > .landing-previous-shot {
+  position: absolute; inset: var(--landing-frame-edge, 7px); opacity: 1; animation: none;
+  width: calc(100% - 2 * var(--landing-frame-edge, 7px));
+}
+.landing-window picture { position: relative; display: block; }
+.workspace-shell, .forge-app, .workspace-header, .chat-composer {
+  transition-property: background-color, color, border-color;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: ease;
+}
+.workspace-shell {
+  transition-property: grid-template-columns, background-color, color;
+  transition-duration: 280ms, var(--motion-fast), var(--motion-fast);
+  transition-timing-function: var(--workspace-ease), ease, ease;
+}
+:is(.history-sheet, .build-detail-sheet)[data-state=open] { animation-duration: var(--motion-panel); animation-timing-function: var(--motion-ease); }
+:is(.history-sheet, .build-detail-sheet)[data-state=closed] { animation-duration: 180ms; animation-timing-function: ease-in; }
+
+@media (max-width: 740px) { .landing-window { --landing-frame-edge: 5px; } }
+@media (max-width: 700px) {
+  .landing-window { --landing-frame-edge: 6px; }
+  .workspace-navigation .motion-tabs { --indicator-inset: 5px; }
+  .workspace-shell[data-sidebar-open] { transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease; }
+  :is(.workspace-reader, .forge-modal.source-dialog, .auth-review)[data-slot=dialog-content][data-state=open] {
+    animation: motion-sheet-up var(--motion-panel) var(--motion-ease) both;
+  }
+  :is(.workspace-reader, .forge-modal.source-dialog, .auth-review)[data-slot=dialog-content][data-state=closed] {
+    animation: motion-sheet-down 180ms ease-in both;
+  }
+}
+@keyframes motion-sheet-up { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes motion-sheet-down { from { transform: none; opacity: 1; } to { transform: translateY(8px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter, .chat-turn[data-new-turn=true] > .chat-question, .chat-dock > .chat-actions[data-awaiting=false],
+  .chat-jump, .reader-body[data-state=active], #root .build-monitor .wait-note { animation: none; }
+  .motion-tabs::after, .build-stages::after, .build-monitor .test-track > span { transition: none; }
+}

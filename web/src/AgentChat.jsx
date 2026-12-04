@@ -41,10 +41,11 @@ function ChatCitation({ source, indexed, loadPreview }) {
   )
 }
 
-function ChatTurn({ question, answer, title, sources, loadPreview, clarificationChoices }) {
+function ChatTurn({ question, answer, title, sources, loadPreview, clarificationChoices, failure, onRetry, disabled }) {
   const [copyState, setCopyState] = useState('idle')
-  const hasSources = answer.citations.length > 0
-  const status = answer.status === 'clarify' ? 'Clarification needed' :
+  const isNewTurn = useRef(!answer).current
+  const hasSources = Boolean(answer?.citations.length)
+  const status = !answer ? 'Checking the sources' : answer.status === 'clarify' ? 'Clarification needed' :
     answer.status === 'refuse' ? 'Outside scope' : hasSources ? 'Source cited' : ''
   const copyLabel = hasSources ? 'Copy answer with sources' : 'Copy answer'
 
@@ -59,40 +60,52 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
   }
 
   return (
-    <article className="chat-turn">
+    <article className="chat-turn" data-new-turn={isNewTurn} aria-label={answer || failure ? undefined : 'Question being answered'}>
       <p className="chat-question">{question}</p>
-      <div className="chat-response">
+      {failure ? <div className="chat-failure motion-enter" role="alert">
+        <CircleAlert size={17} aria-hidden="true" />
+        <div><strong>Couldn’t get a reply</strong><p>{failure.message}</p></div>
+        <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => onRetry(failure.input)}>
+          <RotateCcw aria-hidden="true" />Retry
+        </Button>
+      </div> : <div className={answer ? 'chat-response' : 'chat-response chat-pending'}>
         <span className="chat-avatar"><Mark size={17} /></span>
         <div className="chat-response-body">
-          <div className="chat-response-label"><strong>{title}</strong>{status && <span>{status}</span>}</div>
-          <div className="chat-reply forge-reveal">{answer.text.split(/\n\n+/).map((paragraph, paragraphIndex) => (
-            <p key={paragraphIndex}>{paragraph.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
-              index % 2 ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</p>
-          ))}</div>
-          {hasSources && (
-            <ul className="chat-citations" aria-label="Sources">
-              {answer.citations.map((source) => (
-                <ChatCitation key={source.id} source={source} loadPreview={loadPreview}
-                  indexed={sources.find(({ path }) => path === source.name)} />
-              ))}
-            </ul>
-          )}
-          {clarificationChoices}
-          <Button variant="ghost" size="icon-xs" className="chat-copy" type="button" onClick={copyAnswer}
-            disabled={copyState === 'copying'} title={copyLabel} aria-label={copyLabel}>
-            <Copy aria-hidden="true" />
-          </Button>
-          <span className="chat-copy-status" role="status">
-            {copyState === 'copied' && (hasSources ? 'Copied answer and sources.' : 'Copied answer.')}
-            {copyState === 'manual' && 'Clipboard access is unavailable. Select and copy the text below.'}
-          </span>
-          {copyState === 'manual' && (
-            <textarea aria-label={hasSources ? 'Answer and sources to copy' : 'Answer to copy'}
-              className="chat-copy-fallback" onFocus={(event) => event.currentTarget.select()} readOnly
-              rows={4} value={answerWithSources(answer)} />
+          <div className="chat-response-label"><strong>{title}</strong>
+            {status && <span role={answer ? undefined : 'status'}>{status}</span>}
+          </div>
+          {!answer ? <SkeletonLines className="chat-reply-skeleton" widths={[84, 93, 66]} /> : (
+            <div className={isNewTurn ? 'chat-arrived motion-enter' : 'chat-arrived'}>
+              <div className="chat-reply">{answer.text.split(/\n\n+/).map((paragraph, paragraphIndex) => (
+                <p key={paragraphIndex}>{paragraph.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
+                  index % 2 ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</p>
+              ))}</div>
+              {hasSources && (
+                <ul className="chat-citations" aria-label="Sources">
+                  {answer.citations.map((source) => (
+                    <ChatCitation key={source.id} source={source} loadPreview={loadPreview}
+                      indexed={sources.find(({ path }) => path === source.name)} />
+                  ))}
+                </ul>
+              )}
+              {clarificationChoices}
+              <Button variant="ghost" size="icon-xs" className="chat-copy" type="button" onClick={copyAnswer}
+                disabled={copyState === 'copying'} title={copyLabel} aria-label={copyLabel}>
+                <Copy aria-hidden="true" />
+              </Button>
+              <span className="chat-copy-status" role="status">
+                {copyState === 'copied' && (hasSources ? 'Copied answer and sources.' : 'Copied answer.')}
+                {copyState === 'manual' && 'Clipboard access is unavailable. Select and copy the text below.'}
+              </span>
+              {copyState === 'manual' && (
+                <textarea aria-label={hasSources ? 'Answer and sources to copy' : 'Answer to copy'}
+                  className="chat-copy-fallback" onFocus={(event) => event.currentTarget.select()} readOnly
+                  rows={4} value={answerWithSources(answer)} />
+              )}
+            </div>
           )}
         </div>
-      </div>
+      </div>}
     </article>
   )
 }
@@ -114,10 +127,8 @@ export function AgentChat({
 
   useLayoutEffect(() => {
     const messages = transcript.current
-    if (messages) {
-      messages.scrollTop = messages.scrollHeight
-      followLatest.current = true
-    }
+    if (answering) followLatest.current = true
+    if (messages && followLatest.current) messages.scrollTop = messages.scrollHeight
   }, [turns.length, answering, failure, loading])
 
   useLayoutEffect(() => {
@@ -136,8 +147,8 @@ export function AgentChat({
     element.dataset.scrollAbove = element.scrollTop > 2
   }
 
-  const suggestionsRow = suggestions.length > 0 && !answering && !failure && (
-    <div className="chat-actions" aria-label="Suggested questions">
+  const suggestionsRow = suggestions.length > 0 && !failure && (
+    <div className="chat-actions" aria-label="Suggested questions" data-awaiting={answering} inert={answering}>
       {suggestions.map(({ question }) => (
         <Button type="button" size="xs" variant="outline" key={question} disabled={disabled}
           onClick={() => onAsk({ text: question, suggestion: question })}>{question}<ArrowRight aria-hidden="true" /></Button>
@@ -155,14 +166,18 @@ export function AgentChat({
       </div>
     )
 
+  const inFlight = answering || failure
+  const displayedTurns = inFlight ? [...turns, { question: answering ? pendingText : failure.input.text }] : turns
+
   return (
     <section className="chat-column" data-empty={empty} data-loading={loading ? 'chat' : undefined}
       aria-label="Chat with this agent" aria-busy={loading || undefined}>
       {loading && <LoadingStatus>Opening test chat…</LoadingStatus>}
       {empty && <GhostFibersBackdrop dark={dark} />}
       <div className="chat-flow" ref={transcript} role="log" aria-label="Conversation" onScroll={onScroll}>
-        {turns.map(({ question, answer }, index) => <ChatTurn key={index} question={question} answer={answer} title={displayTitle}
+        {displayedTurns.map(({ question, answer }, index) => <ChatTurn key={index} question={question} answer={answer} title={displayTitle}
           sources={job?.requirements?.sources ?? []} loadPreview={loadPreview}
+          failure={!answer && !answering ? failure : null} onRetry={onAsk} disabled={disabled}
           clarificationChoices={index === turns.length - 1 ? clarificationChoices : null} />)}
         {loading && !turns.length && <div className="chat-pane-skeleton" aria-hidden="true">
           <SkeletonBlock className="chat-question" width="55%" height="38px" radius="16px" />
@@ -171,28 +186,6 @@ export function AgentChat({
             <SkeletonLines className="chat-reply-skeleton" widths={[45, 89, 68]} />
           </div>
         </div>}
-        {answering && (
-          <article className="chat-turn pending-turn" aria-label="Question being answered">
-            <p className="chat-question">{pendingText}</p>
-            <div className="chat-response chat-pending" role="status">
-              <span className="chat-avatar"><Mark size={17} /></span>
-              <div>
-                <div className="chat-response-label"><strong>{displayTitle}</strong><span>Checking the sources</span></div>
-                <SkeletonLines className="chat-reply-skeleton" widths={[84, 93, 66]} />
-              </div>
-            </div>
-          </article>
-        )}
-        {failure && <article className="chat-turn">
-          <p className="chat-question">{failure.input.text}</p>
-          <div className="chat-failure" role="alert">
-            <CircleAlert size={17} aria-hidden="true" />
-            <div><strong>Couldn’t get a reply</strong><p>{failure.message}</p></div>
-            <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => onAsk(failure.input)}>
-              <RotateCcw aria-hidden="true" />Retry
-            </Button>
-          </div>
-        </article>}
         {empty && (
           <div className="chat-welcome">
             <div className="chat-welcome-art">

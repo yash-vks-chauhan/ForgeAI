@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen, ChevronRight, Package } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { MotionTabs } from './MotionTabs.jsx'
+import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { Mark } from './Brand.jsx'
 import { publicSamples } from './public-samples.js'
 import { LoadingStatus, SkeletonLines } from './LoadingSkeleton.jsx'
@@ -29,9 +30,9 @@ export function WorkspaceSamples({ selection, onSelectionChange, onBuild, requir
     </section>
     <section className="sample-panel fl-sample-board" aria-label="Sample agents">
       <Tabs value={selected} onValueChange={(agent) => onSelectionChange({ agent, index: 0 })}>
-        <TabsList variant="line" className="sample-agents" aria-label="Example agents">
+        <MotionTabs className="sample-agents" aria-label="Example agents">
           {samples.map(({ key, Icon }) => <TabsTrigger key={key} value={key}><Icon />{publicSamples[key].title}</TabsTrigger>)}
-        </TabsList>
+        </MotionTabs>
         <TabsContent value={selected} className="fl-sample-grid">
           <div className="sample-cases fl-cases" role="group" aria-label={selected === 'spares' ? 'Catalogue versions' : 'Sample questions'}>
             <h3>{selected === 'spares' ? 'Catalogue versions' : 'Questions'}</h3>

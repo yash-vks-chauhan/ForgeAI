@@ -212,20 +212,22 @@ export function GoogleSignIn({
           <Button type="button" variant="ghost" size="icon-sm" className="auth-close" aria-label="Close sign-in"
             disabled={lock} onClick={onDismiss}><X /></Button>
           <div className="auth-copy">
-            <DialogTitle ref={title} tabIndex={-1}>{heading}</DialogTitle>
-            <DialogDescription>{detail}</DialogDescription>
+            <DialogTitle ref={title} tabIndex={-1}><span key={heading} className="motion-enter">{heading}</span></DialogTitle>
+            <DialogDescription><span key={detail} className="motion-enter">{detail}</span></DialogDescription>
             <div className="auth-actions">
               <div ref={setTarget} className="auth-google-target" data-visible={phase === 'ready'}
                 inert={phase !== 'ready'} />
               {connect && <div className="auth-loading" role="status">
                 <SkeletonBlock height="42px" radius="999px" />{busyText}
               </div>}
-              {(wait || verifying) && <div className="auth-busy" role="status"><LoaderCircle size={16} aria-hidden="true" />{busyText}</div>}
+              {(wait || verifying) && <div className="auth-busy" role="status"><LoaderCircle size={16} aria-hidden="true" />
+                <span className="motion-enter" key={busyText}>{busyText}</span>
+              </div>}
               {failed && <>
-                {phase === 'failed' && <p className="auth-feedback" role="alert"><CircleAlert size={15} aria-hidden="true" />{error}</p>}
+                {phase === 'failed' && <p className="auth-feedback motion-enter" role="alert"><CircleAlert size={15} aria-hidden="true" />{error}</p>}
                 <Button type="button" className="auth-primary" variant="outline" onClick={retry}>Try again</Button>
               </>}
-              {complete && <Button type="button" className="auth-primary" onClick={() => onSignIn(user)}>
+              {complete && <Button type="button" className="auth-primary motion-enter" onClick={() => onSignIn(user)}>
                 {build ? 'Continue to builder' : 'Continue to workspace'} <ArrowRight aria-hidden="true" />
               </Button>}
             </div>

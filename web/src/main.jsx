@@ -32,6 +32,7 @@ import './workspace-intro.css'
 import './workspace-controls.css'
 import './mobile.css'
 import './loading.css'
+import './motion.css'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
@@ -281,6 +282,7 @@ function App({
         const response = await request('/jobs/' + runningId, token, { signal })
         const next = await response.json()
         if (controller.signal.aborted) return
+        if (next.status === 'completed' && selected.current?.runId === runningId) setShowBuildFinish(runningId)
         observe(runningId, next)
         setPollError(null)
         if (next.status !== 'running') return

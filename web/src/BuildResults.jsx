@@ -139,10 +139,10 @@ export function BuildResults({ job, onDownload, downloading, loadPreview, onSour
               aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<small>{count}</small></Button>)}
           </div>
         </div>
-        {visible.length > 0 ? <ul className="result-list workspace-row-list" aria-label="Evaluation cases">
+        {visible.length > 0 ? <ul key={filter} className="result-list workspace-row-list motion-enter" aria-label="Evaluation cases">
           {visible.map((row) => <ResultCase key={row.case_id} row={row} section={report?.score ? 'replay' : 'partial'}
             expectation={job.case_expectations?.[row.case_id]} indexedSources={indexedSources} loadPreview={loadPreview} onSources={onSources} />)}
-        </ul> : <div className="workspace-row-list">
+        </ul> : <div key={filter} className="workspace-row-list motion-enter">
           <p className="result-empty"><Check size={18} aria-hidden="true" />{filters.find(([id]) => id === filter)?.[2] === 0
             ? emptyFilters[filter] : 'Case details are unavailable for this saved run.'}</p>
         </div>}

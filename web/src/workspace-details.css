@@ -83,14 +83,14 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
   .workspace-menu[data-state=closed] { animation: workspace-menu-out 110ms ease-in; pointer-events: none; }
 
   @supports selector(details::details-content) and (interpolate-size: allow-keywords) {
-    :is(.workspace-main details, .workspace details:not(.menu))::details-content {
+    :is(.workspace-main details, .workspace details:not(.menu), .build-detail-sheet details, .workspace-reader details)::details-content {
       interpolate-size: allow-keywords;
       block-size: 0;
       opacity: 0;
       overflow: clip;
       transition: block-size 180ms cubic-bezier(.22,.72,.18,1), opacity 150ms ease, content-visibility 180ms allow-discrete;
     }
-    :is(.workspace-main details, .workspace details:not(.menu))[open]::details-content {
+    :is(.workspace-main details, .workspace details:not(.menu), .build-detail-sheet details, .workspace-reader details)[open]::details-content {
       block-size: auto;
       opacity: 1;
     }

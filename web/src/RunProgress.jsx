@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 
 import { BuildBackdrop } from './backdrops.jsx'
 import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
 import { formatRunTime, runPresentation } from './run-progress.js'
+import { useMovingIndicator } from './use-moving-indicator.js'
 import documentStack from '../design/forgeai-readiness-documents.webp'
 
 const stageLabels = ['Read sources', 'Write instructions', 'Test responses', 'Prepare results']
@@ -150,6 +151,7 @@ function SourceCard({ job, sourceCount, readiness }) {
 
 export function RunProgress({ job, error, title, sourceCount, isRevision, compact = false, children, readiness, runDetails }) {
   const view = runPresentation(job, error, isRevision)
+  const steps = useMovingIndicator('[aria-current="step"] .stage-icon')
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(() => matchMedia(motionQuery).matches)
   useEffect(() => {
@@ -170,20 +172,23 @@ export function RunProgress({ job, error, title, sourceCount, isRevision, compac
         <BuildBackdrop paused={!moving} />
         <div className="hero-copy">
           <p className="build-status"><ActivitySignal moving={moving} />{statusLabels[view.status]}</p>
-          <div aria-live="polite" aria-atomic="true"><h2>{view.heading}</h2></div>
-          <p className="hero-description">{view.description}</p>
+          <div aria-live="polite" aria-atomic="true">
+            <h2 key={view.heading} className="motion-enter">{view.heading}</h2>
+          </div>
+          <p key={view.description} className="hero-description motion-enter">{view.description}</p>
           {view.count && (active || view.status === 'reconnecting') && <div className="test-count">
-            <progress value={view.count.checked} max={view.count.total} aria-label={`Cases scored in ${view.count.pass}`} />
+            <progress className="sr-only" value={view.count.checked} max={view.count.total} aria-label={`Cases scored in ${view.count.pass}`} />
+            <span className="test-track" aria-hidden="true"><span style={{ transform: `scaleX(${view.count.checked / view.count.total})` }} /></span>
             <span>{view.count.checked} of {view.count.total} scored</span>
           </div>}
-          {(view.status === 'ready' || view.status === 'stopped') && <div className="hero-actions">{children}</div>}
+          {(view.status === 'ready' || view.status === 'stopped') && <div className="hero-actions motion-enter">{children}</div>}
         </div>
         {active && !reduced && <button type="button" className="motion-toggle"
           aria-label={paused ? 'Play motion' : 'Pause motion'} title={paused ? 'Play motion' : 'Pause motion'} onClick={() => setPaused(!paused)}>
           {paused ? <Play size={14} /> : <Pause size={14} />}
         </button>}
       </div>
-      <ol className="build-stages" aria-label="Build stages">{view.steps.map(({ state }, i) =>
+      <ol ref={steps} className="build-stages" aria-label="Build stages">{view.steps.map(({ state }, i) =>
         <li key={i} data-status={state === 'complete' ? 'done' : state} aria-current={state === 'current' ? 'step' : undefined}>
           <span className="stage-icon" aria-hidden="true">{state === 'complete' ? <Check size={13} /> : state === 'stopped' ? '!' : <span className="stage-ring" />}</span>
           {i === 1 && view.isRevision ? 'Prepare revision' : stageLabels[i]}<span className="sr-only"> {state}</span>

@@ -56,6 +56,7 @@ export function SourceTray({
   const chooser = useRef(null)
   const [dragging, setDragging] = useState(false)
   const [preview, setPreview] = useState(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [selectionErrors, setSelectionErrors] = useState(null)
   const errors = files === selectionErrors?.files ? selectionErrors.messages : []
   const sizeError = uploadSizeError(files, brief)
@@ -111,24 +112,30 @@ export function SourceTray({
       </div>
       {files.length > 0 && (
         <ul className="document-list" aria-label="Selected source documents">
-          {files.map((file) => (
-            <FileRow key={file.name} name={file.name}>
-              {revision && <span className="document-status">{currentNames.has(file.name.toLowerCase()) ? 'Replace' : 'Add'}</span>}
-              <small>{sourceSizeLabel(file.size)}</small>
-              <Button type="button" variant="ghost" size="xs"
-                aria-label={`${preview === file ? 'Close preview of' : 'Preview'} ${file.name}`}
-                aria-expanded={preview === file}
-                aria-controls={preview === file ? `${id}-preview` : undefined}
-                onClick={() => setPreview(preview === file ? null : file)}>{preview === file ? 'Close preview' : 'Preview'}</Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} disabled={disabled}
-                onClick={() => {
-                  if (preview === file) setPreview(null)
-                  onFiles(files.filter((item) => item !== file))
-                  chooseRef.current?.focus()
-                }}><X aria-hidden="true" /></Button>
-              {preview === file && <SourcePreview file={file} id={`${id}-preview`} />}
-            </FileRow>
-          ))}
+          {files.map((file) => {
+            const expanded = preview === file && previewOpen
+            return (
+              <FileRow key={file.name} name={file.name}>
+                {revision && <span className="document-status">{currentNames.has(file.name.toLowerCase()) ? 'Replace' : 'Add'}</span>}
+                <small>{sourceSizeLabel(file.size)}</small>
+                <Button type="button" variant="ghost" size="xs"
+                  aria-label={`${expanded ? 'Close preview of' : 'Preview'} ${file.name}`}
+                  aria-expanded={expanded}
+                  aria-controls={preview === file ? `${id}-preview` : undefined}
+                  onClick={() => { setPreview(file); setPreviewOpen(!expanded) }}>{expanded ? 'Close preview' : 'Preview'}</Button>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} disabled={disabled}
+                  onClick={() => {
+                    if (preview === file) setPreview(null)
+                    onFiles(files.filter((item) => item !== file))
+                    chooseRef.current?.focus()
+                  }}><X aria-hidden="true" /></Button>
+                {preview === file && <div className="workspace-disclosure local-preview-disclosure" data-expanded={expanded}
+                  inert={!expanded} aria-hidden={!expanded}>
+                  <div className="workspace-disclosure-clip"><SourcePreview file={file} id={`${id}-preview`} /></div>
+                </div>}
+              </FileRow>
+            )
+          })}
         </ul>
       )}
       {sampleSource && !files.some(file => file.name.toLowerCase() === sampleSource.name.toLowerCase()) && (

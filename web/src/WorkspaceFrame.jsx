@@ -3,7 +3,8 @@ import { CircleCheck, Ellipsis, Files, ListChecks, MessageCircle } from 'lucide-
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { MotionTabs } from './MotionTabs.jsx'
+import { Tabs, TabsTrigger } from '@/components/ui/tabs'
 import { Mark } from './Brand.jsx'
 import { WorkspaceChoiceMenu } from './WorkspaceChoiceMenu.jsx'
 import { agentIdentity } from './agent-identity.js'
@@ -141,11 +142,11 @@ export function WorkspaceFrame({
         </div>
         {views && (
           <div className="workspace-navigation workspace-inner">
-            <TabsList variant="line" aria-label="Workspace views">
+            <MotionTabs aria-label="Workspace views">
               {views.chat && <TabsTrigger value="chat"><MessageCircle aria-hidden="true" />Test chat</TabsTrigger>}
               <TabsTrigger value="sources"><Files aria-hidden="true" />Sources</TabsTrigger>
               <TabsTrigger value="overview"><CircleCheck aria-hidden="true" />Build results</TabsTrigger>
-            </TabsList>
+            </MotionTabs>
           </div>
         )}
       </header>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowRight, CircleCheck, Files, MessageCircle, SquarePen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { MotionTabs } from './MotionTabs.jsx'
+import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { LandingBackdrop } from './backdrops.jsx'
 import { Mark } from './Brand.jsx'
 import { PublicSample } from './PublicSample.jsx'
@@ -53,17 +54,25 @@ const screens = [
 ]
 
 function ProductScreenshot({ desktop, desktopHeight, phone, alt, layout, eager = false }) {
-  const [state, setState] = useState('loading')
+  const [loaded, setLoaded] = useState(null)
+  const [failed, setFailed] = useState(null)
+  const state = loaded?.request === desktop ? 'ready' : failed === desktop ? 'failed' : 'loading'
+  const previous = state === 'ready' ? loaded.previous : loaded?.src
   return <div className="landing-window" data-image-state={state} aria-busy={state === 'loading'}
     style={{ '--desktop-image-ratio': `1440 / ${desktopHeight}`, '--phone-image-ratio': `390 / ${phone.height}` }}>
-    <picture>
+    {state !== 'failed' && previous && <img className="landing-previous-shot" src={previous} alt="" aria-hidden="true" />}
+    <picture key={desktop}>
       <source media={phoneMedia} srcSet={phone.src} width="390" height={phone.height} />
       <img src={desktop} width="1440" height={desktopHeight} alt={alt}
         loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'auto' : 'async'}
         fetchPriority={eager ? 'high' : 'auto'}
-        onLoad={() => setState('ready')} onError={() => setState('failed')} />
+        onLoad={(event) => {
+          const src = event.currentTarget.currentSrc
+          setLoaded((prior) => ({ request: desktop, src, previous: prior?.request !== desktop ? prior?.src : prior.previous }))
+        }}
+        onError={() => setFailed(desktop)} />
     </picture>
-    {state === 'loading' && <div className="landing-image-skeleton" data-layout={layout} aria-hidden="true">
+    {state === 'loading' && !loaded && <div className="landing-image-skeleton" data-layout={layout} aria-hidden="true">
       <SkeletonLines className="landing-skeleton-sidebar" widths={[78, 66, 81]} />
       <div className="landing-skeleton-content">
         <SkeletonBlock width="34%" height="10px" />
@@ -106,7 +115,7 @@ export function Landing({ access, canBuild, dark }) {
             </div>
           </div>
           <figure className="landing-feature landing-in">
-            <ProductScreenshot key={tone} desktop={heroImage} desktopHeight={720} layout="chat"
+            <ProductScreenshot desktop={heroImage} desktopHeight={720} layout="chat"
               phone={{ src: dark ? phoneHero : phoneHeroLight, height: 556 }} alt={screens[3].alt} eager />
             <figcaption>Paperbridge Library in ForgeAI’s test chat</figcaption>
           </figure>
@@ -115,11 +124,11 @@ export function Landing({ access, canBuild, dark }) {
         <section className="landing-section" id="forge-how" aria-labelledby="landing-workflow">
           <h2 id="landing-workflow">From brief to tested agent.</h2>
           <Tabs defaultValue="build" className="landing-workflow">
-            <TabsList variant="line" aria-label="ForgeAI workflow">
+            <MotionTabs aria-label="ForgeAI workflow">
               {screens.map(({ id, label, Icon }) => (
                 <TabsTrigger key={id} value={id}><Icon aria-hidden="true" />{label}</TabsTrigger>
               ))}
-            </TabsList>
+            </MotionTabs>
             {screens.map(({ id, label, image, lightImage, phone, title, detail, height = 900, alt }) => {
               const screenshot = dark ? image : lightImage
               const phoneImage = phone[tone]
@@ -131,7 +140,7 @@ export function Landing({ access, canBuild, dark }) {
                     <a className="landing-desktop-only" href={screenshot} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
                     <a className="landing-phone-only" href={phoneImage} target="_blank" rel="noreferrer">View {label.toLowerCase()} screenshot <ArrowRight size={14} aria-hidden="true" /></a>
                   </div>
-                  <ProductScreenshot key={tone} desktop={screenshot} desktopHeight={height} layout={id}
+                  <ProductScreenshot desktop={screenshot} desktopHeight={height} layout={id}
                     phone={{ src: phoneImage, height: phone.height }} alt={alt} />
                 </TabsContent>
               )
