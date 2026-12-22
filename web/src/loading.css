@@ -66,7 +66,6 @@
 .build-monitor .source-evidence-placeholder { padding-top: 12px; border-top: 1px solid var(--run-edge); }
 .sample-loading-answer .skeleton-lines { gap: 12px; margin-top: 13px; }
 .sample-loading-source .skeleton-lines { margin-top: 8px; }
-.forge-disclosure-body { animation: forge-content-in 200ms ease-out both; }
 
 @media (max-width: 740px) { .landing-image-skeleton { inset: 4px; } }
 @media (max-width: 700px) {
@@ -77,5 +76,5 @@
   .first-look .fl-demo-skeleton .fl-demo-foot { min-height: 50px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-block::after, .forge-reveal, .forge-disclosure-body, .landing-window[data-image-state=ready] img, .auth-google-target[data-visible=true] { animation: none; }
+  .skeleton-block::after, .forge-reveal, .landing-window[data-image-state=ready] img, .auth-google-target[data-visible=true] { animation: none; }
 }

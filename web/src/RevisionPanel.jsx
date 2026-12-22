@@ -1,8 +1,10 @@
+import { CalendarClock, FileDiff, ListChecks, ReceiptText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useRef, useState } from 'react'
 import { SourceTray } from './SourceTray.jsx'
 import { UploadStatus } from './UploadStatus.jsx'
+import { WorkspaceDisclosure } from './WorkspaceDisclosure.jsx'
 import { uploadSizeError } from './build-inputs.js'
 import { caseTarget } from './run-next-action.js'
 import branchHours from '../../examples/library/updates/branch-hours.md?raw'
@@ -83,20 +85,19 @@ function RevisionSummary({ revision, job }) {
       <RevisionList heading="Newly supported topics" items={revision.newly_supported_topics} />
       <RevisionList heading="Topics that lost support" items={revision.lost_supported_topics} />
       {expectations.length > 0 && (
-        <details>
-          <summary>Changed test expectations ({expectations.length})</summary>
+        <WorkspaceDisclosure icon={FileDiff} label="Changed test expectations" meta={expectations.length}>
           <ul>
             {expectations.map(([id, change]) => (
               <li key={id}>
-                <strong>{change.topic}</strong>. {expectedBehavior[change.before_expected_status]} → {expectedBehavior[change.after_expected_status]}. {change.verified ? 'Verified' : 'Needs verification'}.
+                <strong>{change.topic}</strong>
+                <p>{expectedBehavior[change.before_expected_status]} → {expectedBehavior[change.after_expected_status]} · {change.verified ? 'Verified' : 'Needs verification'}</p>
               </li>
             ))}
           </ul>
-        </details>
+        </WorkspaceDisclosure>
       )}
       {revision.new_evidence_checks?.length > 0 && (
-        <details>
-          <summary>New evidence checks ({revision.new_evidence_checks.length})</summary>
+        <WorkspaceDisclosure icon={ListChecks} label="New evidence checks" meta={revision.new_evidence_checks.length}>
           {revision.new_evidence_checks.map((check) => (
             <article key={check.case_id} id={caseTarget('source', check.case_id)} tabIndex={-1}>
               <h3>{check.question}</h3>
@@ -104,11 +105,11 @@ function RevisionSummary({ revision, job }) {
               {check.response?.text && <p>{check.response.text}</p>}
             </article>
           ))}
-        </details>
+        </WorkspaceDisclosure>
       )}
       {revision.schedule_verification_failures?.length > 0 && (
-        <details>
-          <summary>Opening-hours checks that need review</summary>
+        <WorkspaceDisclosure icon={CalendarClock} label="Opening-hours checks that need review"
+          meta={revision.schedule_verification_failures.length}>
           {revision.schedule_verification_failures.map((check) => (
             <article key={check.case_id} id={caseTarget('schedule', check.case_id)} tabIndex={-1}>
               <h3>{check.question}</h3>
@@ -116,11 +117,10 @@ function RevisionSummary({ revision, job }) {
               {check.response?.text && <p>{check.response.text}</p>}
             </article>
           ))}
-        </details>
+        </WorkspaceDisclosure>
       )}
       {changedQuotes.length > 0 && (
-        <details>
-          <summary>Changed catalogue quotes ({changedQuotes.length})</summary>
+        <WorkspaceDisclosure icon={ReceiptText} label="Changed catalogue quotes" meta={changedQuotes.length}>
           {changedQuotes.map(([id, impact]) => (
             <article key={id}>
               <h3>{questions.get(id) || impact.after?.[0]?.part_number || id}</h3>
@@ -128,7 +128,7 @@ function RevisionSummary({ revision, job }) {
               {impact.after_response?.text && <p><strong>After</strong>{'\n'}{impact.after_response.text}</p>}
             </article>
           ))}
-        </details>
+        </WorkspaceDisclosure>
       )}
       <RevisionCases heading="Previously passing cases that now fail" ids={revision.regressions} questions={questions} />
       <RevisionCases heading="Cases that lost a verdict" ids={revision.newly_unscored} questions={questions} />

@@ -43,7 +43,6 @@ function ChatCitation({ source, indexed, loadPreview }) {
 
 function ChatTurn({ question, answer, title, sources, loadPreview, clarificationChoices, failure, onRetry, disabled }) {
   const [copyState, setCopyState] = useState('idle')
-  const isNewTurn = useRef(!answer).current
   const hasSources = Boolean(answer?.citations.length)
   const status = !answer ? 'Checking the sources' : answer.status === 'clarify' ? 'Clarification needed' :
     answer.status === 'refuse' ? 'Outside scope' : hasSources ? 'Source cited' : ''
@@ -60,7 +59,7 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
   }
 
   return (
-    <article className="chat-turn" data-new-turn={isNewTurn} aria-label={answer || failure ? undefined : 'Question being answered'}>
+    <article className="chat-turn" aria-label={answer || failure ? undefined : 'Question being answered'}>
       <p className="chat-question">{question}</p>
       {failure ? <div className="chat-failure motion-enter" role="alert">
         <CircleAlert size={17} aria-hidden="true" />
@@ -72,10 +71,10 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
         <span className="chat-avatar"><Mark size={17} /></span>
         <div className="chat-response-body">
           <div className="chat-response-label"><strong>{title}</strong>
-            {status && <span role={answer ? undefined : 'status'}>{status}</span>}
+            {status && <span key={status} role={answer ? undefined : 'status'}>{status}</span>}
           </div>
           {!answer ? <SkeletonLines className="chat-reply-skeleton" widths={[84, 93, 66]} /> : (
-            <div className={isNewTurn ? 'chat-arrived motion-enter' : 'chat-arrived'}>
+            <div className="chat-arrived">
               <div className="chat-reply">{answer.text.split(/\n\n+/).map((paragraph, paragraphIndex) => (
                 <p key={paragraphIndex}>{paragraph.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
                   index % 2 ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</p>
@@ -110,26 +109,53 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
   )
 }
 
-export function AgentChat({
-  turns, job, expired, draft, onDraft, questionInput, onSubmit, onAsk, onStop, disabled, pendingText, refilling, failure, loadPreview,
-  title, dark, sourceCount, onSources, loading,
-}) {
-  const answering = Boolean(pendingText)
-  const empty = !loading && !expired && !turns.length && !answering && !failure
-  const lastAnswer = turns.at(-1)?.answer
-  const displayTitle = agentIdentity(title).title
-  const selection = selectSuggestions(job?.suggested_questions || [], turns)
-  const suggestions = lastAnswer?.status === 'clarify' ? [] : selection.visible
+// Clear completed or cancelled entrances so a motion preference change
+// cannot replay the conversation. The loading shimmer runs independently.
+function animateTurn(turn, phase) {
+  turn.dataset[phase] = ''
+  const entrances = turn.getAnimations({ subtree: true })
+    .filter(animation => animation.animationName?.startsWith('chat-') && animation.effect.getTiming().iterations === 1)
+  Promise.allSettled(entrances.map(animation => animation.finished)).then(() => delete turn.dataset[phase])
+}
+
+function useChatFlow(count, pendingText, failure, loading) {
   const transcript = useRef(null)
-  const form = useRef(null)
+  const thread = useRef(null)
   const followLatest = useRef(true)
+  const previous = useRef({ pendingText, failure, count })
+  const shift = useRef(null)
   const [away, setAway] = useState(false)
 
   useLayoutEffect(() => {
     const messages = transcript.current
-    if (answering) followLatest.current = true
-    if (messages && followLatest.current) messages.scrollTop = messages.scrollHeight
-  }, [turns.length, answering, failure, loading])
+    const list = thread.current
+    const prior = previous.current
+    const started = pendingText && pendingText !== prior.pendingText
+    const received = prior.pendingText && !pendingText && count > prior.count
+    previous.current = { pendingText, failure, count }
+    if (started) followLatest.current = true
+    if (!messages || !followLatest.current) return
+
+    // Anchor immediately, then ease the visible distance. A quick reply can
+    // interrupt the send animation, so measure its current position first.
+    const moving = list && (started || received) && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    const before = moving && list.getBoundingClientRect().top
+    shift.current?.cancel()
+    const latest = list?.lastElementChild
+    // Keep the beginning of a long reply in view.
+    const response = received && latest?.querySelector('.chat-response')
+    messages.scrollTop = response
+      ? messages.scrollTop + response.getBoundingClientRect().top - messages.getBoundingClientRect().top - 20
+      : messages.scrollHeight
+    if (!moving) return
+    const distance = Math.min(before - list.getBoundingClientRect().top, messages.clientHeight / 2)
+    if (distance > 1) {
+      shift.current = list.animate([{ transform: `translateY(${distance}px)` }, { transform: 'none' }],
+        { duration: 280, easing: 'cubic-bezier(.22,.72,.18,1)' })
+    }
+    if (received) animateTurn(latest, 'received')
+    else if (pendingText !== prior.failure?.input.text.trim()) animateTurn(latest, 'sent')
+  }, [count, pendingText, failure, loading])
 
   useLayoutEffect(() => {
     const messages = transcript.current
@@ -146,6 +172,22 @@ export function AgentChat({
     setAway(!followLatest.current)
     element.dataset.scrollAbove = element.scrollTop > 2
   }
+
+  return { transcript, thread, away, onScroll }
+}
+
+export function AgentChat({
+  turns, job, expired, draft, onDraft, questionInput, onSubmit, onAsk, onStop, disabled, pendingText, refilling, failure, loadPreview,
+  title, dark, sourceCount, onSources, loading,
+}) {
+  const answering = Boolean(pendingText)
+  const empty = !loading && !expired && !turns.length && !answering && !failure
+  const lastAnswer = turns.at(-1)?.answer
+  const displayTitle = agentIdentity(title).title
+  const selection = selectSuggestions(job?.suggested_questions || [], turns)
+  const suggestions = lastAnswer?.status === 'clarify' ? [] : selection.visible
+  const form = useRef(null)
+  const { transcript, thread, away, onScroll } = useChatFlow(turns.length, pendingText, failure, loading)
 
   const suggestionsRow = suggestions.length > 0 && !failure && (
     <div className="chat-actions" aria-label="Suggested questions" data-awaiting={answering} inert={answering}>
@@ -167,7 +209,7 @@ export function AgentChat({
     )
 
   const inFlight = answering || failure
-  const displayedTurns = inFlight ? [...turns, { question: answering ? pendingText : failure.input.text }] : turns
+  const displayedTurns = inFlight ? [...turns, { question: answering ? pendingText : failure.input.text.trim() }] : turns
 
   return (
     <section className="chat-column" data-empty={empty} data-loading={loading ? 'chat' : undefined}
@@ -175,10 +217,14 @@ export function AgentChat({
       {loading && <LoadingStatus>Opening test chat…</LoadingStatus>}
       {empty && <GhostFibersBackdrop dark={dark} />}
       <div className="chat-flow" ref={transcript} role="log" aria-label="Conversation" onScroll={onScroll}>
-        {displayedTurns.map(({ question, answer }, index) => <ChatTurn key={index} question={question} answer={answer} title={displayTitle}
-          sources={job?.requirements?.sources ?? []} loadPreview={loadPreview}
-          failure={!answer && !answering ? failure : null} onRetry={onAsk} disabled={disabled}
-          clarificationChoices={index === turns.length - 1 ? clarificationChoices : null} />)}
+        {displayedTurns.length > 0 && <div className="chat-thread-clip">
+          <div className="chat-thread" ref={thread}>
+            {displayedTurns.map(({ question, answer }, index) => <ChatTurn key={`${index}:${question}`} question={question} answer={answer} title={displayTitle}
+              sources={job?.requirements?.sources ?? []} loadPreview={loadPreview}
+              failure={!answer && !answering ? failure : null} onRetry={onAsk} disabled={disabled}
+              clarificationChoices={index === turns.length - 1 ? clarificationChoices : null} />)}
+          </div>
+        </div>}
         {loading && !turns.length && <div className="chat-pane-skeleton" aria-hidden="true">
           <SkeletonBlock className="chat-question" width="55%" height="38px" radius="16px" />
           <div className="chat-response">
@@ -205,7 +251,7 @@ export function AgentChat({
           {refilling && selection.unusedCount < SUGGESTION_SLOTS && <p className="chat-answering" role="status">Finding more questions from your files…</p>}
           <form ref={form} className="composer" onSubmit={onSubmit}>
             <InputGroup className="chat-composer">
-              <InputGroupTextarea id="question" ref={questionInput} rows={1} value={draft.text} maxLength={2000}
+              <InputGroupTextarea id="question" ref={questionInput} rows={1} value={answering ? '' : draft.text} maxLength={2000}
                 aria-label="Ask a question" aria-describedby="question-format" placeholder="Ask about your source documents…"
                 onChange={(event) => onDraft({
                   text: event.target.value,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronRight, CircleAlert, Clock3, Info, Pause, Play } from 'lucide-react'
+import { Check, ChevronRight, CircleAlert, Clock3, Copy, Info, Pause, Play, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { BuildBackdrop } from './backdrops.jsx'
 import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
 import { formatRunTime, runPresentation } from './run-progress.js'
@@ -49,25 +49,42 @@ function WaitNotice({ status, origin }) {
 function DetailSheet({ label, title, description, children }) {
   return <Sheet>
     <SheetTrigger asChild><button className="detail-action" type="button">{label}<ChevronRight size={12} aria-hidden="true" /></button></SheetTrigger>
-    <SheetContent className="build-detail-sheet">
-      <SheetTitle>{title}</SheetTitle>
-      <SheetDescription>{description}</SheetDescription>
-      {children}
+    <SheetContent className="build-detail-sheet" showCloseButton={false}>
+      <SheetHeader>
+        <SheetTitle>{title}</SheetTitle>
+        <SheetClose asChild>
+          <Button type="button" variant="ghost" size="icon" aria-label="Close"><X aria-hidden="true" /></Button>
+        </SheetClose>
+        <SheetDescription>{description}</SheetDescription>
+      </SheetHeader>
+      <div className="build-detail-body">{children}</div>
     </SheetContent>
   </Sheet>
 }
 
 function RawEvents({ events }) {
   const [copyStatus, setCopyStatus] = useState('')
+  useEffect(() => {
+    if (copyStatus !== 'Copied') return
+    const timer = setTimeout(() => setCopyStatus(''), 2200)
+    return () => clearTimeout(timer)
+  }, [copyStatus])
   async function copy() {
     try { await navigator.clipboard.writeText(events.join('\n')); setCopyStatus('Copied') }
     catch { setCopyStatus('Select the event text to copy it.') }
   }
-  if (!events.length) return <p>No raw events are available for this run.</p>
-  return <><div className="event-actions">
-    <Button type="button" size="sm" variant="outline" onClick={copy}>{copyStatus === 'Copied' ? 'Copied' : 'Copy events'}</Button>
-    <span role="status" className={copyStatus === 'Copied' ? 'sr-only' : undefined}>{copyStatus}</span>
-  </div><ol className="event-list">{events.map((event, index) => <li key={index}>{event}</li>)}</ol></>
+  return <section className="raw-events">
+    <div className="event-actions">
+      <h3 className="detail-section-heading">Raw events</h3>
+      {events.length > 0 && <Button type="button" size="sm" variant="outline" onClick={copy}>
+        {copyStatus === 'Copied' ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy events</>}
+      </Button>}
+    </div>
+    <span role="status" className={!copyStatus || copyStatus === 'Copied' ? 'sr-only' : undefined}>{copyStatus}</span>
+    {events.length > 0
+      ? <ol className="event-list">{events.map((event, index) => <li key={index}>{event}</li>)}</ol>
+      : <p>No raw events are available for this run.</p>}
+  </section>
 }
 
 function ActivitySignal({ moving }) {
@@ -80,10 +97,9 @@ function ActivityCard({ view, events, moving, runDetails }) {
   return <section className="detail-card" aria-label="Progress log">
     <div className="detail-heading"><h2>Progress log</h2>
       <DetailSheet label="Technical details" title="Technical details" description={runDetails
-        ? 'Review the run report, evaluation artifacts, and progress events.'
+        ? 'Run status, evaluation files and progress events.'
         : 'The latest raw events recorded for this run, in order.'}>
         {runDetails}
-        {runDetails && <h3 className="raw-event-heading">Raw events</h3>}
         {pending ? <div aria-busy="true"><LoadingStatus>Waiting for the first build event…</LoadingStatus>
           <SkeletonLines widths={[72, 89, 59]} />
         </div> : <RawEvents events={events} />}
@@ -124,7 +140,7 @@ function SourceCard({ job, sourceCount, readiness }) {
     : working ? sourceCount ? `Checking ${sourceCount} source ${sourceCount === 1 ? 'file' : 'files'}` : 'Checking source files' : 'Source checks unavailable'
   return <section className="detail-card" aria-label="Source readiness">
     <div className="detail-heading"><h2>Source readiness</h2>
-      {readiness && <DetailSheet label="View source details" title="Source readiness" description="Indexed files, file checks and supporting evidence for your brief.">{readiness}</DetailSheet>}
+      {readiness && <DetailSheet label="View source details" title="Source readiness" description="Indexed files, file checks and supporting evidence.">{readiness}</DetailSheet>}
     </div>
     {pendingFiles ? <div className="source-summary" aria-busy="true">
       <LoadingStatus>{summary}…</LoadingStatus>

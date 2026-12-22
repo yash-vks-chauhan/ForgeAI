@@ -1,6 +1,7 @@
-import { ArrowRight, ChevronDown, ChevronRight, CircleAlert, CircleCheck, FileText, ListChecks, Plus, UploadCloud } from 'lucide-react'
+import { ArrowRight, ChevronRight, CircleAlert, CircleCheck, FileQuestionMark, FileText, ListChecks, Plus, UploadCloud } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SourceReader, sourceFormat } from './IndexedPreview.jsx'
+import { WorkspaceDisclosure } from './WorkspaceDisclosure.jsx'
 import readinessArt from '../design/forgeai-readiness-documents.webp'
 
 function IndexedDocuments({ sources, topics, loadPreview }) {
@@ -46,11 +47,8 @@ function FileChecks({ duplicates, pdfIssues, skipped }) {
     ['Other skipped files', skipped.length],
   ]
   return (
-    <details className="workspace-file-checks">
-      <summary>
-        <ListChecks size={15} aria-hidden="true" /><strong>File checks</strong>
-        <span>{issueCount ? `${issueCount} to review` : 'No issues'}</span><ChevronDown size={14} aria-hidden="true" />
-      </summary>
+    <WorkspaceDisclosure className="workspace-file-checks" icon={ListChecks} label="File checks"
+      meta={issueCount ? `${issueCount} to review` : 'No issues'}>
       <div className="workspace-file-check-details">
         <dl>{counts.map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
         {duplicates.length > 0 && <>
@@ -70,7 +68,23 @@ function FileChecks({ duplicates, pdfIssues, skipped }) {
           ))}</ul>
         </>}
       </div>
-    </details>
+    </WorkspaceDisclosure>
+  )
+}
+
+function EvidenceTopics({ gaps }) {
+  return (
+    <div className="workspace-disclosure-group" role="group" aria-label="Topics that need evidence">
+      {gaps.map(({ topic, reason, evidence_requested }) => (
+        <WorkspaceDisclosure key={topic} className="coverage-item" icon={FileQuestionMark} label={topic}>
+          <div className="coverage-guidance">
+            {reason && <p>{reason}</p>}
+            {evidence_requested && <div><h4>What to add</h4><p>{evidence_requested}</p></div>}
+            {!reason && !evidence_requested && <p>Add a source that covers this topic.</p>}
+          </div>
+        </WorkspaceDisclosure>
+      ))}
+    </div>
   )
 }
 
@@ -95,7 +109,7 @@ export function DocumentReadiness({ report, sources = [], topics = [], onUpdate,
           <Plus aria-hidden="true" />Update sources
         </Button>}
       </div>}
-      {!embedded && noSources ? <div className="workspace-pane-empty">
+      {!embedded && noSources && !hasGaps ? <div className="workspace-pane-empty">
         <img src={readinessArt} width="105" height="91" alt="" />
         <h3>{onUpdate ? 'Add your first source' : 'No indexed source documents'}</h3>
         <p>{onUpdate ? 'Upload policies, reference files, or a catalogue to give the agent something to cite.'
@@ -103,39 +117,31 @@ export function DocumentReadiness({ report, sources = [], topics = [], onUpdate,
         {onUpdate && <Button type="button" onClick={onUpdate} disabled={updatingDisabled}>
           <UploadCloud aria-hidden="true" />Choose files
         </Button>}
-      </div> : (hasGaps || coverageReviewed) && <div className="workspace-coverage">
-        <div>
-          <span className="coverage-status">
-            {hasGaps ? <CircleAlert aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
-            {hasGaps ? 'Evidence needed' : 'Coverage reviewed'}
-          </span>
-          <h3>{gap?.topic ?? (hasGaps ? 'Source coverage needs review' : 'No evidence gaps flagged')}</h3>
-          <p>{gap ? gap.evidence_requested || gap.reason : hasGaps
-            ? `Add evidence for ${gaps.length} topics in the brief.`
-            : 'The coverage review found supporting evidence for the topics in this brief.'}</p>
-          {hasGaps && onUpdate && <button type="button" className="workspace-coverage-action"
-            onClick={onUpdate} disabled={updatingDisabled}>
-            {gap && /branch.*(?:hours|schedule)/i.test(gap.topic) ? 'Add branch schedule' : 'Add supporting source'}
-            <ArrowRight size={15} aria-hidden="true" />
-          </button>}
+      </div> : (hasGaps || coverageReviewed) && <section className="workspace-coverage">
+        <div className="coverage-summary">
+          <div>
+            <span className="coverage-status">
+              {hasGaps ? <CircleAlert aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
+              {gap ? 'Evidence needed' : hasGaps ? 'Source coverage' : 'Coverage reviewed'}
+            </span>
+            <h3>{gap?.topic ?? (hasGaps ? `${gaps.length} topics need evidence` : 'No evidence gaps flagged')}</h3>
+            {gap && <p>{gap.evidence_requested || gap.reason}</p>}
+            {!hasGaps && <p>The coverage review found supporting evidence for the topics in this brief.</p>}
+            {hasGaps && onUpdate && <button type="button" className="workspace-coverage-action"
+              onClick={onUpdate} disabled={updatingDisabled}>
+              {gap && /branch.*(?:hours|schedule)/i.test(gap.topic) ? 'Add branch schedule' : 'Add supporting source'}
+              <ArrowRight size={15} aria-hidden="true" />
+            </button>}
+          </div>
+          {!embedded && <img src={readinessArt} width={131} height={120} alt="" />}
         </div>
-        {!embedded && <img src={readinessArt} width={131} height={120} alt="" />}
-      </div>}
+        {gaps.length > 1 && <EvidenceTopics gaps={gaps} />}
+      </section>}
       {sources.length > 0 && <IndexedDocuments sources={sources} topics={topics} loadPreview={loadPreview} />}
-      {Number.isInteger(usableFiles) && !sources.length && (embedded || !noSources) &&
+      {Number.isInteger(usableFiles) && !sources.length && (embedded || !noSources || hasGaps) &&
         <p>{usableFiles} {usableFiles === 1 ? 'file' : 'files'} usable for indexing.</p>}
       {!report && !sources.length && !hasGaps && <p>Source details are unavailable for this run.</p>}
       {report && <FileChecks duplicates={duplicates} pdfIssues={pdfIssues} skipped={skipped} />}
-      {gaps.length > 1 && <>
-        <h3>Topics that need evidence</h3>
-        {gaps.map(({ topic, reason, evidence_requested }) => (
-          <details key={topic} className="coverage-item">
-            <summary>{topic}</summary>
-            <p>{reason}</p>
-            {evidence_requested && <p>{evidence_requested}</p>}
-          </details>
-        ))}
-      </>}
       {report && !coverageReviewed && <p>Coverage of the requested topics has yet to be reviewed.</p>}
     </section>
   )

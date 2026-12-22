@@ -36,8 +36,10 @@ function SourceRowsSkeleton() {
 
 function CoverageSkeleton() {
   return <div className="workspace-coverage" aria-hidden="true">
-    <SkeletonLines className="skeleton-row-copy" widths={[34, 55, 66, 58]} />
-    <SkeletonBlock width="min(18vw, 80px)" height="clamp(51px, 10vw, 73px)" radius="12px" className="coverage-skeleton-art" />
+    <div className="coverage-summary">
+      <SkeletonLines className="skeleton-row-copy" widths={[34, 55, 66, 58]} />
+      <SkeletonBlock width="min(18vw, 80px)" height="clamp(51px, 10vw, 73px)" radius="12px" className="coverage-skeleton-art" />
+    </div>
   </div>
 }
 

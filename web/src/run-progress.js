@@ -118,7 +118,7 @@ export function buildProgress(job, pollError, revision = false) {
   }
 }
 
-const stopLabels = {
+export const stopLabels = {
   quality_target: 'Quality target met',
   no_improvement: 'Best available candidate selected',
   no_targeted_repair: 'No targeted repair available',

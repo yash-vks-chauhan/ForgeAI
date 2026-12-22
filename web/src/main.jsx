@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TabsContent } from '@/components/ui/tabs'
 import { Header } from './Brand.jsx'
 import { WorkspaceFrame } from './WorkspaceFrame.jsx'
+import { WorkspaceDisclosure } from './WorkspaceDisclosure.jsx'
 import { BuildResults } from './BuildResults.jsx'
 import { DocumentReadiness } from './DocumentReadiness.jsx'
 import { RecoveryNotice } from './RecoveryNotice.jsx'
@@ -764,8 +766,7 @@ function App({
   }
 
   const reviewerAccess = reviewerRequired && (
-    <details className="reviewer-access" open={!authorized}>
-      <summary>Reviewer access</summary>
+    <WorkspaceDisclosure className="reviewer-access" icon={KeyRound} label="Reviewer access" open={!authorized}>
       <form onSubmit={resumeHistory}>
         <label htmlFor="reviewer-token">Reviewer access token</label>
         <div className="reviewer-controls">
@@ -777,7 +778,7 @@ function App({
         {!authorized && <small>Use your reviewer token to build or reopen saved agents on this site.</small>}
         {onGoogleAccess && <Button type="button" variant="outline" onClick={onGoogleAccess}>Use Google sign-in</Button>}
       </form>
-    </details>
+    </WorkspaceDisclosure>
   )
   const statusAlerts = (
     <>
