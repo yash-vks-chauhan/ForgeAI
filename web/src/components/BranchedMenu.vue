@@ -1,7 +1,7 @@
 <!-- Adapted from Vue Bits BranchedMenu by David Haz. See web/public/assets/vue-bits-license.txt. -->
 <script setup lang="ts">
 import { HugeiconsIcon, type IconArray } from '@hugeicons/vue'
-import { computed, onMounted, onUnmounted, ref, watch, type CSSProperties } from 'vue'
+import { ref, watch, type CSSProperties } from 'vue'
 
 type BranchRow = { value: string; label: string; title: string; icon?: IconArray }
 type BranchGroup = BranchRow & { status?: string; children: BranchRow[] }
@@ -21,7 +21,6 @@ const rowHeight = 36
 const indent = 40
 const trunk = 14
 const curve = 10
-const markerHeight = 16
 const endX = indent - 8
 const branchY = (index: number) => padding + index * rowHeight + rowHeight / 2
 const arc = (index: number) => `A ${curve} ${curve} 0 0 0 ${trunk + curve} ${branchY(index)} H ${endX}`
@@ -36,36 +35,6 @@ function defaultGroup() {
 
 const first = defaultGroup()
 const open = ref(new Set(first ? [first.value] : []))
-const nav = ref<HTMLElement | null>(null)
-const marker = ref<HTMLElement | null>(null)
-const headings = new Map<string, HTMLElement>()
-let observer: ResizeObserver | null = null
-
-const markedGroup = computed(() => {
-  const group = props.items.find(item => item.value === props.activeGroup)
-  return group && (open.value.has(group.value) || props.active === group.value) ? group.value : null
-})
-
-function placeMarker(glide = true) {
-  const line = marker.value
-  if (!line) return
-  const group = markedGroup.value && headings.get(markedGroup.value)
-  if (!glide) line.style.transition = 'none'
-  if (group) line.style.top = `${group.offsetTop + (group.offsetHeight - markerHeight) / 2}px`
-  line.toggleAttribute('data-on', Boolean(group))
-  if (!glide) {
-    void line.offsetHeight
-    line.style.transition = ''
-  }
-}
-
-onMounted(() => {
-  placeMarker(false)
-  observer = new ResizeObserver(() => placeMarker(false))
-  if (nav.value) observer.observe(nav.value)
-})
-onUnmounted(() => observer?.disconnect())
-watch([markedGroup, () => props.items], () => placeMarker(), { flush: 'post' })
 watch(() => [props.activeGroup, props.active], ([value]) => {
   if (value && props.items.some(item => item.value === value && item.children.length)) {
     open.value = new Set([...open.value, value])
@@ -83,11 +52,6 @@ function toggle(item: BranchGroup) {
   open.value = next
 }
 
-function rememberHeading(value: string, element: unknown) {
-  if (element instanceof HTMLElement) headings.set(value, element)
-  else headings.delete(value)
-}
-
 function setHost(value: string, element: unknown) {
   emit('host', value, element instanceof HTMLElement ? element : null)
 }
@@ -98,10 +62,9 @@ const layout = {
 </script>
 
 <template>
-  <div ref="nav" class="branched-menu" aria-label="Agent chats" role="group" :style="layout">
-    <span ref="marker" class="bm-active-marker" aria-hidden="true" />
+  <div class="branched-menu" aria-label="Agent chats" role="group" :style="layout">
     <div v-for="item in items" :key="item.value" class="bm-group" :data-open="open.has(item.value)">
-      <div :ref="element => rememberHeading(item.value, element)" class="bm-row bm-heading-row">
+      <div class="bm-row bm-heading-row">
         <button
           type="button" class="bm-heading" :title="item.title"
           :aria-expanded="item.children.length ? open.has(item.value) : undefined"

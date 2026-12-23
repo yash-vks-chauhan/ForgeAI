@@ -1,23 +1,24 @@
-import { CircleAlert, CloudUpload, FileCheck2 } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { Progress } from '@/components/ui/progress'
-import { SkeletonBlock } from './LoadingSkeleton.jsx'
 
-export function UploadStatus({ upload }) {
+export function UploadStatus({ upload, fileCount }) {
   if (!upload) return null
-  const failed = upload.phase === 'failed'
-  const sent = upload.phase === 'starting'
-  const Icon = failed ? CircleAlert : sent ? FileCheck2 : CloudUpload
-  const title = failed ? 'Couldn’t start the build' : sent ? 'Waiting for ForgeAI to start' : 'Sending source files'
+  if (upload.phase === 'failed') {
+    return <div className="upload-state upload-failure motion-enter" role="alert" data-phase="failed">
+      <CircleAlert size={16} aria-hidden="true" /><p>{upload.error}</p>
+    </div>
+  }
+  const starting = upload.phase === 'starting'
+  const progress = !starting && Number.isFinite(upload.progress) ? upload.progress : null
+  const title = starting ? 'Files sent. Starting your build…'
+    : fileCount ? `Uploading ${fileCount} ${fileCount === 1 ? 'file' : 'files'}…` : 'Sending source files…'
   return (
     <div className="upload-state motion-enter" data-phase={upload.phase}>
-      <span className="upload-state-icon"><Icon aria-hidden="true" /></span>
-      <div>
-        <p role={failed ? 'alert' : 'status'}><strong key={title} className="motion-enter">{title}</strong></p>
-        <p>{failed ? upload.error : sent ? 'The upload was sent. ForgeAI is confirming your run.' : 'Keep this page open while your files are sent.'}</p>
-        {!failed && (sent || upload.progress == null
-          ? <SkeletonBlock className="source-upload-skeleton" height="3px" radius="999px" />
-          : <Progress value={upload.progress} aria-label="Source upload progress" />)}
+      <div className="upload-label">
+        <strong role="status">{title}</strong>
+        {progress != null && <span aria-hidden="true">{progress}%</span>}
       </div>
+      <Progress value={progress} aria-label={starting ? 'Starting your build' : 'Source upload progress'} />
     </div>
   )
 }

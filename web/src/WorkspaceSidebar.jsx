@@ -1,8 +1,9 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, Ellipsis, ListChecks, LogOut, MessageCircle, Moon, Pencil, Plus, Sun, Trash2, UserRound } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { WorkspaceMenu } from './WorkspaceChoiceMenu.jsx'
+import { WorkspaceDialogContent as DialogContent } from './WorkspaceDialogContent.jsx'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarProvider } from '@/components/ui/sidebar'
 import { Message01Icon } from '@hugeicons/core-free-icons'
 import { Mark } from './Brand.jsx'
@@ -80,20 +81,17 @@ function HistoryOptions({ kind, title, onRename, onDelete, onNewChat, onBuildRes
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button ref={optionsButton} type="button" size="icon-xs" variant="ghost" className="history-options-toggle"
-            aria-label={`${kindName} options for ${title}`}><Ellipsis aria-hidden="true" /></Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="workspace-menu" align="end">
-          {kind === 'agent' && <>
-            <DropdownMenuItem disabled={!onNewChat} onSelect={onNewChat}><MessageCircle aria-hidden="true" />New chat</DropdownMenuItem>
-            <DropdownMenuItem onSelect={onBuildResults}><ListChecks aria-hidden="true" />Build results</DropdownMenuItem>
-          </>}
-          <DropdownMenuItem disabled={!onRename} onSelect={() => selectPanel('rename')}><Pencil aria-hidden="true" />Rename {kind}</DropdownMenuItem>
-          <DropdownMenuItem disabled={!onDelete} onSelect={() => selectPanel('delete')}><Trash2 aria-hidden="true" />Delete {kind}</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <WorkspaceMenu label={kindName + ' options'}
+        trigger={<Button ref={optionsButton} type="button" size="icon-xs" variant="ghost" className="history-options-toggle"
+          aria-label={`${kindName} options for ${title}`}><Ellipsis aria-hidden="true" /></Button>}
+        items={[
+          ...(kind === 'agent' ? [
+            { text: 'New chat', icon: MessageCircle, disabled: !onNewChat, action: onNewChat },
+            { text: 'Build results', icon: ListChecks, action: onBuildResults },
+          ] : []),
+          { text: 'Rename ' + kind, icon: Pencil, disabled: !onRename, action: () => selectPanel('rename') },
+          { text: 'Delete ' + kind, icon: Trash2, disabled: !onDelete, action: () => selectPanel('delete') },
+        ]} />
       <Dialog open={Boolean(panel)} onOpenChange={(open) => { if (!open && !pending) closePanel() }}>
         <DialogContent className="forge-modal" showCloseButton={!pending}
           onOpenAutoFocus={(event) => {
@@ -243,9 +241,7 @@ function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeCh
           <span className="account-icon"><UserRound aria-hidden="true" /></span>Sign in
         </Button>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          {onSignIn ? (
+      <WorkspaceMenu label={account ? 'Account options' : 'Appearance'} trigger={onSignIn ? (
             <Button type="button" variant="ghost" size="icon-sm" className="profile-options" aria-label="Account options" title="Appearance">
               <Ellipsis aria-hidden="true" />
             </Button>
@@ -256,21 +252,11 @@ function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeCh
               <span className="profile-ellipsis"><Ellipsis size={16} aria-hidden="true" /></span>
             </Button>
           )}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="end" className="workspace-menu">
-          <DropdownMenuRadioGroup aria-label="Color theme" value={dark ? 'dark' : 'light'}
-            onValueChange={(mode) => { if ((mode === 'dark') !== dark) onThemeChange() }}>
-            <DropdownMenuRadioItem value="light"><Sun aria-hidden="true" />Light mode</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="dark"><Moon aria-hidden="true" />Dark mode</DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-          {account && <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={signingOut} onSelect={onSignOut}>
-              <LogOut aria-hidden="true" />{signingOut ? 'Signing out…' : 'Sign out'}
-            </DropdownMenuItem>
-          </>}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        items={[
+          { text: 'Light mode', icon: Sun, selected: !dark, action: () => { if (dark) onThemeChange() } },
+          { text: 'Dark mode', icon: Moon, selected: dark, action: () => { if (!dark) onThemeChange() } },
+          ...(account ? [{ text: signingOut ? 'Signing out…' : 'Sign out', icon: LogOut, disabled: signingOut, action: onSignOut }] : []),
+        ]} />
     </SidebarFooter>
   )
 }
@@ -281,7 +267,6 @@ export function WorkspaceSidebar({
   onSignIn, account, onSignOut, signingOut, dark, onThemeChange,
 }) {
   const historyHeading = useRef(null)
-  const selectedAgent = useRef(null)
   const eligible = historyLocked || loading ? [] : agents.filter((agent) =>
     agent.versions.some((version) => version.id === agent.currentId && version.status === 'completed' && version.hasAgent))
   const defaultAgent = eligible[0]
@@ -295,25 +280,12 @@ export function WorkspaceSidebar({
               onClick={canStartChat ? onNewChat : () => onAgentNewChat(defaultAgent.id)}>
               <Plus aria-hidden="true" />New chat
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="ghost" className="history-choose-agent" disabled={!eligible.length}
-                  aria-label="Choose an agent for a new chat" title="Choose an agent"><ChevronDown aria-hidden="true" /></Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="workspace-menu" onCloseAutoFocus={(event) => {
-                if (!selectedAgent.current) return
-                event.preventDefault()
-                onAgentNewChat(selectedAgent.current)
-                selectedAgent.current = null
-              }}>
-                {eligible.map((agent) => {
-                  const { title, Icon } = agentIdentity(agent.title)
-                  return <DropdownMenuItem key={agent.id} onSelect={() => { selectedAgent.current = agent.id }}>
-                    <Icon aria-hidden="true" />{title}
-                  </DropdownMenuItem>
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <WorkspaceMenu label="New chat" trigger={<Button type="button" variant="ghost" className="history-choose-agent" disabled={!eligible.length}
+                  aria-label="Choose an agent for a new chat" title="Choose an agent"><ChevronDown aria-hidden="true" /></Button>}
+              items={eligible.map(agent => {
+                const { title, Icon } = agentIdentity(agent.title)
+                return { id: agent.id, text: title, icon: Icon, action: () => onAgentNewChat(agent.id) }
+              })} />
           </div>
         </SidebarHeader>
         <SidebarContent className="history-group">

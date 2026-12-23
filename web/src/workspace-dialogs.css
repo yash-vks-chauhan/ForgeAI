@@ -1,0 +1,81 @@
+/* Workspace-only surfaces. Public tour and sign-in keep their own treatments. */
+[data-slot=dialog-overlay]:has(+ .workspace-dialog) {
+  background: light-dark(rgb(14 14 18 / 24%),rgb(0 0 0 / 56%));
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  animation-duration: 180ms;
+}
+.workspace-dialog[data-slot=dialog-content] {
+  max-height: calc(100dvh - 36px);
+  border-radius: 20px;
+  border-color: light-dark(#fff9,#383839);
+  background: light-dark(white,#1d1d1e);
+  color: var(--foreground);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 26px 84px -22px rgb(0 0 0 / 30%),0 3px 12px rgb(0 0 0 / 6%);
+  scrollbar-width: thin;
+}
+.workspace-dialog > [data-slot=dialog-close] {
+  top: 10px; right: 12px; display: grid; place-items: center; width: 32px; height: 32px;
+  border-radius: 100%; color: var(--muted-foreground); opacity: 1; cursor: pointer;
+  transition: color 140ms, background-color 140ms;
+}
+.workspace-dialog > [data-slot=dialog-close] svg { width: 18px; height: 18px; }
+.workspace-dialog > [data-slot=dialog-close]:hover { background: var(--secondary); color: var(--foreground); }
+.forge-modal.workspace-dialog > [data-slot=dialog-header] { gap: 6px; text-align: start; }
+.forge-modal.workspace-dialog [data-slot=dialog-title] {
+  padding-right: 28px; font-size: 18px; font-weight: 610; line-height: 1.32; letter-spacing: -.026em; outline: none;
+}
+.forge-modal.workspace-dialog [data-slot=dialog-description] { font-size: 14px; line-height: 1.48; }
+.workspace-dialog .starter-documents {
+  padding: 14px 16px; border-radius: 14px; font-size: 14px; background: var(--proof-source);
+}
+.starter-documents p { font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.workspace-dialog.workspace-choices {
+  display: flex; flex-direction: column; width: min(354px,100% - 32px); gap: 0; padding: 0; overflow: hidden;
+}
+.workspace-choices > [data-slot=dialog-header] { flex: none; padding: 18px 22px 11px; }
+.workspace-choices .choice-list {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 3px; padding: 3px 11px 12px; overflow: auto;
+}
+.workspace-choice {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px;
+  padding: 9px 13px; border-radius: 13px; text-align: start; font-size: 14px;
+  font-weight: 520; line-height: 1.35; cursor: pointer; transition: background-color 140ms;
+}
+.workspace-choice > svg { width: 17px; height: 17px; flex: none; }
+.workspace-choice > span { flex: 1; overflow-wrap: anywhere; }
+.workspace-choice > small { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+.workspace-choice:is(:hover,:focus-visible):enabled, .workspace-choice[aria-pressed=true] { background: var(--secondary); }
+.workspace-choice:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.workspace-choice:disabled { opacity: .52; cursor: default; }
+
+@keyframes workspace-in { from { opacity: 0; transform: translateY(7px) scale(.985); } }
+@keyframes workspace-out { to { opacity: 0; transform: translateY(4px) scale(.99); } }
+@keyframes workspace-rise { from { transform: translateY(100%); } }
+@keyframes workspace-dismiss { from { transform: translateY(var(--sheet-start,0)); } to { transform: translateY(105%); } }
+.workspace-dialog[data-state=open] { animation: workspace-in 220ms var(--motion-ease) both; }
+.workspace-dialog[data-state=closed] { animation: workspace-out 135ms ease-in both; }
+
+@media (max-width: 620px) {
+  .workspace-dialog[data-slot=dialog-content] {
+    inset: auto 0 0; margin-inline: auto; width: 100%; max-width: none; max-height: 93dvh;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom)); translate: none; border-radius: 22px 22px 0 0;
+  }
+  .workspace-dialog.workspace-detail-panel { padding-bottom: env(safe-area-inset-bottom); }
+  .workspace-dialog.workspace-choices { padding-bottom: env(safe-area-inset-bottom); }
+  .workspace-dialog::before {
+    content: ''; position: absolute; top: 9px; left: calc(50% - 17px); width: 34px; height: 4px;
+    border-radius: 20px; background: color-mix(in srgb,currentColor 19%,transparent); touch-action: none;
+  }
+  .workspace-dialog > [data-slot=dialog-header] { touch-action: none; }
+  .workspace-choices > [data-slot=dialog-header] { padding-top: 24px; }
+  .workspace-choice { min-height: 47px; font-size: 15px; }
+  .workspace-dialog > [data-slot=dialog-close] { top: 13px; right: 9px; width: 40px; height: 40px; }
+  .workspace-dialog[data-state=open] { animation: workspace-rise 310ms cubic-bezier(.19,.84,.2,1) both; }
+  .workspace-dialog[data-state=closed] { animation: workspace-dismiss 210ms ease-in both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-dialog[data-state], [data-slot=dialog-overlay]:has(+ .workspace-dialog) { animation: none; }
+}

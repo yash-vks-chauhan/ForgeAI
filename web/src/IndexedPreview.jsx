@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Copy, FileText } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, Copy, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { MotionTabs } from './MotionTabs.jsx'
-import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
+import { DialogClose } from '@/components/ui/dialog'
+import { useSheetResize, WorkspaceDetailPanel } from './WorkspaceDetailPanel.jsx'
 import { DocumentSkeleton } from './LoadingSkeleton.jsx'
 
 const formats = { md: 'Markdown', csv: 'CSV', pdf: 'PDF', txt: 'Plain text', json: 'JSON', source_policy: 'JSON' }
@@ -41,7 +40,7 @@ function csvRows(text) {
   return rows
 }
 
-function DocumentText({ name, text }) {
+export function DocumentText({ name, text }) {
   if (/\.csv$/i.test(name)) {
     const [headers = [], ...rows] = csvRows(text)
     if (headers.length > 1) return (
@@ -95,12 +94,13 @@ function excerptFrom(preview, markdown) {
   return null
 }
 
-function ReaderContent({ source, citation, load, initialView, backLabel }) {
+export function ReaderContent({ source, citation, load, initialView, backLabel }) {
+  const resize = useSheetResize()
   const name = source.path || citation?.name
   const format = sourceFormat(source)
   const canLoad = Boolean(source.id && load)
   const markdown = format === 'Markdown'
-  const [view, setView] = useState(canLoad ? initialView : null)
+  const [expanded, setExpanded] = useState(canLoad && initialView === 'document')
   const [attempt, setAttempt] = useState(0)
   const [preview, setPreview] = useState(null)
   const [error, setError] = useState('')
@@ -117,60 +117,57 @@ function ReaderContent({ source, citation, load, initialView, backLabel }) {
 
   const title = (markdown && /^#[ \t]+([^\r\n]+)/.exec(preview?.text.trimStart() ?? '')?.[1]) || name
   const passage = citation?.excerpt ? citation : format !== 'CSV' ? excerptFrom(preview, markdown) : null
-  const activeView = view ?? (passage ? 'excerpt' : 'document')
-  const copyContent = activeView === 'excerpt' ? passage?.excerpt : preview?.text
-  const documentLabel = preview?.truncated === false ? 'Full document' : 'Document preview'
+  const showDocument = canLoad && (expanded || !passage)
+  const copyContent = showDocument ? preview?.text : passage?.excerpt
+  const documentLabel = preview?.truncated === false ? 'Read full document' : 'Read document preview'
 
-  return (
-    <>
-      <DialogHeader className="reader-identity">
-        <span className="reader-file-icon"><FileText size={18} aria-hidden="true" /></span>
-        <div>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{title !== name ? `${name} · ` : ''}{format}</DialogDescription>
-        </div>
-      </DialogHeader>
-      <Tabs value={activeView} onValueChange={setView} className="document-reader-tabs">
-        {backLabel && <div className="reader-back">
-          <DialogClose asChild>
-            <Button type="button" variant="ghost" size="sm"><ArrowLeft aria-hidden="true" />{backLabel}</Button>
-          </DialogClose>
-        </div>}
-        <div className="reader-bar">
-          <MotionTabs aria-label="Document view">
-            {passage && <TabsTrigger value="excerpt">Excerpt</TabsTrigger>}
-            {canLoad && <TabsTrigger value="document">{documentLabel}</TabsTrigger>}
-          </MotionTabs>
-          {copyContent && <CopyText key={activeView} text={copyContent} label={activeView === 'excerpt' ? 'Copy excerpt' : 'Copy document text'} />}
-        </div>
-        {passage && <TabsContent value="excerpt" className="reader-body">
-          <div className="reader-passage forge-reveal">
-            <h3>{passage.locator || 'Cited passage'}</h3>
-            <blockquote>{passage.excerpt}</blockquote>
-          </div>
-        </TabsContent>}
-        {canLoad && <TabsContent value="document" className="reader-body">
-          {error ? <>
-            <p role="alert">{error}</p>
-            <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>Retry preview</Button>
-          </> : preview ? <>
-            {preview.truncated && <p className="reader-location">{preview.location} · Partial preview</p>}
-            {preview.text ? <DocumentText name={name} text={preview.text} />
-              : <p>No extractable text was found in this part of the file.</p>}
-          </> : <DocumentSkeleton label="Opening the source…" />}
-        </TabsContent>}
-      </Tabs>
-    </>
-  )
+  return <>
+    {backLabel && <div className="reader-back">
+      <DialogClose asChild>
+        <Button type="button" variant="ghost" size="sm"><ArrowLeft aria-hidden="true" />{backLabel}</Button>
+      </DialogClose>
+    </div>}
+    <header className="reader-identity">
+      <span className="detail-row-icon"><FileText size={21} aria-hidden="true" /></span>
+      <div><h3>{name}</h3>{title !== name && <p>{title}</p>}</div>
+    </header>
+    {showDocument && error ? <div role="alert">
+      <p>{error}</p>
+      <Button type="button" size="sm" variant="outline" onClick={() => setAttempt(value => value + 1)}>Retry preview</Button>
+    </div> : showDocument && !preview ? <DocumentSkeleton label="Opening the source…" /> :
+      <article key={showDocument ? 'document' : 'excerpt'} className="reader-passage forge-reveal">
+        {showDocument ? <>
+          {preview.truncated && <p className="reader-location">{preview.location} · Partial preview</p>}
+          {preview.text ? <DocumentText name={name} text={preview.text} />
+            : <p>No extractable text was found in this part of the file.</p>}
+        </> : passage ? <>
+          <h3>{passage.locator || 'Cited passage'}</h3>
+          <blockquote>{markdown ? <DocumentText name={name} text={passage.excerpt} /> : passage.excerpt}</blockquote>
+        </> : <p>This document has no preview.</p>}
+      </article>}
+    <footer className="reader-actions">
+      <span>{format}</span>
+      {copyContent && <CopyText key={showDocument ? 'document' : 'excerpt'} text={copyContent}
+        label={showDocument ? 'Copy document text' : 'Copy excerpt'} />}
+      {passage && canLoad && <Button type="button" variant="outline" aria-expanded={showDocument}
+        onClick={event => {
+          resize(event.currentTarget)
+          event.currentTarget.closest('.detail-contents').scrollTop = 0
+          setExpanded(!showDocument)
+        }}>
+        <BookOpen aria-hidden="true" />{showDocument ? 'Show excerpt' : documentLabel}<ChevronDown aria-hidden="true" />
+      </Button>}
+    </footer>
+  </>
 }
 
-export function SourceReader({ source, citation, load, initialView = null, backLabel, children }) {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="workspace-reader forge-modal">
-        <ReaderContent source={source} citation={citation} load={load} initialView={initialView} backLabel={backLabel} />
-      </DialogContent>
-    </Dialog>
-  )
+export function SourceReader({ source, sources = [], citation, load, initialView = null, backLabel, children }) {
+  const files = sources.some(item => item.id === source.id) ? sources : [source]
+  const sections = files.map((file, i) => ({
+    id: file.id, label: file.path || citation?.name, icon: FileText, group: i === 0 ? 'Documents' : null,
+    content: <ReaderContent source={file} load={load} backLabel={backLabel}
+      citation={file.id === source.id ? citation : null} initialView={file.id === source.id ? initialView : null} />,
+  }))
+  return <WorkspaceDetailPanel title="Document preview" description={source.path || citation?.name}
+    trigger={children} sections={sections} initialId={source.id} compact />
 }

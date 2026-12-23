@@ -182,9 +182,10 @@ export function runPresentation(job, error, revision) {
   const stage = steps.findIndex(step => step.state !== 'complete')
   const reconnecting = state === 'running' && Boolean(error)
   const status = reconnecting ? 'reconnecting' : state === 'complete' ? 'ready' : state
-  const headings = ['Reading your sources', isRevision ? 'Preparing your revision' : 'Writing agent instructions', 'Testing responses', 'Preparing your results']
+  const headings = ['Reading your sources', isRevision ? 'Preparing your revision' : 'Writing instructions', 'Testing responses', 'Preparing results']
   let heading = headings[stage]
   let description = detail
+  let readyLabel = 'Results ready'
   if (reconnecting) {
     heading = 'Waiting for an update'
     description = `Last confirmed stage · ${headings[stage]}.`
@@ -195,9 +196,15 @@ export function runPresentation(job, error, revision) {
   } else if (status === 'ready') {
     heading = isRevision ? 'Revision ready to review' : job.has_agent ? 'Your agent is ready' : progress.message
     const score = job.revision?.effective_score ?? job.report?.score
-    description = Number.isInteger(score?.passed) && Number.isInteger(score.total)
-      ? `${score.passed} of ${score.total} checks passed. Review the results to see how each check was scored.`
-      : 'The build results are available for review.'
+    const scored = Number.isInteger(score?.passed) && Number.isInteger(score.total) && score.total > 0
+    if (scored && score.passed === score.total && score.quality_pass !== false && job.has_agent && !isRevision) {
+      readyLabel = 'All checks passed'
+      const checks = score.total === 1 ? '1 check' : `All ${score.total} checks`
+      description = `${checks} passed. Review the results or try a question.`
+    } else {
+      description = scored ? `${score.passed} of ${score.total} checks passed. Review the results to see how each check was scored.`
+        : 'The build results are available for review.'
+    }
   } else if (count) {
     description = 'ForgeAI is checking the agent’s responses against your sources and requirements.'
   }
@@ -216,10 +223,16 @@ export function runPresentation(job, error, revision) {
         ? `${n} ${n === 1 ? 'file is' : 'files are'} available to the agent.` : 'See the source readiness report.', done: true })
     } else if (entry.key === 'inspect' && job.document_readiness) {
       Object.assign(entry, { label: 'Sources inspected', detail: 'File checks are available in Source readiness.', done: true })
+    } else if (entry.key === 'suggestions' && status === 'ready') {
+      // The optional question review can finish without saving any suggestions.
+      const saved = job.suggested_questions?.length
+      entry.label = saved ? 'Suggested questions verified' : 'Question review finished'
+      entry.detail = saved ? 'Suggestions are available in chat.' : ''
+      entry.done = true
     }
   }
   if (status === 'ready' || status === 'stopped') {
-    entries.push({ key: 'outcome', label: status === 'ready' ? 'Results ready' : stopLabels[job.stop_reason ?? job.report?.stop_reason ?? job.run_status] ?? 'Build stopped', detail: description })
+    entries.push({ key: 'outcome', label: status === 'ready' ? readyLabel : stopLabels[job.stop_reason ?? job.report?.stop_reason ?? job.run_status] ?? 'Build stopped', detail: description, done: status === 'ready' })
   }
   if (!entries.length) entries.push({ key: 'waiting', label: 'Waiting for the first update', detail: 'The build has been accepted.' })
   return { ...progress, stage, status, heading, description, milestones: entries.slice(-3).reverse() }

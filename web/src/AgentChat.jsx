@@ -1,42 +1,71 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, CircleAlert, Copy, Files, FileText, RotateCcw, Square } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, CircleAlert, CircleCheck, Copy, Files, FileText, RotateCcw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
 import { Mark } from './Brand.jsx'
 import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
-import { GhostFibersBackdrop } from './backdrops.jsx'
 import { CopyText, SourceReader } from './IndexedPreview.jsx'
 import { answerWithSources, sourceLabel } from './chat-answer.js'
 import { agentIdentity } from './agent-identity.js'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
+import './agent-chat.css'
 
-function ChatCitation({ source, indexed, loadPreview }) {
-  if (!source.excerpt && !indexed) return <li className="chat-source">{sourceLabel(source)}</li>
+const motionReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+async function revealCitation({ currentTarget: details }) {
+  if (!details.open) return
+  const flow = details.closest('.chat-flow')
+  const previous = flow.scrollTop
+  // The newly revealed text doesn't increase the scroll range until the
+  // disclosure expands. Leave the reader alone if they scrolled meanwhile.
+  const opening = details.getAnimations({ subtree: true }).filter(animation => animation.effect.getTiming().iterations === 1)
+  await Promise.allSettled(opening.map(animation => animation.finished))
+  if (!details.isConnected || !details.open || flow.scrollTop !== previous) return
+  const bounds = flow.getBoundingClientRect()
+  const { top, bottom } = details.getBoundingClientRect()
+  // Keep the trigger visible even if a cited passage is taller than the chat.
+  const distance = Math.min(top - bounds.top - 16, bottom - bounds.bottom + 12)
+  if (distance > 0) flow.scrollBy({ top: distance, behavior: motionReduced() ? 'instant' : 'smooth' })
+}
+
+function ChatCitation({ source, sources, loadPreview }) {
+  const indexed = sources.find(({ path }) => path === source.name)
+  const label = (
+    <>
+      <FileText size={15} aria-hidden="true" />
+      <span className="chat-source-label">
+        <b>{source.name}</b>
+        {source.locator && <small>{source.locator}</small>}
+      </span>
+    </>
+  )
   return (
     <li className="chat-source">
-      <details className="chat-source-details" name="chat-citation" onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !event.currentTarget.open || !event.currentTarget.contains(event.target)) return
+      {source.excerpt ? <details className="chat-source-details" name="chat-citation" onToggle={revealCitation} onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !event.currentTarget.open) return
         event.stopPropagation()
         event.currentTarget.open = false
         event.currentTarget.querySelector('summary')?.focus()
       }}>
         <summary className="citation-trigger" title={sourceLabel(source)}>
-          <FileText size={13} aria-hidden="true" />
-          <span>{source.locator || source.name}</span>
-          <ChevronDown size={12} aria-hidden="true" />
+          {label}
+          <ChevronDown size={14} aria-hidden="true" />
         </summary>
         <div className="chat-source-content">
-          {source.locator && <small className="citation-file">{source.name}</small>}
-          {source.excerpt && <blockquote className="chat-source-excerpt">{source.excerpt}</blockquote>}
-          {source.excerpt_truncated && <small>The source continues beyond this preview.</small>}
-          <div className="chat-citation-actions">
-            {indexed?.id && <SourceReader source={indexed} citation={source} load={loadPreview} initialView="document">
-              <Button type="button" variant="ghost" size="xs">Open document <ArrowRight aria-hidden="true" /></Button>
-            </SourceReader>}
-            {source.excerpt && <CopyText text={source.excerpt} label="Copy source excerpt" />}
+          <div className="chat-passage">
+            <blockquote className="chat-source-excerpt">{source.excerpt}</blockquote>
+            <CopyText text={source.excerpt} label="Copy source excerpt" />
+            {source.excerpt_truncated && <small>The source continues beyond this preview.</small>}
           </div>
         </div>
-      </details>
+      </details> : <div className="chat-source-title">{label}</div>}
+      {indexed?.id && loadPreview && (
+        <SourceReader source={indexed} sources={sources} citation={source} load={loadPreview} initialView="document">
+          <Button type="button" variant="ghost" size="xs" className="chat-open-document" aria-label="Open document" title={source.name}>
+            Open <span>document</span><ArrowUpRight aria-hidden="true" />
+          </Button>
+        </SourceReader>
+      )}
     </li>
   )
 }
@@ -44,7 +73,7 @@ function ChatCitation({ source, indexed, loadPreview }) {
 function ChatTurn({ question, answer, title, sources, loadPreview, clarificationChoices, failure, onRetry, disabled }) {
   const [copyState, setCopyState] = useState('idle')
   const hasSources = Boolean(answer?.citations.length)
-  const status = !answer ? 'Checking the sources' : answer.status === 'clarify' ? 'Clarification needed' :
+  const status = !answer ? 'Checking sources' : answer.status === 'clarify' ? 'Clarification needed' :
     answer.status === 'refuse' ? 'Outside scope' : hasSources ? 'Source cited' : ''
   const copyLabel = hasSources ? 'Copy answer with sources' : 'Copy answer'
 
@@ -68,12 +97,14 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
           <RotateCcw aria-hidden="true" />Retry
         </Button>
       </div> : <div className={answer ? 'chat-response' : 'chat-response chat-pending'}>
-        <span className="chat-avatar"><Mark size={17} /></span>
+        <span className="chat-avatar"><Mark size={20} /></span>
         <div className="chat-response-body">
           <div className="chat-response-label"><strong>{title}</strong>
-            {status && <span key={status} role={answer ? undefined : 'status'}>{status}</span>}
+            {status && <span key={status} role={answer ? undefined : 'status'}>
+              {hasSources && <CircleCheck size={13} aria-hidden="true" />}{status}
+            </span>}
           </div>
-          {!answer ? <SkeletonLines className="chat-reply-skeleton" widths={[84, 93, 66]} /> : (
+          {!answer ? <div className="chat-wait" aria-hidden="true"><i /><i /><i /></div> : (
             <div className="chat-arrived">
               <div className="chat-reply">{answer.text.split(/\n\n+/).map((paragraph, paragraphIndex) => (
                 <p key={paragraphIndex}>{paragraph.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
@@ -82,15 +113,14 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
               {hasSources && (
                 <ul className="chat-citations" aria-label="Sources">
                   {answer.citations.map((source) => (
-                    <ChatCitation key={source.id} source={source} loadPreview={loadPreview}
-                      indexed={sources.find(({ path }) => path === source.name)} />
+                    <ChatCitation key={source.id} source={source} sources={sources} loadPreview={loadPreview} />
                   ))}
                 </ul>
               )}
               {clarificationChoices}
               <Button variant="ghost" size="icon-xs" className="chat-copy" type="button" onClick={copyAnswer}
                 disabled={copyState === 'copying'} title={copyLabel} aria-label={copyLabel}>
-                <Copy aria-hidden="true" />
+                {copyState === 'copied' ? <CircleCheck aria-hidden="true" /> : <Copy aria-hidden="true" />}
               </Button>
               <span className="chat-copy-status" role="status">
                 {copyState === 'copied' && (hasSources ? 'Copied answer and sources.' : 'Copied answer.')}
@@ -110,7 +140,7 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
 }
 
 // Clear completed or cancelled entrances so a motion preference change
-// cannot replay the conversation. The loading shimmer runs independently.
+// cannot replay the conversation. The waiting dots run independently.
 function animateTurn(turn, phase) {
   turn.dataset[phase] = ''
   const entrances = turn.getAnimations({ subtree: true })
@@ -138,7 +168,7 @@ function useChatFlow(count, pendingText, failure, loading) {
 
     // Anchor immediately, then ease the visible distance. A quick reply can
     // interrupt the send animation, so measure its current position first.
-    const moving = list && (started || received) && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    const moving = list && (started || received) && !motionReduced()
     const before = moving && list.getBoundingClientRect().top
     shift.current?.cancel()
     const latest = list?.lastElementChild
@@ -151,7 +181,7 @@ function useChatFlow(count, pendingText, failure, loading) {
     const distance = Math.min(before - list.getBoundingClientRect().top, messages.clientHeight / 2)
     if (distance > 1) {
       shift.current = list.animate([{ transform: `translateY(${distance}px)` }, { transform: 'none' }],
-        { duration: 280, easing: 'cubic-bezier(.22,.72,.18,1)' })
+        { duration: 250, easing: 'cubic-bezier(.33,1,.67,1)' })
     }
     if (received) animateTurn(latest, 'received')
     else if (pendingText !== prior.failure?.input.text.trim()) animateTurn(latest, 'sent')
@@ -178,7 +208,7 @@ function useChatFlow(count, pendingText, failure, loading) {
 
 export function AgentChat({
   turns, job, expired, draft, onDraft, questionInput, onSubmit, onAsk, onStop, disabled, pendingText, refilling, failure, loadPreview,
-  title, dark, sourceCount, onSources, loading,
+  title, sourceCount, onSources, loading,
 }) {
   const answering = Boolean(pendingText)
   const empty = !loading && !expired && !turns.length && !answering && !failure
@@ -215,7 +245,6 @@ export function AgentChat({
     <section className="chat-column" data-empty={empty} data-loading={loading ? 'chat' : undefined}
       aria-label="Chat with this agent" aria-busy={loading || undefined}>
       {loading && <LoadingStatus>Opening test chat…</LoadingStatus>}
-      {empty && <GhostFibersBackdrop dark={dark} />}
       <div className="chat-flow" ref={transcript} role="log" aria-label="Conversation" onScroll={onScroll}>
         {displayedTurns.length > 0 && <div className="chat-thread-clip">
           <div className="chat-thread" ref={thread}>
@@ -234,20 +263,19 @@ export function AgentChat({
         </div>}
         {empty && (
           <div className="chat-welcome">
-            <div className="chat-welcome-art">
-              <span className="ghost-fibers-emblem"><Mark size={64} /></span>
-            </div>
+            <Mark size={54} />
             <h2>What would you like to test?</h2>
             <p>Ask a question about this agent’s source documents.</p>
-            {suggestionsRow}
           </div>
         )}
       </div>
       {!expired && (
         <div className="chat-dock">
-          {away ? <Button type="button" size="icon-sm" variant="outline" className="chat-jump" aria-label="Jump to latest message"
-            onClick={() => transcript.current?.scrollTo({ top: transcript.current.scrollHeight })}><ArrowDown aria-hidden="true" /></Button>
-            : !empty && suggestionsRow}
+          {away && <Button type="button" size="icon-sm" variant="outline" className="chat-jump" aria-label="Jump to latest message"
+            onClick={() => transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: motionReduced() ? 'instant' : 'smooth' })}>
+            <ArrowDown aria-hidden="true" />
+          </Button>}
+          {suggestionsRow}
           {refilling && selection.unusedCount < SUGGESTION_SLOTS && <p className="chat-answering" role="status">Finding more questions from your files…</p>}
           <form ref={form} className="composer" onSubmit={onSubmit}>
             <InputGroup className="chat-composer">
@@ -262,7 +290,7 @@ export function AgentChat({
                   event.preventDefault()
                   if (!disabled && draft.text.trim()) form.current?.requestSubmit()
                 }}
-                disabled={answering} required
+                readOnly={answering} required
               />
               <InputGroupAddon align="block-end" className="chat-composer-actions">
                 <Button type="button" variant="outline" size="sm" onClick={onSources} disabled={loading}>

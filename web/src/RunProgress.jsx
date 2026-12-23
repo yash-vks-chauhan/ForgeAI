@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronRight, CircleAlert, Clock3, Copy, Info, Pause, Play, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { BuildBackdrop } from './backdrops.jsx'
-import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
+import { Check, ChevronRight, CircleAlert, CircleCheck, CircleDot, Clock3, Info, Pause, Play } from 'lucide-react'
+import { RunDetails } from './BuildResults.jsx'
+import { ForgeMotion } from './ForgeMotion.jsx'
+import { LoadingStatus, SkeletonLines } from './LoadingSkeleton.jsx'
+import { agentIdentity } from './agent-identity.js'
 import { formatRunTime, runPresentation } from './run-progress.js'
 import { useMovingIndicator } from './use-moving-indicator.js'
 import documentStack from '../design/forgeai-readiness-documents.webp'
 
 const stageLabels = ['Read sources', 'Write instructions', 'Test responses', 'Prepare results']
-const statusLabels = { running: 'In progress', reconnecting: 'Reconnecting', ready: 'Build complete', stopped: 'Build stopped' }
+const stageShapes = ['page', 'forge', 'reply', 'forge']
+const statusLabels = { reconnecting: 'Reconnecting', ready: 'Completed', stopped: 'Build stopped' }
 const motionQuery = '(prefers-reduced-motion: reduce)'
 
 function Elapsed({ job }) {
@@ -46,80 +47,23 @@ function WaitNotice({ status, origin }) {
     : 'This build is still running. You can leave this screen and reopen it from the workspace.'}</p></div>
 }
 
-function DetailSheet({ label, title, description, children }) {
-  return <Sheet>
-    <SheetTrigger asChild><button className="detail-action" type="button">{label}<ChevronRight size={12} aria-hidden="true" /></button></SheetTrigger>
-    <SheetContent className="build-detail-sheet" showCloseButton={false}>
-      <SheetHeader>
-        <SheetTitle>{title}</SheetTitle>
-        <SheetClose asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label="Close"><X aria-hidden="true" /></Button>
-        </SheetClose>
-        <SheetDescription>{description}</SheetDescription>
-      </SheetHeader>
-      <div className="build-detail-body">{children}</div>
-    </SheetContent>
-  </Sheet>
-}
-
-function RawEvents({ events }) {
-  const [copyStatus, setCopyStatus] = useState('')
-  useEffect(() => {
-    if (copyStatus !== 'Copied') return
-    const timer = setTimeout(() => setCopyStatus(''), 2200)
-    return () => clearTimeout(timer)
-  }, [copyStatus])
-  async function copy() {
-    try { await navigator.clipboard.writeText(events.join('\n')); setCopyStatus('Copied') }
-    catch { setCopyStatus('Select the event text to copy it.') }
-  }
-  return <section className="raw-events">
-    <div className="event-actions">
-      <h3 className="detail-section-heading">Raw events</h3>
-      {events.length > 0 && <Button type="button" size="sm" variant="outline" onClick={copy}>
-        {copyStatus === 'Copied' ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy events</>}
-      </Button>}
-    </div>
-    <span role="status" className={!copyStatus || copyStatus === 'Copied' ? 'sr-only' : undefined}>{copyStatus}</span>
-    {events.length > 0
-      ? <ol className="event-list">{events.map((event, index) => <li key={index}>{event}</li>)}</ol>
-      : <p>No raw events are available for this run.</p>}
-  </section>
-}
-
-function ActivitySignal({ moving }) {
-  return <span className="activity-signal" data-motion={moving} aria-hidden="true" />
-}
-
-function ActivityCard({ view, events, moving, runDetails }) {
+function ActivityCard({ view, events, details }) {
   const active = view.status === 'running'
-  const pending = active && events.length === 0
   return <section className="detail-card" aria-label="Progress log">
-    <div className="detail-heading"><h2>Progress log</h2>
-      <DetailSheet label="Technical details" title="Technical details" description={runDetails
-        ? 'Run status, evaluation files and progress events.'
-        : 'The latest raw events recorded for this run, in order.'}>
-        {runDetails}
-        {pending ? <div aria-busy="true"><LoadingStatus>Waiting for the first build event…</LoadingStatus>
-          <SkeletonLines widths={[72, 89, 59]} />
-        </div> : <RawEvents events={events} />}
-      </DetailSheet>
-    </div>
-    {pending ? <div className="skeleton-milestones" aria-busy="true">
+    <div className="detail-heading"><h2>Progress log</h2>{details}</div>
+    {active && events.length === 0 ? <div className="skeleton-milestones" aria-busy="true">
       <LoadingStatus>Waiting for the first build update…</LoadingStatus>
-      <SkeletonLines widths={[41, 64]} />
-    </div> : <ol className="milestones forge-reveal" aria-label="Recent build activity, latest first">
+      <SkeletonLines widths={[56, 74, 43]} />
+    </div> : <ol className="milestones" aria-label="Recent build activity, latest first">
       {view.milestones.map((entry, index) => {
-        const status = index === 0 ? (active ? 'active' : view.status) : entry.done ? 'done' : 'started'
-        return <li key={entry.key + index} data-status={status} aria-current={index === 0 && active ? 'true' : undefined}>
-          <span className="milestone-marker" aria-hidden="true">
-            {status === 'active' || status === 'reconnecting' ? <ActivitySignal moving={moving} />
-              : status === 'stopped' ? <CircleAlert size={14} /> : status === 'started' ? <span className="milestone-started" /> : <Check size={13} />}
-          </span>
-          <div className="milestone-description"><h3>{entry.label}</h3>
-            <p>{index === 0 && active && entry.pass && view.count ? 'Scoring this set of responses.' : entry.detail}</p>
-          </div>
-          {index === 0 && active && entry.pass && view.count && <span className="milestone-count">{view.count.checked} / {view.count.total}</span>}
+        const current = index === 0 && active
+        const finished = view.status === 'ready' || entry.done
+        const Icon = index === 0 && view.status === 'stopped' ? CircleAlert
+          : current || !finished ? CircleDot : Check
+        return <li key={entry.key + index} aria-current={current || undefined}>
+          <Icon size={14} aria-hidden="true" />
+          <h3>{entry.label}</h3>
+          {current && entry.pass && view.count && <span>{view.count.checked} / {view.count.total}</span>}
         </li>
       })}
     </ol>}
@@ -131,41 +75,35 @@ function SourceCard({ job, sourceCount, readiness }) {
   const paths = report?.indexed_paths ?? job.requirements?.sources?.filter(s => s.kind !== 'source_policy').map(s => s.path) ?? []
   const total = report?.usable_files ?? (paths.length || null)
   const gaps = report?.topic_gaps ?? job.requirements?.topics?.filter(topic => topic.status === 'unsupported') ?? []
-  const gap = gaps[0]
-  const fileIssue = report?.skipped_inputs?.[0] ?? report?.pdf_page_issues?.[0] ?? report?.duplicate_files?.[0]
+  const fileIssues = (report?.skipped_inputs?.length ?? 0) + (report?.pdf_page_issues?.length ?? 0)
+    + (report?.duplicate_files?.length ?? 0)
   const working = job.status === 'running'
-  const pendingFiles = working && total == null
-  const pendingCoverage = working && !report?.coverage_reviewed && !gap && !fileIssue
+  const pending = working && total == null
+  const reading = sourceCount ? `Reading ${sourceCount} ${sourceCount === 1 ? 'file' : 'files'}` : 'Reading source files'
   const summary = total != null ? `${total} ${total === 1 ? 'file' : 'files'} indexed`
-    : working ? sourceCount ? `Checking ${sourceCount} source ${sourceCount === 1 ? 'file' : 'files'}` : 'Checking source files' : 'Source checks unavailable'
+    : working ? reading : 'Source checks unavailable'
+  const status = fileIssues ? `${fileIssues} file ${fileIssues === 1 ? 'finding' : 'findings'} to review`
+    : gaps.length ? `${gaps.length} ${gaps.length === 1 ? 'topic needs' : 'topics need'} a source`
+    : !report?.coverage_reviewed && working ? pending ? 'Checking documents' : 'Checking source coverage'
+    : report?.coverage_reviewed ? 'File checks passed' : 'Coverage not reviewed'
+  const Icon = fileIssues || gaps.length ? Info : report?.coverage_reviewed ? CircleCheck : CircleDot
   return <section className="detail-card" aria-label="Source readiness">
-    <div className="detail-heading"><h2>Source readiness</h2>
-      {readiness && <DetailSheet label="View source details" title="Source readiness" description="Indexed files, file checks and supporting evidence.">{readiness}</DetailSheet>}
-    </div>
-    {pendingFiles ? <div className="source-summary" aria-busy="true">
-      <LoadingStatus>{summary}…</LoadingStatus>
-      <SkeletonLines className="source-readiness-placeholder" widths={[42, 71]} />
-      <SkeletonBlock width="54px" height="54px" radius="10px" />
-    </div> : <div className="source-summary forge-reveal"><div><p className="source-summary-title">{summary}</p>
-      <p className="source-summary-files">{paths.length ? <>
-        {paths.slice(0, 2).map(path => <span key={path}>{path}</span>)}{paths.length > 2 && <span>+{paths.length - 2} more</span>}
-      </> : !report && working ? 'Coverage will appear after the source checks.' : null}</p>
-    </div><img className="source-illustration" src={documentStack} width="104" height="84" alt="" /></div>}
-    {pendingCoverage ? <div className="source-evidence-placeholder" aria-busy="true">
-      <LoadingStatus>Checking source coverage…</LoadingStatus>
-      <SkeletonLines widths={[35, 72, 53]} />
-    </div> : (report || gap) && <div className="source-evidence forge-reveal" data-attention={Boolean(gap || fileIssue)}>
-      {gap || fileIssue || !report?.coverage_reviewed ? <Info size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
-      <div><p className="evidence-category">{gap ? 'Evidence needed' : fileIssue ? 'File finding' : 'Source coverage'}</p>
-        <h3>{gap?.topic ?? fileIssue?.path ?? (report?.coverage_reviewed ? 'No evidence gaps flagged' : 'Coverage review pending')}</h3>
-        {(gap || fileIssue) && <p className="source-evidence-copy">{gap?.evidence_requested || gap?.reason || fileIssue?.action ||
-          (fileIssue?.matches && `Matches ${fileIssue.matches}.`)}{gaps.length > 1 && ` · ${gaps.length - 1} more in source details`}</p>}
+    <div className="detail-heading"><h2>Source readiness</h2>{readiness}</div>
+    <div className="source-summary">
+      <div><p className="source-summary-title">{summary}</p>
+        {paths.length > 0 ? <p className="source-summary-files">
+          {paths.slice(0, 2).map(path => <span key={path}>{path}</span>)}
+          {paths.length > 2 && <span>+{paths.length - 2} more</span>}
+        </p> : pending && <SkeletonLines widths={[83]} className="source-readiness-placeholder" />}
       </div>
-    </div>}
+      <img className="source-illustration" src={documentStack} width="53" height="53" alt="" />
+    </div>
+    <p className="source-evidence" key={status}><Icon size={15} aria-hidden="true" />{status}</p>
   </section>
 }
 
-export function RunProgress({ job, error, title, sourceCount, isRevision, compact = false, children, readiness, runDetails }) {
+export function RunProgress({ job, error, title, versionNumber, sourceCount, isRevision, children, readiness,
+  loadPreview, onSources, onDownload, downloading }) {
   const view = runPresentation(job, error, isRevision)
   const steps = useMovingIndicator('[aria-current="step"] .stage-icon')
   const [paused, setPaused] = useState(false)
@@ -178,30 +116,41 @@ export function RunProgress({ job, error, title, sourceCount, isRevision, compac
     return () => media.removeEventListener('change', update)
   }, [])
   const active = view.status === 'running'
-  const moving = active && !paused && !reduced
-  const activity = <ActivityCard view={view} events={job.events ?? []} moving={moving} runDetails={runDetails} />
-  if (compact) return <div className="build-monitor compact-monitor">{activity}</div>
-  return <section className="build-monitor" aria-label="Build progress">
-    <div className="page-heading"><div><h1>Build progress</h1><p>{title}</p></div><Elapsed job={job} /></div>
+  const ready = view.status === 'ready'
+  const status = active ? `Step ${view.stage + 1} of ${stageLabels.length}` : statusLabels[view.status]
+  const shape = ready ? 'tick' : stageShapes[view.stage]
+  const actions = ready || view.status === 'stopped'
+  const count = actions ? null : view.count
+  const details = <RunDetails job={job} title={title} versionNumber={versionNumber} loadPreview={loadPreview} onSources={onSources}
+    onDownload={onDownload} downloading={downloading} trigger={
+      <button type="button" className="detail-action">Technical details<ChevronRight size={13} aria-hidden="true" /></button>
+    } />
+  return <section className="build-monitor" aria-label="Build progress" data-paused={paused}>
+    <div className="page-heading"><div><h1>Build progress</h1><p>{agentIdentity(title).title}</p></div><Elapsed job={job} /></div>
     <div className="build-card">
       <div className="build-hero" data-build-state={view.status}>
-        <BuildBackdrop paused={!moving} />
+        <div className="build-art"><ForgeMotion shape={shape} paused={paused || (!active && !ready)} /></div>
         <div className="hero-copy">
-          <p className="build-status"><ActivitySignal moving={moving} />{statusLabels[view.status]}</p>
+          <p className="build-status">
+            {ready ? <CircleCheck size={14} aria-hidden="true" /> : active ? <span aria-hidden="true" />
+              : <CircleAlert size={14} aria-hidden="true" />}
+            {status}
+          </p>
           <div aria-live="polite" aria-atomic="true">
             <h2 key={view.heading} className="motion-enter">{view.heading}</h2>
           </div>
           <p key={view.description} className="hero-description motion-enter">{view.description}</p>
-          {view.count && (active || view.status === 'reconnecting') && <div className="test-count">
-            <progress className="sr-only" value={view.count.checked} max={view.count.total} aria-label={`Cases scored in ${view.count.pass}`} />
-            <span className="test-track" aria-hidden="true"><span style={{ transform: `scaleX(${view.count.checked / view.count.total})` }} /></span>
-            <span>{view.count.checked} of {view.count.total} scored</span>
+          {count && <div className="test-count">
+            <progress className="sr-only" value={count.checked} max={count.total} aria-label={`Cases scored in ${count.pass}`} />
+            <span>{count.checked} of {count.total} checked</span>
+            <span className="test-track" aria-hidden="true"><span style={{ transform: `scaleX(${count.checked / count.total})` }} /></span>
           </div>}
-          {(view.status === 'ready' || view.status === 'stopped') && <div className="hero-actions motion-enter">{children}</div>}
+          {actions && <div className="hero-actions motion-enter">{children}</div>}
         </div>
         {active && !reduced && <button type="button" className="motion-toggle"
-          aria-label={paused ? 'Play motion' : 'Pause motion'} title={paused ? 'Play motion' : 'Pause motion'} onClick={() => setPaused(!paused)}>
-          {paused ? <Play size={14} /> : <Pause size={14} />}
+          aria-label={paused ? 'Play motion' : 'Pause motion'} onClick={() => setPaused(!paused)}>
+          {paused ? <Play size={13} /> : <Pause size={13} />}
+          <span>{paused ? 'Play' : 'Pause'}</span>
         </button>}
       </div>
       <ol ref={steps} className="build-stages" aria-label="Build stages">{view.steps.map(({ state }, i) =>
@@ -211,6 +160,9 @@ export function RunProgress({ job, error, title, sourceCount, isRevision, compac
         </li>)}</ol>
     </div>
     <WaitNotice status={view.status} origin={job.clockOrigin} />
-    <div className="build-details"><SourceCard job={job} sourceCount={sourceCount} readiness={readiness} />{activity}</div>
+    <div className="build-details">
+      <SourceCard job={job} sourceCount={sourceCount} readiness={readiness} />
+      <ActivityCard view={view} events={job.events ?? []} details={details} />
+    </div>
   </section>
 }

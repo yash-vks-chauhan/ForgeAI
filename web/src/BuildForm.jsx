@@ -6,13 +6,15 @@ import membership from '../../examples/library/docs/membership.md?raw'
 import rentalBrief from '../../examples/rental/brief.md?raw'
 import rateCard from '../../examples/rental/docs/rate-card.csv?raw'
 import rentalTerms from '../../examples/rental/docs/rental-terms.md?raw'
-import { BookOpen, ChevronDown, Package, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronDown, Package, SlidersHorizontal } from 'lucide-react'
 import { Collapsible, Switch } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
 import { SourceTray } from './SourceTray.jsx'
 import { UploadStatus } from './UploadStatus.jsx'
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { WorkspaceDialogContent } from './WorkspaceDialogContent.jsx'
 
 const starters = [
   {
@@ -33,7 +35,8 @@ const starters = [
   },
 ]
 
-export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedReason, submitting, running, dark, upload }) {
+export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedReason, submitting, running, dark, upload, onCancelUpload, onEdit }) {
+  const [replacement, setReplacement] = useState(null)
   const [attempted, setAttempted] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(draft.tournament)
   const briefInput = useRef(null)
@@ -50,6 +53,11 @@ export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedRea
     onDraftChange({ ...draft, brief: starter.brief.trim(), files: exampleFiles })
     setAttempted(false)
     briefInput.current?.focus()
+  }
+
+  function chooseStarter(starter) {
+    if (brief.trim() || files.length) setReplacement(starter)
+    else loadStarter(starter)
   }
 
   function submit(event) {
@@ -83,7 +91,7 @@ export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedRea
             />
             <InputGroupAddon align="block-end" className="builder-starters">
               {starters.map(({ icon: Icon, ...starter }) => (
-                <Button key={starter.name} type="button" size="sm" variant="secondary" disabled={submitting} onClick={() => loadStarter(starter)}>
+                <Button key={starter.name} type="button" size="sm" variant="secondary" disabled={submitting} onClick={() => chooseStarter(starter)}>
                   <Icon aria-hidden="true" />{starter.name}
                 </Button>
               ))}
@@ -125,15 +133,36 @@ export function BuildForm({ draft, onDraftChange, onSubmit, disabled, blockedRea
               </div>
             </Collapsible.Content>
           </Collapsible.Root>
-          <UploadStatus upload={upload} />
           <div className="builder-footer">
+            <UploadStatus upload={upload} fileCount={files.length} />
             {blockedReason && <small role="status">{blockedReason}</small>}
-            <Button type="submit" size="lg" disabled={disabled || submitting || running}>
-              {submitting ? 'Starting…' : running ? 'Building…' : upload?.phase === 'failed' ? 'Retry build' : 'Build agent'}
-            </Button>
+            <div className="build-submit-actions">
+              {upload?.phase === 'sending' && <Button variant="ghost" type="button" onClick={onCancelUpload}>Cancel</Button>}
+              {upload?.phase === 'failed' && <Button variant="ghost" type="button" onClick={() => { onEdit(); briefInput.current?.focus() }}>Edit draft</Button>}
+              <Button type="submit" size="lg" disabled={disabled || submitting || running}>
+                {submitting ? 'Starting…' : running ? 'Building…' : upload?.phase === 'failed' ? 'Retry build' : 'Build agent'}
+                {!submitting && !running && <ArrowRight aria-hidden="true" />}
+              </Button>
+            </div>
           </div>
         </div>
       </form>
+      <Dialog open={Boolean(replacement)} onOpenChange={open => { if (!open) setReplacement(null) }}>
+        <WorkspaceDialogContent className="forge-modal starter-dialog">
+          <DialogHeader>
+            <DialogTitle>Replace your draft?</DialogTitle>
+            <DialogDescription>This example will replace your current brief and selected documents.</DialogDescription>
+          </DialogHeader>
+          <div className="starter-documents">
+            <strong>{replacement?.name}</strong>
+            <p>{replacement?.files.map(([name]) => name).join(' · ')}</p>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setReplacement(null)}>Keep my draft</Button>
+            <Button type="button" onClick={() => { loadStarter(replacement); setReplacement(null) }}>Replace with example</Button>
+          </DialogFooter>
+        </WorkspaceDialogContent>
+      </Dialog>
     </section>
   )
 }

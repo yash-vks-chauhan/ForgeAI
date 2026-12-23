@@ -226,7 +226,7 @@ export function workspaceReducer(workspace, action) {
         ...item, versions: [...item.versions, candidate],
       }))
       return selectVersion(next, findAgent(next, candidate.id), {
-        runId: candidate.id, chatId: action.chatId, view: 'overview',
+        runId: candidate.id, chatId: action.chatId, view: action.view,
       })
     }
     case 'select-chat':

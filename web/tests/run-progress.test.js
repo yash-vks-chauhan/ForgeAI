@@ -142,6 +142,36 @@ test('latest activity distinguishes a partial pass, a finished evaluation and a 
   assert.match(ready.description, /18 of 20/)
 })
 
+test('only a ready chat agent with a perfect score gets the all-passed message', () => {
+  const job = { status: 'completed', has_agent: true, report: { score: { passed: 20, total: 20 } } }
+  const ready = runPresentation(job)
+  assert.equal(ready.description, 'All 20 checks passed. Review the results or try a question.')
+  assert.equal(ready.milestones[0].label, 'All checks passed')
+  assert.equal(ready.milestones[0].done, true)
+  for (const fields of [
+    { status: 'running' }, { run_status: 'incomplete' }, { has_agent: false },
+    { revision: { status: 'completed' } }, { report: {} },
+    { report: { score: { passed: 0, total: 0 } } },
+    { report: { score: { passed: 18, total: 20 } } },
+    { report: { score: { passed: 20, total: 20, quality_pass: false } } },
+  ]) {
+    const view = runPresentation({ ...job, ...fields })
+    assert.doesNotMatch(view.description, /try a question/)
+    assert.notEqual(view.milestones[0].label, 'All checks passed')
+  }
+})
+
+test('optional suggested question verification reflects saved questions', () => {
+  const events = ['Checking suggested questions against the selected agent']
+  const job = { status: 'completed', has_agent: true, events }
+  assert.equal(runPresentation(running(...events)).milestones[0].label, 'Verifying suggested questions')
+  const noSuggestions = runPresentation({ ...job, suggested_questions: [] }).milestones[1]
+  assert.equal(noSuggestions.label, 'Question review finished')
+  assert.equal(noSuggestions.done, true)
+  const saved = runPresentation({ ...job, suggested_questions: [{ question: 'Who can apply?' }] })
+  assert.equal(saved.milestones[1].label, 'Suggested questions verified')
+})
+
 test('elapsed time anchors to server observations and survives a delayed poll', () => {
   const origin = runClockOrigin(undefined, 138, 3000)
   assert.equal(formatRunTime((4000 - origin) / 1000), '02:19')

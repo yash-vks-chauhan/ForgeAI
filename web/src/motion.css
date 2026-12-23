@@ -36,77 +36,7 @@
 }
 .build-stages[data-indicator-visible][data-indicator-ready]::after { opacity: 1; }
 #root .build-monitor .stage-icon { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
-#root .build-monitor .build-hero { align-items: start; }
-#root .build-monitor .hero-copy { width: min(100%, 550px); }
-#root .build-monitor .hero-description { min-height: 2lh; }
-#root .build-monitor .test-count { margin-top: 15px; min-height: 25px; }
-.build-monitor .test-track { width: min(52%, 175px); height: 4px; border-radius: 9px; background: #4c4e66; overflow: hidden; }
-.build-monitor .test-track > span {
-  display: block; width: 100%; height: 100%; background: var(--run-accent); border-radius: inherit;
-  transform-origin: left center; transition: transform var(--motion-panel) var(--motion-ease);
-}
-#root .build-monitor .hero-actions { margin-top: 12px; }
-#root .build-monitor .wait-note { animation: content-arrive var(--motion-content) var(--motion-ease) both; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .chat-turn[data-sent] > .chat-question {
-    transform-origin: right bottom;
-    animation: chat-send 310ms var(--motion-ease);
-  }
-  .chat-turn[data-sent] .chat-avatar {
-    animation: chat-mark 280ms var(--motion-ease) 95ms backwards;
-  }
-  .chat-turn[data-sent] .chat-response-body {
-    animation: chat-intro var(--motion-panel) var(--motion-ease) 115ms backwards;
-  }
-  /* Brief requests finish before the loading bars have to appear. */
-  .chat-turn[data-sent] .chat-reply-skeleton .skeleton-block {
-    transform-origin: left;
-    animation: chat-check 300ms var(--motion-ease) 210ms backwards;
-  }
-  .chat-pending .chat-reply-skeleton .skeleton-block:nth-child(2) { animation-delay: 245ms; }
-  .chat-pending .chat-reply-skeleton .skeleton-block:nth-child(3) { animation-delay: 280ms; }
-  .chat-pending .chat-response-label span::before { animation: chat-pulse 1.4s ease-in-out infinite; }
-  .chat-turn[data-received] .chat-response-label span {
-    animation: content-arrive var(--motion-content) var(--motion-ease);
-  }
-  .chat-turn[data-received] .chat-reply {
-    animation: chat-answer 390ms cubic-bezier(.3,.3,.2,1);
-  }
-  .chat-turn[data-received] :is(.chat-citations, .chat-clarification, .chat-copy) {
-    animation: chat-accessory var(--motion-panel) var(--motion-ease) 155ms backwards;
-  }
-  .chat-turn[data-received] .chat-copy { animation-delay: 185ms; }
-  .chat-send[type=button] svg { animation: chat-mark var(--motion-content) var(--motion-ease); }
-}
-@keyframes chat-send {
-  from { opacity: 0; transform: translateY(20px) scale(.95); border-bottom-right-radius: 21px; }
-  55% { opacity: 1; }
-}
-@keyframes chat-mark {
-  from { opacity: 0; transform: translateY(4px) scale(.78); }
-}
-@keyframes chat-intro {
-  from { opacity: 0; transform: translate(-5px, 3px); }
-}
-@keyframes chat-check {
-  from { opacity: 0; transform: scaleX(.68); }
-}
-@keyframes chat-pulse {
-  50% { opacity: .35; transform: scale(.8); }
-}
-/* Sweep a soft edge over the complete, selectable answer, including bold text. */
-@keyframes chat-answer {
-  from, to {
-    mask-image: linear-gradient(112deg, #000 34%, rgb(0 0 0 / .18) 65%);
-    mask-size: 300% 300%;
-  }
-  from { opacity: .65; transform: translateY(7px); mask-position: 68% 68%; }
-  to { opacity: 1; transform: none; mask-position: 0 0; }
-}
-@keyframes chat-accessory {
-  from { opacity: 0; transform: translateY(6px); }
-}
 .chat-dock > .chat-actions[data-awaiting] { transition: opacity var(--motion-fast) ease; }
 .chat-dock > .chat-actions[data-awaiting=true] { opacity: 0; pointer-events: none; }
 .chat-dock > .chat-actions[data-awaiting=false] { animation: content-arrive var(--motion-content) var(--motion-ease) both; }
@@ -146,10 +76,10 @@
   .landing-window { --landing-frame-edge: 6px; }
   .workspace-navigation .motion-tabs { --indicator-inset: 5px; }
   .workspace-shell[data-sidebar-open] { transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease; }
-  :is(.workspace-reader, .forge-modal.source-dialog, .auth-review)[data-slot=dialog-content][data-state=open] {
+  .auth-review[data-slot=dialog-content][data-state=open] {
     animation: motion-sheet-up var(--motion-panel) var(--motion-ease) both;
   }
-  :is(.workspace-reader, .forge-modal.source-dialog, .auth-review)[data-slot=dialog-content][data-state=closed] {
+  .auth-review[data-slot=dialog-content][data-state=closed] {
     animation: motion-sheet-down 180ms ease-in both;
   }
 }

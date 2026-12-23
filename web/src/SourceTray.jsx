@@ -1,16 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { BookOpen, ChevronDown, FileText, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FileRow } from './Brand.jsx'
 import { DocumentBackdrop } from './backdrops.jsx'
 import { DocumentSkeleton } from './LoadingSkeleton.jsx'
-import graphiteDocuments from '../design/forgeai-source-documents.svg'
-import silverDocuments from '../design/forgeai-source-documents-dark.svg'
+import documentArt from '../design/forgeai-readiness-documents.webp'
+import { WorkspaceDetailPanel } from './WorkspaceDetailPanel.jsx'
+import { DocumentText, sourceFormat } from './IndexedPreview.jsx'
 import { acceptedSourceFiles, maxSourceFiles, sourceSizeLabel, uploadSizeError, validateSourceSelection } from './build-inputs.js'
 
 const previewBytes = 8 * 1024
 
-function SourcePreview({ file, id }) {
+function SourcePreview({ file, id, inline = false }) {
+  const [full, setFull] = useState(false)
   const [preview, setPreview] = useState(null)
   const pdf = /\.pdf$/i.test(file.name)
 
@@ -21,15 +23,19 @@ function SourcePreview({ file, id }) {
       return () => URL.revokeObjectURL(url)
     }
     let open = true
-    file.slice(0, previewBytes).text().then(
+    const subset = full ? file : file.slice(0, previewBytes)
+    subset.text().then(
       (text) => { if (open) setPreview({ text }) },
       () => { if (open) setPreview({ error: 'This file could not be previewed.' }) },
     )
     return () => { open = false }
-  }, [file, pdf])
+  }, [file, pdf, full])
 
   return (
     <div id={id} className="build-source-preview" role="region" aria-label={`Preview of ${file.name}`}>
+      {!inline && <div className="local-file-title"><FileText size={19} aria-hidden="true" />
+        <div><h3>{file.name}</h3><p>{sourceFormat({ path: file.name })} · {sourceSizeLabel(file.size)}</p></div>
+      </div>}
       {!preview ? <DocumentSkeleton label="Opening preview…" />
         : preview.error ? <p role="status">{preview.error}</p>
           : pdf ? (
@@ -41,8 +47,16 @@ function SourcePreview({ file, id }) {
             </>
           ) : (
             <>
-              {file.size > previewBytes && <small>Showing the first {sourceSizeLabel(previewBytes)}.</small>}
-              <pre className="forge-reveal" tabIndex={0}>{preview.text}</pre>
+              <div className="local-excerpt" tabIndex={0}>
+                {full ? <pre>{preview.text}</pre> : <DocumentText name={file.name} text={preview.text} />}
+              </div>
+              {file.size > previewBytes && <div className="local-file-footer">
+                {!full && <small>Showing the first {sourceSizeLabel(previewBytes)}.</small>}
+                <Button type="button" variant="outline" size="sm" aria-expanded={full}
+                  onClick={() => { setPreview(null); setFull(!full) }}>
+                  <BookOpen aria-hidden="true" />{full ? 'Show excerpt' : 'Read full document'}
+                </Button>
+              </div>}
             </>
           )}
     </div>
@@ -54,6 +68,8 @@ export function SourceTray({
 }) {
   const id = useId()
   const chooser = useRef(null)
+  const previewButton = useRef(null)
+  const art = useRef(null)
   const [dragging, setDragging] = useState(false)
   const [preview, setPreview] = useState(null)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -71,7 +87,13 @@ export function SourceTray({
       if (names.size > maxSourceFiles) messages.push(`The updated agent can have up to ${maxSourceFiles} source files.`)
     }
     setSelectionErrors({ files, messages })
-    if (!messages.length) onFiles([...files, ...incoming])
+    if (!messages.length) {
+      onFiles([...files, ...incoming])
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        art.current?.animate([{ transform: 'none' }, { transform: 'translateY(-4px) rotate(-5deg)', offset: .35 }, { transform: 'none' }],
+          { duration: 390, easing: 'cubic-bezier(.22,.72,.18,1)' })
+      }
+    }
   }
 
   return (
@@ -95,10 +117,10 @@ export function SourceTray({
           addFiles(Array.from(event.dataTransfer.files))
         }}>
         <DocumentBackdrop dark={dark} />
-        <img className="source-art" src={dark ? silverDocuments : graphiteDocuments} alt="" width={58} height={58} draggable={false} />
+        <img className="source-art" ref={art} src={documentArt} alt="" width={58} height={58} draggable={false} />
         <div className="drop-zone-copy">
-          <p><span className="source-mouse-label">Drop documents here</span><span className="source-touch-label">Add documents</span></p>
-          <p className="muted-copy" id={`${id}-limits`}>PDF, TXT, MD, CSV, or forgeai-sources.json. Up to 12 files, 5 MB each and 12 MB per upload.</p>
+          <p>{revision ? <><span className="source-mouse-label">Drop documents here</span><span className="source-touch-label">Add documents</span></> : 'Add documents'}</p>
+          <p className="muted-copy" id={`${id}-limits`}>PDF, TXT, MD, CSV, or <span>forgeai-sources.json</span><br />Up to 12 files · 5&nbsp;MB each · 12&nbsp;MB total</p>
         </div>
         <input ref={chooser} id={`${id}-files`} type="file" accept={acceptedSourceFiles} multiple hidden disabled={disabled}
           onChange={(event) => {
@@ -110,6 +132,13 @@ export function SourceTray({
           aria-describedby={`${id}-limits${requiredError ? ` ${id}-required` : ''}${sizeError ? ` ${id}-size` : ''}`}
           onClick={() => chooser.current?.click()}><Plus aria-hidden="true" />Choose files</Button>
       </div>
+      {!revision && files.length > 0 && <WorkspaceDetailPanel title="Document preview" compact
+        description="Preview the documents selected for this build." returnFocus={previewButton}
+        open={previewOpen} onOpenChange={setPreviewOpen} initialId={preview?.name}
+        sections={files.map((file, index) => ({
+          id: file.name, label: file.name, icon: FileText, group: index === 0 ? 'Documents' : undefined,
+          content: <SourcePreview file={file} id={id + '-preview'} />,
+        }))} />}
       {files.length > 0 && (
         <ul className="document-list" aria-label="Selected source documents">
           {files.map((file) => {
@@ -118,20 +147,23 @@ export function SourceTray({
               <FileRow key={file.name} name={file.name}>
                 {revision && <span className="document-status">{currentNames.has(file.name.toLowerCase()) ? 'Replace' : 'Add'}</span>}
                 <small>{sourceSizeLabel(file.size)}</small>
-                <Button type="button" variant="ghost" size="xs"
+                <Button type="button" variant="ghost" size="xs" className="file-preview-trigger"
+                  aria-haspopup={revision ? undefined : 'dialog'}
                   aria-label={`${expanded ? 'Close preview of' : 'Preview'} ${file.name}`}
                   aria-expanded={expanded}
-                  aria-controls={preview === file ? `${id}-preview` : undefined}
-                  onClick={() => { setPreview(file); setPreviewOpen(!expanded) }}>{expanded ? 'Close preview' : 'Preview'}</Button>
+                  aria-controls={revision && preview === file ? `${id}-preview` : undefined}
+                  onClick={event => { previewButton.current = event.currentTarget; setPreview(file); setPreviewOpen(!expanded) }}>
+                  {expanded && revision ? 'Hide' : 'Preview'}{revision && <ChevronDown size={13} aria-hidden="true" />}
+                </Button>
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${file.name}`} disabled={disabled}
                   onClick={() => {
-                    if (preview === file) setPreview(null)
+                    if (preview === file) { setPreview(null); setPreviewOpen(false) }
                     onFiles(files.filter((item) => item !== file))
                     chooseRef.current?.focus()
                   }}><X aria-hidden="true" /></Button>
-                {preview === file && <div className="workspace-disclosure local-preview-disclosure" data-expanded={expanded}
+                {revision && preview === file && <div className="workspace-disclosure local-preview-disclosure" data-expanded={expanded}
                   inert={!expanded} aria-hidden={!expanded}>
-                  <div className="workspace-disclosure-clip"><SourcePreview file={file} id={`${id}-preview`} /></div>
+                  <div className="workspace-disclosure-clip"><SourcePreview inline file={file} id={`${id}-preview`} /></div>
                 </div>}
               </FileRow>
             )
@@ -139,7 +171,7 @@ export function SourceTray({
         </ul>
       )}
       {sampleSource && !files.some(file => file.name.toLowerCase() === sampleSource.name.toLowerCase()) && (
-        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => {
+        <Button type="button" variant="outline" size="sm" className="sample-schedule" disabled={disabled} onClick={() => {
           addFiles([new File([sampleSource.text], sampleSource.name, { type: 'text/markdown' })])
           chooseRef.current?.focus()
         }}>{sampleSource.label}</Button>

@@ -69,11 +69,6 @@ body { background: var(--background); color: var(--foreground); }
 .source-field-heading .file-count { white-space: nowrap; }
 .document-row { flex-wrap: wrap; }
 .document-row [data-slot=button] { flex: none; }
-.build-source-preview { width: 100%; border-top: 1px solid var(--border); padding-top: 8px; min-width: 0; }
-.build-source-preview pre {
-  max-height: 375px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
-  padding: 8px; border-radius: 7px; font-size: .75rem; color: var(--muted-foreground);
-}
 .build-field-error { color: var(--foreground); font-size: .85rem; }
 .drop-zone small, .document-row > small { color: var(--muted-foreground); }
 .reviewer-access { margin-bottom: 12px; font-size: .85rem; }
@@ -195,11 +190,6 @@ body { background: var(--background); color: var(--foreground); }
 .run-timeline li p, .run-raw-events { color: var(--muted-foreground); overflow-wrap: anywhere; }
 .run-raw-events { margin: 5px 11px 9px; border-top: 1px solid var(--border); padding-top: 7px; }
 .run-raw-events ol { list-style: decimal; max-block-size: 185px; overflow-y: auto; padding-left: 21px; scrollbar-width: thin; }
-.source-dialog { max-height: 90dvh; overflow-y: auto; }
-.source-dialog .revision-upload { gap: 13px; }
-.source-dialog .drop-zone { grid-template-columns: auto minmax(0, 1fr); padding: 11px; }
-.source-dialog .drop-zone .choose-files { grid-column: 2; justify-self: start; }
-.source-dialog .source-art { width: 41px; height: 41px; }
 .local-pdf { display: block; width: 100%; height: min(380px, 48dvh); border: 1px solid var(--border); border-radius: 8px; }
 .build-source-preview a { display: inline-block; margin-top: 6px; text-decoration: underline; }
 .indexed-preview > p { font-size: .82rem; color: var(--muted-foreground); }
@@ -216,13 +206,10 @@ body { background: var(--background); color: var(--foreground); }
 
 .revision-details {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px;
-  margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--workspace-panel-rule);
   font-size: 13px; overflow-wrap: anywhere;
 }
-.revision-details > h2 { font-size: 17px; font-weight: 640; letter-spacing: -.022em; }
 .revision-details > h3 { padding-top: 6px; font-size: 14px; font-weight: 600; }
 .revision-details > ul { list-style: disc; padding-inline-start: 18px; padding-bottom: 6px; }
-.revision-details > button { justify-self: start; }
 .revision-details p, .revision-details > ul { color: var(--muted-foreground); }
 .revision-details strong, .revision-details article h3 { color: var(--foreground); font-weight: 580; }
 .revision-details details :is(article,li) {

@@ -1,17 +1,16 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { CircleCheck, Ellipsis, Files, ListChecks, MessageCircle } from 'lucide-react'
+import { CircleCheck, Download, Ellipsis, Files, ListChecks, MessageCircle, Moon, PanelsTopLeft, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { MotionTabs } from './MotionTabs.jsx'
 import { Tabs, TabsTrigger } from '@/components/ui/tabs'
 import { Mark } from './Brand.jsx'
-import { WorkspaceChoiceMenu } from './WorkspaceChoiceMenu.jsx'
+import { WorkspaceChoiceMenu, WorkspaceMenu } from './WorkspaceChoiceMenu.jsx'
 import { agentIdentity } from './agent-identity.js'
 
 export function WorkspaceFrame({
-  title, onHome, sidebar, view, onView, views, onVersion, versions,
-  versionId, currentId, canDownload, onDownload, downloading, onRun, runReady, contentRef, children,
+  title, onHome, sidebar, view, onView, views, onVersion, versions, onUpdateSources,
+  versionId, currentId, onTechnical, onNewChat, onWorkspace, dark, onThemeChange, canDownload, onDownload, downloading, onRun, runReady, contentRef, children,
 }) {
   const [open, setOpen] = useState(() => {
     try { return sessionStorage.getItem('forgeai-sidebar') !== 'closed' } catch { return true }
@@ -25,7 +24,7 @@ export function WorkspaceFrame({
   const index = versions?.findIndex(({ id }) => id === versionId) ?? -1
   const { title: displayTitle, subtitle, Icon } = agentIdentity(title)
   const versionStatus = versions?.map((entry) => entry.id === currentId ? 'Current' : entry.approved ? 'Previous' : 'Draft')
-  const versionOptions = versions?.map((entry, position) => [entry.id, `v${position + 1} · ${versionStatus[position]}`])
+  const versionOptions = versions?.map((entry, position) => [entry.id, `Version ${position + 1}`, versionStatus[position]])
 
   useEffect(() => {
     const desktop = window.matchMedia('(width > 700px)')
@@ -128,15 +127,17 @@ export function WorkspaceFrame({
               aria-label={runReady ? 'View latest build' : 'Build run'} title={runReady ? 'View latest build' : 'Build run'}>
               <ListChecks aria-hidden="true" />
             </Button>}
-            {canDownload && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" size="icon-sm" variant="ghost" aria-label="Agent actions" title="Agent actions"><Ellipsis /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="workspace-menu">
-                  <DropdownMenuItem disabled={downloading} onSelect={onDownload}>Download run ZIP</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            {(onTechnical || canDownload) && (
+              <WorkspaceMenu label="Agent actions"
+                trigger={<Button type="button" size="icon-sm" variant="ghost" aria-label="Agent actions" title="Agent actions"><Ellipsis /></Button>}
+                items={[
+                  ...(onTechnical ? [{ text: 'Technical details', icon: ListChecks, action: onTechnical }] : []),
+                  ...(onUpdateSources ? [{ text: 'Update sources', icon: Files, action: onUpdateSources }] : []),
+                  ...(canDownload ? [{ text: 'Download run ZIP', icon: Download, action: onDownload, disabled: downloading }] : []),
+                  ...(onNewChat ? [{ text: 'New chat', icon: MessageCircle, action: onNewChat }] : []),
+                  { text: 'Workspace', icon: PanelsTopLeft, action: onWorkspace },
+                  { text: dark ? 'Light mode' : 'Dark mode', icon: dark ? Sun : Moon, action: onThemeChange },
+                ]} />
             )}
           </div>
         </div>

@@ -100,6 +100,19 @@ test('Google browser workspaces do not import or overwrite another account or le
   assert.throws(() => workspaceStorageKeys('Google account name'), TypeError)
 })
 
+test('replaying a source update keeps the draft on Sources without changing the current version', () => {
+  const original = build(readWorkspace(storage()), 'library', 'Library assistant')
+  const update = {
+    type: 'add-revision', runId: 'library', id: 'draft', chatId: 'draft-chat', status: 'running',
+  }
+  const replay = workspaceReducer(original, { ...update, view: 'sources' })
+  const ready = workspaceReducer(replay, { type: 'status', runId: 'draft', status: 'completed', hasAgent: true })
+  assert.deepEqual(ready.active, { runId: 'draft', chatId: 'draft-chat', view: 'sources' })
+  assert.equal(ready.agents[0].currentId, 'library')
+  assert.equal(workspaceReducer(original, update).active.view, 'overview')
+  assert.equal(workspaceReducer(original, { ...update, view: 'invalid' }).active.view, 'overview')
+})
+
 test('a revision keeps its own drafts and cannot replace another revision without a comparison', () => {
   let workspace = build(readWorkspace(storage()), 'library', 'Library')
   for (const runId of ['version2', 'other-draft']) {
