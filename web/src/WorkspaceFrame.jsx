@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { CircleCheck, Download, Ellipsis, Files, ListChecks, MessageCircle, Moon, PanelsTopLeft, Sun } from 'lucide-react'
+import { ArrowLeft, Download, Ellipsis, Files, House, ListChecks, MessageCircle, Moon, PanelsTopLeft, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { MotionTabs } from './MotionTabs.jsx'
@@ -68,7 +68,7 @@ export function WorkspaceFrame({
   }
 
   return (
-    <Tabs ref={frame} className="workspace-shell" data-sidebar-open={open} data-view={view} value={view} onValueChange={onView}>
+    <Tabs ref={frame} className="workspace-shell" data-page={versions?.length ? 'agent' : title ? 'sample' : 'welcome'} data-sidebar-open={open} data-view={view} value={view} onValueChange={onView}>
       <Button type="button" variant="ghost" size="icon-sm" className="workspace-toggle desktop-history"
         aria-label={sidebarLabel} aria-expanded={open} aria-controls={sidebarId} title={sidebarLabel} onClick={toggle}>
         <span className="workspace-panel-icon" aria-hidden="true" />
@@ -108,14 +108,20 @@ export function WorkspaceFrame({
               {sidebar(finishMobile, mobileToggle)}
             </SheetContent>
           </Sheet>
-          <div className={`workspace-identity${title ? '' : ' sr-only workspace-identity-empty'}`}>
-            <span className="workspace-identity-icon"><Icon size={17} aria-hidden="true" /></span>
+          <div className="workspace-identity">
+            {versions?.length > 0 && <span className="workspace-identity-icon"><Icon size={17} aria-hidden="true" /></span>}
             <div>
-              <h1 className="workspace-agent-title" title={title || undefined}>{displayTitle || 'Agent workspace'}</h1>
+              <h1 className="workspace-agent-title" title={title || undefined}>{title ? displayTitle : 'Workspace'}</h1>
               {versions?.length > 0 && <p>{subtitle}</p>}
             </div>
           </div>
           <div className="workspace-topbar-tools">
+            {!title && <Button type="button" size="icon-sm" variant="ghost" aria-label="Back to home" title="Back to home" onClick={onHome}>
+              <House aria-hidden="true" />
+            </Button>}
+            {title && !versions?.length && <Button type="button" size="sm" variant="outline" onClick={onWorkspace}>
+              <ArrowLeft aria-hidden="true" />Workspace
+            </Button>}
             {index >= 0 && (
               <WorkspaceChoiceMenu label="Agent version" value={versionId} options={versionOptions} onChange={onVersion}
                 className="workspace-version">
@@ -146,7 +152,7 @@ export function WorkspaceFrame({
             <MotionTabs aria-label="Workspace views">
               {views.chat && <TabsTrigger value="chat"><MessageCircle aria-hidden="true" />Test chat</TabsTrigger>}
               <TabsTrigger value="sources"><Files aria-hidden="true" />Sources</TabsTrigger>
-              <TabsTrigger value="overview"><CircleCheck aria-hidden="true" />Build results</TabsTrigger>
+              <TabsTrigger value="overview"><ListChecks aria-hidden="true" />Build results</TabsTrigger>
             </MotionTabs>
           </div>
         )}

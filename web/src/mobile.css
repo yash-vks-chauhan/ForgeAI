@@ -24,10 +24,6 @@
   .workspace-topbar-tools { gap: 1px; }
   .workspace-topbar-tools [data-slot=button], .workspace-topbar .workspace-version[data-slot=button] { min-width: 44px; min-height: 44px; }
   .workspace-identity .workspace-agent-title { font-size: 15px; }
-  .workspace-identity-empty.sr-only {
-    position: static; width: auto; height: auto; margin: 0;
-    overflow: visible; clip: auto; white-space: normal;
-  }
   .workspace-version-text { display: none; }
   .workspace-version-compact { display: inline; }
   .workspace-navigation [data-slot=tabs-list] {
@@ -82,10 +78,7 @@
 
   .sample-panel .sample-agents { gap: 14px; padding-inline: 13px; }
   .sample-panel .sample-cases button { min-height: 44px; }
-  .first-look .fl-hero { padding: 17px; gap: 16px; }
-  .first-look .fl-copy h2 { font-size: clamp(28px, 8vw, 39px); }
-  .first-look .fl-actions { gap: 6px; }
-  .first-look .fl-actions [data-slot=button], .first-look .fl-footer [data-slot=button] { min-height: 44px; }
+  .first-look .fl-footer [data-slot=button] { min-height: 44px; }
   .first-look .fl-sample-intro { min-height: 0; padding: 19px 15px; }
   .first-look .fl-sample-intro .fl-copy h2 { font-size: clamp(26px, 7.7vw, 39px); }
   .first-look .fl-sample-grid :is(.fl-answer,.fl-evidence) { min-width: 0; padding: 16px 14px; }
@@ -158,7 +151,6 @@
   .workspace-navigation [data-slot=tabs-trigger] { gap: 3px; font-size: 12px; }
   .workspace-navigation [data-slot=tabs-trigger] svg { width: 13px; height: 13px; }
   .build-monitor .clock > span { display: none; }
-  .first-look .fl-hero { padding: 13px; }
   .builder-starters button { font-size: 11px; }
 }
 

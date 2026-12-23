@@ -1,12 +1,11 @@
 import { useId, useMemo, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, Ellipsis, ListChecks, LogOut, MessageCircle, Moon, Pencil, Plus, Sun, Trash2, UserRound } from 'lucide-react'
+import { BookOpen, ChevronDown, CircleUserRound, Ellipsis, ListChecks, LogOut, MessageCircle, Moon, PanelsTopLeft, Pencil, Plus, Sun, Trash2 } from 'lucide-react'
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { WorkspaceMenu } from './WorkspaceChoiceMenu.jsx'
 import { WorkspaceDialogContent as DialogContent } from './WorkspaceDialogContent.jsx'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarProvider } from '@/components/ui/sidebar'
 import { Message01Icon } from '@hugeicons/core-free-icons'
-import { Mark } from './Brand.jsx'
 import { BranchedHistory } from './BranchedHistory.jsx'
 import { canDeleteAgent, chatTitle, maxAgentTitleLength, normalizeAgentTitle } from './workspace-session.js'
 import { agentIdentity } from './agent-identity.js'
@@ -238,7 +237,7 @@ function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeCh
     <SidebarFooter className="history-account">
       {onSignIn && (
         <Button type="button" variant="ghost" className="forge-sign-in guest-sign-in" onClick={onSignIn}>
-          <span className="account-icon"><UserRound aria-hidden="true" /></span>Sign in
+          <span className="account-icon"><CircleUserRound aria-hidden="true" /></span>Sign in
         </Button>
       )}
       <WorkspaceMenu label={account ? 'Account options' : 'Appearance'} trigger={onSignIn ? (
@@ -247,7 +246,7 @@ function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeCh
             </Button>
           ) : (
             <Button type="button" variant="ghost" className="forge-sign-in profile-trigger" aria-label="Account options">
-              <span className="account-icon">{account ? <Mark size={17} /> : <Sun aria-hidden="true" />}</span>
+              <span className="account-icon"><CircleUserRound aria-hidden="true" /></span>
               <span className="account-name">{account ? account.name || 'Signed in' : 'Appearance'}</span>
               <span className="profile-ellipsis"><Ellipsis size={16} aria-hidden="true" /></span>
             </Button>
@@ -262,7 +261,7 @@ function ProfileMenu({ account, onSignIn, onSignOut, signingOut, dark, onThemeCh
 }
 
 export function WorkspaceSidebar({
-  agents, active, historyLocked, loading, canStartChat, sampleOpen, buildOpen, deletionDisabled, onSample, onBuild, onNewChat,
+  agents, active, historyLocked, loading, canStartChat, sampleOpen, buildOpen, deletionDisabled, onSample, onWorkspace, onBuild, onNewChat,
   onSelectAgent, onSelectChat, onRename, onRenameChat, onDeleteAgent, onDeleteChat, onAgentNewChat,
   onSignIn, account, onSignOut, signingOut, dark, onThemeChange,
 }) {
@@ -273,19 +272,25 @@ export function WorkspaceSidebar({
 
   return (
     <SidebarProvider className="!min-h-0">
-      <Sidebar collapsible="none">
+      <Sidebar collapsible="none" className="agent-history">
         <SidebarHeader className="history-header">
           <div className="history-compose">
-            <Button type="button" variant="ghost" className="history-new-chat" disabled={!canStartChat && !defaultAgent}
-              onClick={canStartChat ? onNewChat : () => onAgentNewChat(defaultAgent.id)}>
-              <Plus aria-hidden="true" />New chat
-            </Button>
-            <WorkspaceMenu label="New chat" trigger={<Button type="button" variant="ghost" className="history-choose-agent" disabled={!eligible.length}
+            {canStartChat || defaultAgent ? (
+              <Button type="button" variant="ghost" className="history-new-chat"
+                onClick={canStartChat ? onNewChat : () => onAgentNewChat(defaultAgent.id)}>
+                <Plus aria-hidden="true" />New chat
+              </Button>
+            ) : (
+              <Button type="button" variant="ghost" className="history-new-chat" onClick={onBuild} aria-label="Create a new agent">
+                <Plus aria-hidden="true" />New agent
+              </Button>
+            )}
+            {eligible.length > 1 && <WorkspaceMenu label="New chat" trigger={<Button type="button" variant="ghost" className="history-choose-agent"
                   aria-label="Choose an agent for a new chat" title="Choose an agent"><ChevronDown aria-hidden="true" /></Button>}
               items={eligible.map(agent => {
                 const { title, Icon } = agentIdentity(agent.title)
                 return { id: agent.id, text: title, icon: Icon, action: () => onAgentNewChat(agent.id) }
-              })} />
+              })} />}
           </div>
         </SidebarHeader>
         <SidebarContent className="history-group">
@@ -293,7 +298,7 @@ export function WorkspaceSidebar({
             <div className="history-section-heading">
               <h2 className="history-heading" ref={historyHeading} tabIndex={-1}>Agents</h2>
               <Button type="button" variant="ghost" size="icon-sm" className="history-new-agent" onClick={onBuild}
-                aria-label="New agent" title="New agent" aria-current={buildOpen ? 'page' : undefined}><Plus aria-hidden="true" /></Button>
+                aria-label="New agent" title="New agent"><Plus aria-hidden="true" /></Button>
             </div>
             {loading ? <HistorySkeleton /> : historyLocked ? <p className="history-empty">Sign in to open saved agents and chats.</p>
               : !agents.length ? <p className="history-empty">Build an agent to start a conversation.</p> : (
@@ -304,10 +309,15 @@ export function WorkspaceSidebar({
             )}
           </nav>
         </SidebarContent>
-        {!agents.length && (
-          <Button type="button" variant="ghost" size="sm" className="sidebar-example" onClick={onSample}
+        <nav className="history-shortcuts" aria-label="Workspace shortcuts">
+          <Button type="button" variant="ghost" onClick={onSample}
             aria-current={sampleOpen ? 'page' : undefined}><BookOpen aria-hidden="true" />Try a sample</Button>
-        )}
+          <Button type="button" variant="ghost" onClick={() => onWorkspace()}
+            aria-current={buildOpen ? 'page' : undefined}><PanelsTopLeft aria-hidden="true" />Workspace</Button>
+          <Button type="button" variant="ghost" onClick={() => onThemeChange()}>
+            {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}{dark ? 'Light mode' : 'Dark mode'}
+          </Button>
+        </nav>
         <ProfileMenu account={account} onSignIn={onSignIn} onSignOut={onSignOut} signingOut={signingOut}
           dark={dark} onThemeChange={onThemeChange} />
       </Sidebar>

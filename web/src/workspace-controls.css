@@ -29,3 +29,60 @@
     transition: none;
   }
 }
+
+/* Keep the workspace header and navigation aligned at every sidebar width. */
+.workspace-shell[data-page] {
+  font-synthesis: none; -webkit-font-smoothing: auto;
+  --background: light-dark(#fff,#0b0b0c);
+  --foreground: light-dark(#151515,#f5f5f5);
+  --muted-foreground: light-dark(#636369,#a7a7ad);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  color: var(--foreground); background-color: var(--background);
+}
+.workspace-shell .workspace-header { background: var(--background); padding-inline: 21px; }
+.workspace-header .workspace-topbar { min-height: 60px; gap: 9px; }
+.workspace-header:has(.workspace-navigation) .workspace-topbar { min-height: 61px; padding-top: 8px; }
+.workspace-shell .workspace-home { padding-inline: 12px 46px; }
+.workspace-home .forge-logo { font-size: 18px; font-weight: 650; letter-spacing: -.052em; }
+.workspace-shell .workspace-toggle.desktop-history { top: 14px; }
+.workspace-header .workspace-identity { gap: 9px; }
+.workspace-header .workspace-identity-icon {
+  width: 34px; height: 34px; border: 1px solid light-dark(#e5e5e6,#2c2c2e);
+  border-radius: 11px; background: light-dark(#f2f2f3,#1e1e20);
+}
+.workspace-header .workspace-identity .workspace-agent-title {
+  font-size: 14px; line-height: 1.28; font-weight: 625; letter-spacing: -.02em;
+}
+.workspace-header .workspace-identity p { margin-top: 2px !important; font-size: 12px; font-weight: 440; line-height: 1.28; letter-spacing: 0; }
+.workspace-header .workspace-topbar-tools { gap: 8px; }
+.workspace-header .workspace-topbar-tools > [data-variant=outline] { border-radius: 99px; box-shadow: none; }
+.workspace-header .workspace-topbar .workspace-version {
+  padding-inline: 12px; height: 32px; border-color: light-dark(#d5d5d7,#3d3d40);
+  background: var(--background); font-size: 12px;
+}
+.workspace-header .workspace-version-text > span { color: var(--foreground); }
+.workspace-header .workspace-navigation { padding-inline: 3px; }
+.workspace-header .workspace-navigation [data-slot=tabs-list] { margin-top: 1px; gap: 12px; }
+.workspace-header .workspace-navigation [data-slot=tabs-trigger] {
+  padding: 0 6px; min-height: 42px; gap: 7px; font-size: 13px; font-weight: 520;
+}
+.workspace-header .workspace-navigation [data-slot=tabs-trigger] svg { width: 16px; height: 16px; }
+.workspace-shell[data-page=welcome] .workspace-main:has(.workspace-welcome) { padding: 0; }
+@media (max-width: 700px) {
+  .workspace-shell .workspace-header { padding-inline: 10px; }
+  .workspace-shell .workspace-header .workspace-topbar { min-height: 54px; gap: 6px; padding-top: 0; }
+  .workspace-shell .workspace-header:has(.workspace-navigation) .workspace-topbar { min-height: 55px; padding-top: 6px; }
+  .workspace-header:has(.workspace-navigation) .mobile-history[data-slot=button] { margin-inline-start: -2px; }
+  .workspace-header .workspace-topbar-tools { gap: 2px; }
+  .workspace-header .workspace-navigation [data-slot=tabs-list] { display: flex; justify-content: space-between; gap: 3px; }
+  .workspace-header .workspace-navigation [data-slot=tabs-trigger] {
+    min-height: 44px; gap: 5px; width: auto; font-size: 12px;
+  }
+  .workspace-header .workspace-navigation [data-slot=tabs-trigger] svg { width: 14px; height: 14px; }
+  .workspace-header .workspace-topbar .workspace-version { padding-inline: 9px; }
+}
+@media (max-width: 364px) {
+  .workspace-header .workspace-navigation [data-slot=tabs-trigger] svg { display: none; }
+  .workspace-header .workspace-identity p { display: none; }
+}

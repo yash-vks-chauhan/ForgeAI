@@ -369,10 +369,10 @@ html:has(#root).dark {
   color: var(--sidebar-foreground);
 }
 .workspace-shell {
-  --workspace-rail-width: clamp(196px,23vw,232px);
+  --workspace-rail-width: 205px;
   --workspace-rail-track: var(--workspace-rail-width);
   --workspace-inset: clamp(16px,3.6vw,34px);
-  --workspace-title-height: 66px;
+  --workspace-title-height: 61px;
   --workspace-frame-height: 666px;
   --workspace-content-width: 704px;
   --workspace-ease: cubic-bezier(.22,.72,.18,1);

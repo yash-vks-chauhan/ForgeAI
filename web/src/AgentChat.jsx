@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, CircleAlert,
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
 import { Mark } from './Brand.jsx'
+import { GhostFibersBackdrop } from './backdrops.jsx'
 import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
 import { CopyText, SourceReader } from './IndexedPreview.jsx'
 import { answerWithSources, sourceLabel } from './chat-answer.js'
@@ -208,7 +209,7 @@ function useChatFlow(count, pendingText, failure, loading) {
 
 export function AgentChat({
   turns, job, expired, draft, onDraft, questionInput, onSubmit, onAsk, onStop, disabled, pendingText, refilling, failure, loadPreview,
-  title, sourceCount, onSources, loading,
+  title, dark, sourceCount, onSources, loading,
 }) {
   const answering = Boolean(pendingText)
   const empty = !loading && !expired && !turns.length && !answering && !failure
@@ -241,7 +242,8 @@ export function AgentChat({
   const inFlight = answering || failure
   const displayedTurns = inFlight ? [...turns, { question: answering ? pendingText : failure.input.text.trim() }] : turns
 
-  return (
+  return <>
+    {empty && <GhostFibersBackdrop dark={dark} />}
     <section className="chat-column" data-empty={empty} data-loading={loading ? 'chat' : undefined}
       aria-label="Chat with this agent" aria-busy={loading || undefined}>
       {loading && <LoadingStatus>Opening test chat…</LoadingStatus>}
@@ -263,7 +265,7 @@ export function AgentChat({
         </div>}
         {empty && (
           <div className="chat-welcome">
-            <Mark size={54} />
+            <span className="ghost-fibers-emblem"><Mark size={64} /></span>
             <h2>What would you like to test?</h2>
             <p>Ask a question about this agent’s source documents.</p>
           </div>
@@ -313,5 +315,5 @@ export function AgentChat({
         </div>
       )}
     </section>
-  )
+  </>
 }

@@ -82,7 +82,7 @@ export function MissingTopics({ gaps, children }) {
       <span className="detail-row-copy"><strong>{gapTitle(gaps)}</strong>
         <small>{preview}{gaps.length > 2 && ' +' + (gaps.length - 2) + ' more'}</small>
       </span>
-      <span className="missing-toggle"><ChevronDown size={15} aria-hidden="true" /></span>
+      <span className="missing-toggle"><ChevronDown size={16} aria-hidden="true" /></span>
     </summary>
     <div className="missing-guidance"><GapList gaps={gaps} />{children}</div>
   </details>

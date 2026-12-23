@@ -783,6 +783,10 @@ function App({
   const showRun = agentVisible && job && !showChat && !replaying && (job.status !== 'completed' || justFinished)
   const returnToRun = resumeRunId && (resumeRunId !== activeId || !showRun) ? () => openVersion(resumeRunId) : undefined
 
+  function openWorkspace() {
+    navigate({ type: 'build' }, 'overview')
+  }
+
   function renderSidebar(close, trigger) {
     const afterClose = (callback) => (...args) => {
       close?.()
@@ -791,7 +795,7 @@ function App({
     return (
       <WorkspaceSidebar agents={workspace.agents} active={sampleOpen ? null : active}
         historyLocked={historyLocked} loading={sessionLoading} canStartChat={canStartChat} sampleOpen={sampleOpen}
-        buildOpen={!active && !sampleOpen} onSample={afterClose(() => openSample())}
+        buildOpen={!active && !sampleOpen} onWorkspace={afterClose(openWorkspace)} onSample={afterClose(() => openSample())}
         onBuild={afterClose((event) => openBuilder(event, trigger?.current))} onNewChat={afterClose(() => startChat(activeId))}
         onSelectAgent={afterClose(openVersion)}
         onSelectChat={afterClose((runId, chatId) => navigate({ type: 'select-chat', runId, chatId }, 'chat'))}
@@ -902,7 +906,7 @@ function App({
         onTechnical={completed ? () => setTechnicalOpen(true) : undefined}
         onUpdateSources={showSources && isCurrent && job?.can_revise && !busy ? updateSources : undefined}
         onNewChat={canStartChat ? () => startChat(activeId) : undefined}
-        onWorkspace={() => navigate({ type: 'build' }, 'overview')} dark={dark} onThemeChange={changeTheme}
+        onWorkspace={openWorkspace} dark={dark} onThemeChange={changeTheme}
         versions={versions} versionId={activeId} currentId={agent?.currentId} onVersion={openVersion}
         canDownload={agentVisible && job?.can_download} onDownload={download} downloading={downloading} onRun={returnToRun} runReady={!runningId} contentRef={content}>
         {statusAlerts}
