@@ -32,6 +32,8 @@
 
 /* Keep the workspace header and navigation aligned at every sidebar width. */
 .workspace-shell[data-page] {
+  --workspace-header-inset: 21px;
+  --workspace-tabs-inset: 3px;
   font-synthesis: none; -webkit-font-smoothing: auto;
   --background: light-dark(#fff,#0b0b0c);
   --foreground: light-dark(#151515,#f5f5f5);
@@ -40,7 +42,7 @@
   --sidebar-foreground: var(--foreground);
   color: var(--foreground); background-color: var(--background);
 }
-.workspace-shell .workspace-header { background: var(--background); padding-inline: 21px; }
+.workspace-shell .workspace-header { background: var(--background); padding-inline: var(--workspace-header-inset); }
 .workspace-header .workspace-topbar { min-height: 60px; gap: 9px; }
 .workspace-header:has(.workspace-navigation) .workspace-topbar { min-height: 61px; padding-top: 8px; }
 .workspace-shell .workspace-home { padding-inline: 12px 46px; }
@@ -62,7 +64,7 @@
   background: var(--background); font-size: 12px;
 }
 .workspace-header .workspace-version-text > span { color: var(--foreground); }
-.workspace-header .workspace-navigation { padding-inline: 3px; }
+.workspace-header .workspace-navigation { padding-inline: var(--workspace-tabs-inset); }
 .workspace-header .workspace-navigation [data-slot=tabs-list] { margin-top: 1px; gap: 12px; }
 .workspace-header .workspace-navigation [data-slot=tabs-trigger] {
   padding: 0 6px; min-height: 42px; gap: 7px; font-size: 13px; font-weight: 520;

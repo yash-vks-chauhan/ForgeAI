@@ -129,7 +129,6 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
 .workspace-shell .lucide, .workspace-menu .lucide, .workspace-detail-panel .lucide {
   stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
 }
-.workspace-header .workspace-inner { max-width: 1240px; }
 .workspace-shell[data-sidebar-open=false] .workspace-topbar {
   padding-inline-start: max(0px, calc(60px - var(--workspace-inset)));
 }
@@ -237,17 +236,25 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
   .chat-send-hint { font-size: .69rem; }
 }
 
-/* The workspace welcome and sample views also use the overview tab. Only
-   apply the narrower reading area to the two agent detail pages. */
-.workspace-shell .workspace-main:has(> .workspace-inner > .workspace-pane > .workspace-insights) {
-  padding: 25px 29px 30px;
+/* Sources and Build results start at the tabs, even while the rail moves.
+   The page width limits row length without centering the rows again. */
+.workspace-header .workspace-inner,
+.workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main > .workspace-inner {
+  max-width: 1240px;
 }
-.workspace-main > .workspace-inner:has(> .workspace-pane > .workspace-insights) {
-  max-width: 850px; container-type: inline-size;
+.workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main {
+  padding: 25px var(--workspace-header-inset) 30px;
+}
+.workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main > .workspace-inner {
+  padding-inline: var(--workspace-tabs-inset);
+  container-type: inline-size;
+}
+.workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main > .workspace-inner > * {
+  max-width: 920px;
 }
 .workspace-insights {
-  width: 100%; max-width: 664px; container: insights / inline-size;
-  margin: clamp(4px, 2.5cqw, 21px) auto 24px;
+  width: 100%; container: insights / inline-size;
+  margin-block: clamp(4px, 2.5cqw, 21px) 24px;
   color: var(--foreground);
 }
 .workspace-insights .lucide { stroke-width: 1.7; }
@@ -547,10 +554,11 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
   .workspace-row-list li + li .detail-row::before { inset-inline-start: 47px; }
   .detail-row-copy small { font-size: 12.5px; }
 }
-@media (max-width: 650px) {
-  .workspace-shell .workspace-main:has(> .workspace-inner > .workspace-pane > .workspace-insights) {
+@media (max-width: 700px) {
+  .workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main {
     padding: 21px 16px max(20px, env(safe-area-inset-bottom));
   }
+  .workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main > .workspace-inner { padding-inline: 0; }
 }
 @media (max-width: 620px) {
   .workspace-dialog.workspace-detail-panel[data-slot=dialog-content] { padding-bottom: env(safe-area-inset-bottom); }
