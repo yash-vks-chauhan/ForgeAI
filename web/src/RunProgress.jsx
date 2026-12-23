@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Check, ChevronRight, CircleAlert, CircleCheck, CircleDot, Clock3, Info, Pause, Play } from 'lucide-react'
 import { RunDetails } from './BuildResults.jsx'
 import { ForgeMotion } from './ForgeMotion.jsx'
@@ -108,6 +108,10 @@ export function RunProgress({ job, error, title, versionNumber, sourceCount, isR
   const steps = useMovingIndicator('[aria-current="step"] .stage-icon')
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(() => matchMedia(motionQuery).matches)
+  // A new run replaces a potentially scrolled form. Keep later polls in place.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [])
   useEffect(() => {
     const media = matchMedia(motionQuery)
     const update = () => setReduced(media.matches)

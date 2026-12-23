@@ -174,7 +174,11 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
 .chat-actions button:hover { color: var(--foreground); }
 .chat-clarification { margin-top: 11px; }
 .chat-dock { border: 0; padding-block: 9px 22px; }
-.chat-dock .chat-jump { position: absolute; inset-block-end: calc(100% + 6px); inset-inline-start: calc(50% - 16px); border-radius: 50%; }
+.chat-dock .chat-jump {
+  position: absolute; inset-block-end: calc(100% + 6px); left: 50%; translate: -50% 0;
+  border-radius: 50%; background: var(--background); box-shadow: 0 2px 8px #0002;
+}
+.chat-dock .chat-jump:hover { background: var(--accent); }
 .chat-composer-actions { justify-content: flex-start; }
 .chat-composer-actions .chat-send { border-radius: 50%; padding: 0; }
 .chat-composer-actions .chat-send svg { width: 19px; height: 19px; }
