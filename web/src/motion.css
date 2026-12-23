@@ -13,17 +13,33 @@
 
 .motion-tabs { position: relative; --indicator-inset: 0px; }
 .motion-tabs[data-indicator-ready] [role=tab]::after { opacity: 0 !important; }
-.motion-tabs::after {
+.motion-tabs::after, .workspace-underline {
   content: ''; position: absolute; pointer-events: none;
   left: var(--indicator-inset); bottom: var(--indicator-bottom, -1px);
   width: calc(var(--indicator-width, 0px) - var(--indicator-inset) * 2);
   height: 2px; border-radius: 3px; background: var(--foreground); opacity: 0;
   transform: translateX(var(--indicator-x, 0px));
+}
+.motion-tabs::after {
   transition: transform var(--motion-panel) var(--motion-ease), width var(--motion-panel) var(--motion-ease),
     opacity var(--motion-fast) ease;
 }
-.motion-tabs[data-indicator-visible][data-indicator-ready]::after { opacity: 1; }
+.motion-tabs[data-indicator-visible][data-indicator-ready]::after,
+.motion-tabs[data-indicator-visible][data-indicator-ready] > .workspace-underline { opacity: 1; }
 .document-reader-tabs .motion-tabs { --indicator-bottom: 0px; }
+
+/* Only the three workspace tabs share the pane's animation clock. */
+.workspace-navigation .motion-tabs::after { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-navigation .motion-tabs [role=tab] { transition: color 130ms ease; }
+}
+.workspace-exit {
+  position: absolute; bottom: 0; overflow: clip; pointer-events: none; isolation: isolate;
+}
+.workspace-exit > .workspace-pane { position: absolute; display: flex; flex-direction: column; }
+.workspace-exit .workspace-insights { margin: 0; }
+.workspace-exit .chat-flow { flex: 1; min-block-size: 0; max-block-size: none; }
+.workspace-exit .workspace-pane, .workspace-exit .workspace-pane * { animation: none !important; }
 
 #root .build-monitor .build-stages { position: relative; }
 .build-stages::after {

@@ -27,7 +27,10 @@ export function useMovingIndicator(selector) {
     function observeItems() {
       layout.disconnect()
       layout.observe(track)
-      for (const item of track.children) layout.observe(item)
+      // Observing the animated underline would force a layout read every frame.
+      for (const item of track.children) {
+        if (!item.classList.contains('workspace-underline')) layout.observe(item)
+      }
       measure()
     }
     const selection = new MutationObserver((changes) => {

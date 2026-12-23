@@ -3,6 +3,7 @@ import { ArrowLeft, Download, Ellipsis, Files, House, ListChecks, MessageCircle,
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { MotionTabs } from './MotionTabs.jsx'
+import { WorkspaceCascade } from './WorkspaceCascade.jsx'
 import { Tabs, TabsTrigger } from '@/components/ui/tabs'
 import { Mark } from './Brand.jsx'
 import { WorkspaceChoiceMenu, WorkspaceMenu } from './WorkspaceChoiceMenu.jsx'
@@ -153,13 +154,16 @@ export function WorkspaceFrame({
               {views.chat && <TabsTrigger value="chat"><MessageCircle aria-hidden="true" />Test chat</TabsTrigger>}
               <TabsTrigger value="sources"><Files aria-hidden="true" />Sources</TabsTrigger>
               <TabsTrigger value="overview"><ListChecks aria-hidden="true" />Build results</TabsTrigger>
+              <span className="workspace-underline" aria-hidden="true" />
             </MotionTabs>
           </div>
         )}
       </header>
-      <main className="workspace-main" ref={contentRef} tabIndex={-1}>
-        <div className="workspace-inner">{children}</div>
-      </main>
+      <WorkspaceCascade view={view} run={views && versionId} frame={frame}>
+        <main className="workspace-main" ref={contentRef} tabIndex={-1}>
+          <div className="workspace-inner">{children}</div>
+        </main>
+      </WorkspaceCascade>
     </Tabs>
   )
 }
