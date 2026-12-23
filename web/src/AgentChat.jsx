@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, CircleAlert, CircleCheck, Copy, Files, RotateCcw, Square } from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleAlert, CircleCheck, Copy, Files, RotateCcw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
 import { Mark } from './Brand.jsx'
 import { GhostFibersBackdrop } from './backdrops.jsx'
 import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
 import { ChatCitations } from './ChatCitations.jsx'
+import { ChatReply, ChatTopics } from './ChatTopics.jsx'
+import { questionTopics } from './chat-topics.js'
 import { answerWithSources, chatSources } from './chat-answer.js'
 import { agentIdentity } from './agent-identity.js'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
@@ -13,7 +15,7 @@ import './agent-chat.css'
 
 const motionReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function ChatTurn({ question, answer, title, sources, loadPreview, clarificationChoices, failure, onRetry, disabled }) {
+function ChatTurn({ question, answer, title, sources, loadPreview, linkedTopics, children, failure, onAsk, disabled }) {
   const [copyState, setCopyState] = useState('idle')
   const { files, tools } = chatSources(answer?.citations ?? [], sources)
   const count = files.length + tools.length
@@ -54,7 +56,7 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
       {failure ? <div className="chat-failure motion-enter" role="alert">
         <CircleAlert size={17} aria-hidden="true" />
         <div><strong>Couldn’t get a reply</strong><p>{failure.message}</p></div>
-        <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => onRetry(failure.input)}>
+        <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => onAsk(failure.input)}>
           <RotateCcw aria-hidden="true" />Retry
         </Button>
       </div> : <div className={answer ? 'chat-response' : 'chat-response chat-pending'}>
@@ -67,14 +69,11 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
           </div>
           {!answer ? <div className="chat-wait" aria-hidden="true"><i /><i /><i /></div> : (
             <div className="chat-arrived">
-              <div className="chat-reply">{answer.text.split(/\n\n+/).map((paragraph, paragraphIndex) => (
-                <p key={paragraphIndex}>{paragraph.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
-                  index % 2 ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</p>
-              ))}</div>
+              <ChatReply text={answer.text} topics={linkedTopics} onAsk={onAsk} />
               {hasSources ? <ChatCitations files={files} tools={tools} question={question} answer={answer.text} loadPreview={loadPreview}>
                 {copy}
               </ChatCitations> : copy}
-              {clarificationChoices}
+              {children}
             </div>
           )}
         </div>
@@ -92,13 +91,14 @@ function animateTurn(turn, phase) {
   Promise.allSettled(entrances.map(animation => animation.finished)).then(() => delete turn.dataset[phase])
 }
 
-function useChatFlow(count, pendingText, failure, loading) {
+function useChatFlow(count, pendingText, failure, loading, showTopics) {
   const transcript = useRef(null)
   const thread = useRef(null)
   const followLatest = useRef(true)
   const previous = useRef({ pendingText, failure, count })
   const shift = useRef(null)
   const [away, setAway] = useState(false)
+  const hasTurns = count > 0
 
   useLayoutEffect(() => {
     const messages = transcript.current
@@ -129,7 +129,7 @@ function useChatFlow(count, pendingText, failure, loading) {
     }
     if (received) animateTurn(latest, 'received')
     else if (pendingText !== prior.failure?.input.text.trim()) animateTurn(latest, 'sent')
-  }, [count, pendingText, failure, loading])
+  }, [count, pendingText, failure, loading, showTopics])
 
   useLayoutEffect(() => {
     const messages = transcript.current
@@ -140,6 +140,20 @@ function useChatFlow(count, pendingText, failure, loading) {
     observer.observe(messages)
     return () => observer.disconnect()
   }, [])
+
+  // A closing source drawer can shrink the thread without a scroll event.
+  useLayoutEffect(() => {
+    const messages = transcript.current
+    if (!hasTurns || !messages || !thread.current) return
+    const observer = new ResizeObserver(() => {
+      if (messages.scrollHeight <= messages.clientHeight) {
+        followLatest.current = true
+        setAway(false)
+      }
+    })
+    observer.observe(thread.current)
+    return () => observer.disconnect()
+  }, [hasTurns])
 
   function onScroll({ currentTarget: element }) {
     followLatest.current = element.scrollHeight - element.scrollTop - element.clientHeight < 20
@@ -159,17 +173,20 @@ export function AgentChat({
   const lastAnswer = turns.at(-1)?.answer
   const displayTitle = agentIdentity(title).title
   const selection = selectSuggestions(job?.suggested_questions || [], turns)
-  const suggestions = lastAnswer?.status === 'clarify' ? [] : selection.visible
+  const selected = draft.text === draft.suggestion ? draft.suggestion : null
+  const canSuggest = !disabled && !expired && !loading && !answering && !failure &&
+    lastAnswer?.status !== 'clarify' && (!draft.text || selected)
+  const topics = canSuggest ? questionTopics(selection.visible) : []
   const form = useRef(null)
-  const { transcript, thread, away, onScroll } = useChatFlow(turns.length, pendingText, failure, loading)
+  const { transcript, thread, away, onScroll } = useChatFlow(turns.length, pendingText, failure, loading, topics.length > 0)
 
-  const suggestionsRow = suggestions.length > 0 && !failure && (
-    <div className="chat-actions" aria-label="Suggested questions" data-awaiting={answering} inert={answering}>
-      {suggestions.map(({ question }) => (
-        <Button type="button" size="xs" variant="outline" key={question} disabled={disabled}
-          onClick={() => onAsk({ text: question, suggestion: question })}>{question}<ArrowRight aria-hidden="true" /></Button>
-      ))}
-    </div>
+  function selectTopic(question) {
+    onDraft({ text: question ?? '', suggestion: question })
+    if (matchMedia('(pointer: fine)').matches) questionInput.current?.focus({ preventScroll: true })
+  }
+
+  const topicRow = topics.length > 0 && (
+    <ChatTopics topics={topics} selected={selected} onSelect={selectTopic} />
   )
   const clarificationChoices = !answering && !failure && lastAnswer?.status === 'clarify' &&
     lastAnswer.clarification_options?.length > 0 && (
@@ -195,8 +212,10 @@ export function AgentChat({
           <div className="chat-thread" ref={thread}>
             {displayedTurns.map(({ question, answer }, index) => <ChatTurn key={`${index}:${question}`} question={question} answer={answer} title={displayTitle}
               sources={job?.requirements?.sources ?? []} loadPreview={loadPreview}
-              failure={!answer && !answering ? failure : null} onRetry={onAsk} disabled={disabled}
-              clarificationChoices={index === turns.length - 1 ? clarificationChoices : null} />)}
+              failure={!answer && !answering ? failure : null} onAsk={onAsk} disabled={disabled}
+              linkedTopics={index === turns.length - 1 && answer?.status === 'answer' && !draft.text ? topics : null}>
+              {index === turns.length - 1 && (clarificationChoices || topicRow)}
+            </ChatTurn>)}
           </div>
         </div>}
         {loading && !turns.length && <div className="chat-pane-skeleton" aria-hidden="true">
@@ -220,8 +239,8 @@ export function AgentChat({
             onClick={() => transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: motionReduced() ? 'instant' : 'smooth' })}>
             <ArrowDown aria-hidden="true" />
           </Button>}
-          {suggestionsRow}
-          {refilling && selection.unusedCount < SUGGESTION_SLOTS && <p className="chat-answering" role="status">Finding more questions from your files…</p>}
+          {empty && topicRow}
+          {canSuggest && refilling && selection.unusedCount < SUGGESTION_SLOTS && <p className="chat-answering" role="status">Finding more questions from your files…</p>}
           <form ref={form} className="composer" onSubmit={onSubmit}>
             <InputGroup className="chat-composer">
               <InputGroupTextarea id="question" ref={questionInput} rows={1} value={answering ? '' : draft.text} maxLength={2000}
@@ -241,6 +260,8 @@ export function AgentChat({
                 <Button type="button" variant="outline" size="sm" onClick={onSources} disabled={loading}>
                   <Files aria-hidden="true" />{loading ? 'Sources' : `${sourceCount} ${sourceCount === 1 ? 'source' : 'sources'}`}
                 </Button>
+                {selected && !answering && <Button type="button" variant="ghost" size="sm" className="chat-topic-clear"
+                  aria-label="Clear suggested draft" onClick={() => selectTopic(null)}>Clear</Button>}
                 <span className="chat-send-hint">{answering ? 'Reply in progress' : 'Enter to send'}</span>
                 {answering
                   ? <Button type="button" size="icon-sm" className="chat-send" onClick={(event) => {

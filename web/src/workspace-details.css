@@ -123,7 +123,6 @@
 .chat-response-body { min-width: 0; }
 .chat-response-body .chat-reply { max-width: 62ch; }
 .chat-welcome h2 { font-size: clamp(1.6rem, 3.6vw, 2.33rem); }
-.chat-welcome .chat-actions { justify-content: center; margin-top: 20px; }
 .chat-actions button { color: var(--muted-foreground); font-weight: 500; background: var(--proof-source); }
 .chat-actions button:hover { color: var(--foreground); }
 .chat-clarification { margin-top: 11px; }
@@ -191,21 +190,15 @@
   .chat-send-hint { font-size: .69rem; }
 }
 
-/* Sources and Build results start at the tabs, even while the rail moves.
-   The page width limits row length without centering the rows again. */
-.workspace-header .workspace-inner,
-.workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main > .workspace-inner {
-  max-width: 1240px;
-}
+.workspace-header .workspace-inner { max-width: 1240px; }
+
+/* Center Sources and Build results in the space beside the sidebar. */
 .workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main {
-  padding: 25px var(--workspace-header-inset) 30px;
+  padding: 25px var(--workspace-inset) 30px;
 }
 .workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main > .workspace-inner {
-  padding-inline: var(--workspace-tabs-inset);
+  max-width: 970px;
   container-type: inline-size;
-}
-.workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main > .workspace-inner > * {
-  max-width: 920px;
 }
 .workspace-insights {
   width: 100%; container: insights / inline-size;
@@ -513,7 +506,6 @@
   .workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main {
     padding: 21px 16px max(20px, env(safe-area-inset-bottom));
   }
-  .workspace-shell[data-page=agent]:not([data-view=chat]) .workspace-main > .workspace-inner { padding-inline: 0; }
 }
 @media (max-width: 620px) {
   .workspace-dialog.workspace-detail-panel[data-slot=dialog-content] { padding-bottom: env(safe-area-inset-bottom); }

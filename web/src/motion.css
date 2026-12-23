@@ -37,9 +37,6 @@
 .build-stages[data-indicator-visible][data-indicator-ready]::after { opacity: 1; }
 #root .build-monitor .stage-icon { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
 
-.chat-dock > .chat-actions[data-awaiting] { transition: opacity var(--motion-fast) ease; }
-.chat-dock > .chat-actions[data-awaiting=true] { opacity: 0; pointer-events: none; }
-.chat-dock > .chat-actions[data-awaiting=false] { animation: content-arrive var(--motion-content) var(--motion-ease) both; }
 .chat-jump { animation: content-arrive var(--motion-fast) var(--motion-ease) both; }
 
 .local-preview-disclosure { grid-column: 1 / -1; width: 100%; }
@@ -87,7 +84,7 @@
 @keyframes motion-sheet-down { from { transform: none; opacity: 1; } to { transform: translateY(8px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion-enter, .chat-dock > .chat-actions[data-awaiting=false],
+  .motion-enter,
   .chat-jump, .reader-body[data-state=active], #root .build-monitor .wait-note { animation: none; }
   .motion-tabs::after, .build-stages::after, .build-monitor .test-track > span { transition: none; }
 }
