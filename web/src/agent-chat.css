@@ -2,7 +2,7 @@
 .chat-column {
   --chat-muted: color-mix(in srgb, var(--foreground) 64%, var(--background));
   --chat-wash: color-mix(in srgb, var(--background), var(--foreground) 5%);
-  container: conversation / inline-size;
+  container: conversation / size;
 }
 .chat-column .chat-flow { overflow-anchor: none; padding-inline: 7px; }
 .chat-column .chat-turn { gap: 21px; min-width: 0; }
@@ -72,7 +72,7 @@
 .chat-column .chat-welcome p { font-size: 14px; color: var(--chat-muted); }
 /* The keyboard and multiline draft can change the available height independently. */
 @container empty-chat (max-height: 205px) {
-  .chat-flow > .chat-welcome { min-height: 0; padding: 0; gap: 4px; }
+  .chat-column .chat-flow > .chat-welcome { padding: 0; gap: 4px; }
   .chat-welcome .ghost-fibers-emblem { width: 36px; height: 36px; }
   .chat-column .chat-welcome h2 { margin-top: 0 !important; font-size: 21px; }
 }

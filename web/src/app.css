@@ -102,7 +102,7 @@ body { background: var(--background); color: var(--foreground); }
 .chat-thread { display: grid; gap: inherit; }
 .chat-dock { flex: none; position: sticky; inset-block-end: 0; background: var(--background); }
 .chat-column[data-empty=true] .chat-dock { background: transparent; }
-.chat-flow > .chat-welcome { align-self: center; min-height: min(290px,40dvh); }
+.chat-flow > .chat-welcome { align-self: center; min-height: 0; }
 .chat-reply, .chat-source-excerpt { white-space: pre-wrap; }
 .chat-citations { padding: 0; list-style: none; }
 .chat-source:has(details[open]) { flex-basis: 100%; }

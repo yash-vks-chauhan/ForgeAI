@@ -113,7 +113,7 @@
   .workspace-shell[data-view=chat] .chat-flow { overscroll-behavior: contain; }
   .chat-flow { gap: 21px; padding-block: 19px 14px; }
   .chat-flow:has(> .chat-welcome) { padding-block: 14px; }
-  .chat-flow > .chat-welcome { min-height: 0; padding-block: 12px; }
+  .chat-flow > .chat-welcome { padding-block: 12px; }
   .chat-welcome-art { height: 96px; }
   .chat-welcome h2 { font-size: clamp(25px, 6.5vw, 32px); }
   .chat-welcome .chat-actions { margin-top: 13px; }
@@ -151,9 +151,15 @@
   .builder-starters button { font-size: 11px; }
 }
 
-@media (max-height: 520px) {
+/* Use the space left by the header, keyboard and optional reviewer controls. */
+@container conversation (max-height: 380px) {
   .workspace-shell[data-view=chat] .chat-flow { padding-block: 7px; }
   .workspace-shell[data-view=chat] .chat-dock { padding-block: 3px max(9px,env(safe-area-inset-bottom)); }
   .workspace-shell[data-view=chat] .chat-dock > .chat-actions { display: none; }
   .chat-column .chat-composer [data-slot=input-group-control] { max-height: 64px; }
+}
+@container conversation (max-height: 190px) {
+  .chat-column .composer { margin-top: 0; }
+  .chat-column .chat-composer { padding-block: 6px; gap: 4px; }
+  .chat-column .chat-composer [data-slot=input-group-control] { max-height: 44px; }
 }
