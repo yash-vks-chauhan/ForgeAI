@@ -33,6 +33,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .workspace-navigation .motion-tabs [role=tab] { transition: color 130ms ease; }
 }
+@property --workspace-lens-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.workspace-shell[data-view] .workspace-main[data-arc] { overflow: clip; }
 .workspace-exit {
   position: absolute; bottom: 0; overflow: clip; pointer-events: none; isolation: isolate;
 }

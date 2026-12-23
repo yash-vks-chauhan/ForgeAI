@@ -3,7 +3,7 @@ import { ArrowLeft, Download, Ellipsis, Files, House, ListChecks, MessageCircle,
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { MotionTabs } from './MotionTabs.jsx'
-import { WorkspaceCascade } from './WorkspaceCascade.jsx'
+import { WorkspaceTransition } from './WorkspaceTransition.jsx'
 import { Tabs, TabsTrigger } from '@/components/ui/tabs'
 import { Mark } from './Brand.jsx'
 import { WorkspaceChoiceMenu, WorkspaceMenu } from './WorkspaceChoiceMenu.jsx'
@@ -159,11 +159,11 @@ export function WorkspaceFrame({
           </div>
         )}
       </header>
-      <WorkspaceCascade view={view} run={views && versionId} frame={frame}>
+      <WorkspaceTransition view={view} run={views && versionId} frame={frame}>
         <main className="workspace-main" ref={contentRef} tabIndex={-1}>
           <div className="workspace-inner">{children}</div>
         </main>
-      </WorkspaceCascade>
+      </WorkspaceTransition>
     </Tabs>
   )
 }

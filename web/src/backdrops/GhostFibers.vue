@@ -1148,7 +1148,7 @@ const setup = (): (() => void) | undefined => {
   window.addEventListener('pointerdown', onPointerDown);
   document.documentElement.addEventListener('pointerleave', onPointerLeave);
   document.addEventListener('visibilitychange', onVisibility);
-  // Redraw the current frame before Cascade copies the transient WebGL buffer.
+  // Redraw the current frame before the tab transition copies the transient WebGL buffer.
   canvas.addEventListener('workspace-snapshot', render);
   resize();
   wake();
