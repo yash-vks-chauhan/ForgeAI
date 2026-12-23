@@ -130,7 +130,6 @@
   .chat-composer-actions .chat-send { margin-inline-start: auto; width: 44px; min-height: 44px; }
   .chat-composer-actions [data-variant=outline] { min-height: 36px; }
   .chat-send-hint { display: none; }
-  .chat-citations .citation-trigger { min-height: 42px; }
   .chat-copy[data-slot=button] { min-width: 40px; min-height: 40px; }
 
   .forge-app .build-progress-stage { padding: 22px var(--phone-gutter) 32px; }

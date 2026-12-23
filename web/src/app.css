@@ -103,11 +103,8 @@ body { background: var(--background); color: var(--foreground); }
 .chat-dock { flex: none; position: sticky; inset-block-end: 0; background: var(--background); }
 .chat-column[data-empty=true] .chat-dock { background: transparent; }
 .chat-flow > .chat-welcome { align-self: center; min-height: 0; }
-.chat-reply, .chat-source-excerpt { white-space: pre-wrap; }
-.chat-citations { padding: 0; list-style: none; }
-.chat-source:has(details[open]) { flex-basis: 100%; }
+.chat-reply { white-space: pre-wrap; }
 .result-case-trigger::-webkit-details-marker { display: none; }
-.chat-source-excerpt { margin: 0; font-size: .84rem; color: var(--muted-foreground); }
 .chat-copy { margin-top: 5px; color: var(--muted-foreground); }
 .chat-copy-status, .chat-answering { color: var(--muted-foreground); font-size: .78rem; }
 .chat-copy-fallback { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }

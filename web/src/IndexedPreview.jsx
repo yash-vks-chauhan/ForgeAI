@@ -40,7 +40,7 @@ function csvRows(text) {
   return rows
 }
 
-export function DocumentText({ name, text }) {
+export function DocumentText({ name, text, citedParagraph }) {
   if (/\.csv$/i.test(name)) {
     const [headers = [], ...rows] = csvRows(text)
     if (headers.length > 1) return (
@@ -57,7 +57,7 @@ export function DocumentText({ name, text }) {
   const markdown = /\.md$/i.test(name)
   return <div className="document-prose forge-reveal">{text.trim().split(/\r?\n[ \t]*\r?\n/).map((block, index) => {
     const heading = markdown && /^(#{1,6})[ \t]+([^\r\n]+)/.exec(block)
-    if (!heading) return <p key={index}>{block}</p>
+    if (!heading) return <p key={index} className={block === citedParagraph ? 'cited-paragraph' : undefined}>{block}</p>
     const title = heading[2].trim()
     const body = block.slice(heading[0].length).trim()
     return <div key={index}><h3>{title}</h3>{body && <p>{body}</p>}</div>
@@ -94,6 +94,23 @@ function excerptFrom(preview, markdown) {
   return null
 }
 
+export function useSourcePreview(id, load) {
+  const [attempt, setAttempt] = useState(0)
+  const [preview, setPreview] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!id || !load) return
+    const controller = new AbortController()
+    setError('')
+    load(id, controller.signal).then(
+      (response) => { if (!controller.signal.aborted) setPreview(response) },
+      (failure) => { if (!controller.signal.aborted) setError(failure.message) },
+    )
+    return () => controller.abort()
+  }, [id, load, attempt])
+  return { preview, error, retry: () => setAttempt(value => value + 1) }
+}
+
 export function ReaderContent({ source, citation, load, initialView, backLabel }) {
   const resize = useSheetResize()
   const name = source.path || citation?.name
@@ -101,19 +118,7 @@ export function ReaderContent({ source, citation, load, initialView, backLabel }
   const canLoad = Boolean(source.id && load)
   const markdown = format === 'Markdown'
   const [expanded, setExpanded] = useState(canLoad && initialView === 'document')
-  const [attempt, setAttempt] = useState(0)
-  const [preview, setPreview] = useState(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    if (!canLoad) return
-    const controller = new AbortController()
-    setError('')
-    load(source.id, controller.signal).then(
-      (response) => { if (!controller.signal.aborted) setPreview(response) },
-      (failure) => { if (!controller.signal.aborted) setError(failure.message) },
-    )
-    return () => controller.abort()
-  }, [canLoad, source.id, load, attempt])
+  const { preview, error, retry } = useSourcePreview(source.id, load)
 
   const title = (markdown && /^#[ \t]+([^\r\n]+)/.exec(preview?.text.trimStart() ?? '')?.[1]) || name
   const passage = citation?.excerpt ? citation : format !== 'CSV' ? excerptFrom(preview, markdown) : null
@@ -133,7 +138,7 @@ export function ReaderContent({ source, citation, load, initialView, backLabel }
     </header>
     {showDocument && error ? <div role="alert">
       <p>{error}</p>
-      <Button type="button" size="sm" variant="outline" onClick={() => setAttempt(value => value + 1)}>Retry preview</Button>
+      <Button type="button" size="sm" variant="outline" onClick={retry}>Retry preview</Button>
     </div> : showDocument && !preview ? <DocumentSkeleton label="Opening the source…" /> :
       <article key={showDocument ? 'document' : 'excerpt'} className="reader-passage forge-reveal">
         {showDocument ? <>

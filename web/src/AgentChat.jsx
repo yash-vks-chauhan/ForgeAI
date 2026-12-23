@@ -1,81 +1,25 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, CircleAlert, CircleCheck, Copy, Files, FileText, RotateCcw, Square } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, CircleAlert, CircleCheck, Copy, Files, RotateCcw, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '@/components/ui/input-group'
 import { Mark } from './Brand.jsx'
 import { GhostFibersBackdrop } from './backdrops.jsx'
 import { LoadingStatus, SkeletonBlock, SkeletonLines } from './LoadingSkeleton.jsx'
-import { CopyText, SourceReader } from './IndexedPreview.jsx'
-import { answerWithSources, sourceLabel } from './chat-answer.js'
+import { ChatCitations } from './ChatCitations.jsx'
+import { answerWithSources, chatSources } from './chat-answer.js'
 import { agentIdentity } from './agent-identity.js'
 import { selectSuggestions, SUGGESTION_SLOTS } from './suggestion-selection.js'
 import './agent-chat.css'
 
 const motionReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-async function revealCitation({ currentTarget: details }) {
-  if (!details.open) return
-  const flow = details.closest('.chat-flow')
-  const previous = flow.scrollTop
-  // The newly revealed text doesn't increase the scroll range until the
-  // disclosure expands. Leave the reader alone if they scrolled meanwhile.
-  const opening = details.getAnimations({ subtree: true }).filter(animation => animation.effect.getTiming().iterations === 1)
-  await Promise.allSettled(opening.map(animation => animation.finished))
-  if (!details.isConnected || !details.open || flow.scrollTop !== previous) return
-  const bounds = flow.getBoundingClientRect()
-  const { top, bottom } = details.getBoundingClientRect()
-  // Keep the trigger visible even if a cited passage is taller than the chat.
-  const distance = Math.min(top - bounds.top - 16, bottom - bounds.bottom + 12)
-  if (distance > 0) flow.scrollBy({ top: distance, behavior: motionReduced() ? 'instant' : 'smooth' })
-}
-
-function ChatCitation({ source, sources, loadPreview }) {
-  const indexed = sources.find(({ path }) => path === source.name)
-  const label = (
-    <>
-      <FileText size={15} aria-hidden="true" />
-      <span className="chat-source-label">
-        <b>{source.name}</b>
-        {source.locator && <small>{source.locator}</small>}
-      </span>
-    </>
-  )
-  return (
-    <li className="chat-source">
-      {source.excerpt ? <details className="chat-source-details" name="chat-citation" onToggle={revealCitation} onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !event.currentTarget.open) return
-        event.stopPropagation()
-        event.currentTarget.open = false
-        event.currentTarget.querySelector('summary')?.focus()
-      }}>
-        <summary className="citation-trigger" title={sourceLabel(source)}>
-          {label}
-          <ChevronDown size={14} aria-hidden="true" />
-        </summary>
-        <div className="chat-source-content">
-          <div className="chat-passage">
-            <blockquote className="chat-source-excerpt">{source.excerpt}</blockquote>
-            <CopyText text={source.excerpt} label="Copy source excerpt" />
-            {source.excerpt_truncated && <small>The source continues beyond this preview.</small>}
-          </div>
-        </div>
-      </details> : <div className="chat-source-title">{label}</div>}
-      {indexed?.id && loadPreview && (
-        <SourceReader source={indexed} sources={sources} citation={source} load={loadPreview} initialView="document">
-          <Button type="button" variant="ghost" size="xs" className="chat-open-document" aria-label="Open document" title={source.name}>
-            Open <span>document</span><ArrowUpRight aria-hidden="true" />
-          </Button>
-        </SourceReader>
-      )}
-    </li>
-  )
-}
-
 function ChatTurn({ question, answer, title, sources, loadPreview, clarificationChoices, failure, onRetry, disabled }) {
   const [copyState, setCopyState] = useState('idle')
-  const hasSources = Boolean(answer?.citations.length)
+  const { files, tools } = chatSources(answer?.citations ?? [], sources)
+  const count = files.length + tools.length
+  const hasSources = count > 0
   const status = !answer ? 'Checking sources' : answer.status === 'clarify' ? 'Clarification needed' :
-    answer.status === 'refuse' ? 'Outside scope' : hasSources ? 'Source cited' : ''
+    answer.status === 'refuse' ? 'Outside scope' : count > 1 ? 'Sources cited' : hasSources ? 'Source cited' : ''
   const copyLabel = hasSources ? 'Copy answer with sources' : 'Copy answer'
 
   async function copyAnswer() {
@@ -87,6 +31,22 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
       setCopyState('manual')
     }
   }
+
+  const copy = answer && <>
+    <Button variant="ghost" size="icon-xs" className="chat-copy" type="button" onClick={copyAnswer}
+      disabled={copyState === 'copying'} title={copyLabel} aria-label={copyLabel}>
+      {copyState === 'copied' ? <CircleCheck aria-hidden="true" /> : <Copy aria-hidden="true" />}
+    </Button>
+    <span className="chat-copy-status" role="status">
+      {copyState === 'copied' && (hasSources ? 'Copied answer and sources.' : 'Copied answer.')}
+      {copyState === 'manual' && 'Clipboard access is unavailable. Select and copy the text below.'}
+    </span>
+    {copyState === 'manual' && (
+      <textarea aria-label={hasSources ? 'Answer and sources to copy' : 'Answer to copy'}
+        className="chat-copy-fallback" onFocus={(event) => event.currentTarget.select()} readOnly
+        rows={4} value={answerWithSources(answer)} />
+    )}
+  </>
 
   return (
     <article className="chat-turn" aria-label={answer || failure ? undefined : 'Question being answered'}>
@@ -111,27 +71,10 @@ function ChatTurn({ question, answer, title, sources, loadPreview, clarification
                 <p key={paragraphIndex}>{paragraph.split(/(\*\*[^*\n]+\*\*)/).map((part, index) =>
                   index % 2 ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</p>
               ))}</div>
-              {hasSources && (
-                <ul className="chat-citations" aria-label="Sources">
-                  {answer.citations.map((source) => (
-                    <ChatCitation key={source.id} source={source} sources={sources} loadPreview={loadPreview} />
-                  ))}
-                </ul>
-              )}
+              {hasSources ? <ChatCitations files={files} tools={tools} question={question} answer={answer.text} loadPreview={loadPreview}>
+                {copy}
+              </ChatCitations> : copy}
               {clarificationChoices}
-              <Button variant="ghost" size="icon-xs" className="chat-copy" type="button" onClick={copyAnswer}
-                disabled={copyState === 'copying'} title={copyLabel} aria-label={copyLabel}>
-                {copyState === 'copied' ? <CircleCheck aria-hidden="true" /> : <Copy aria-hidden="true" />}
-              </Button>
-              <span className="chat-copy-status" role="status">
-                {copyState === 'copied' && (hasSources ? 'Copied answer and sources.' : 'Copied answer.')}
-                {copyState === 'manual' && 'Clipboard access is unavailable. Select and copy the text below.'}
-              </span>
-              {copyState === 'manual' && (
-                <textarea aria-label={hasSources ? 'Answer and sources to copy' : 'Answer to copy'}
-                  className="chat-copy-fallback" onFocus={(event) => event.currentTarget.select()} readOnly
-                  rows={4} value={answerWithSources(answer)} />
-              )}
             </div>
           )}
         </div>

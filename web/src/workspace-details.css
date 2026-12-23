@@ -1,38 +1,3 @@
-.citation-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  max-width: 100%;
-  min-height: 28px;
-  padding-inline: 7px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--muted-foreground, var(--muted));
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 1.3;
-  list-style: none;
-  cursor: pointer;
-}
-
-.citation-trigger::-webkit-details-marker { display: none; }
-.citation-trigger:hover, details[open] > .citation-trigger {
-  background: var(--proof-source, var(--surface));
-  color: var(--foreground, var(--ink));
-}
-.citation-trigger svg { flex: none; }
-.citation-trigger span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.citation-trigger svg:last-child { transition: transform 160ms ease; }
-details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
-.citation-file {
-  display: block;
-  margin-block-end: 4px;
-  color: var(--muted-foreground, var(--muted));
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-
 .chat-branches {
   --branch-length: 10px;
   --branch-center: 16px;
@@ -117,12 +82,8 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
   to { opacity: 0; transform: translateY(var(--workspace-menu-shift)) scale(.98); }
 }
 
-@media (pointer: coarse) {
-  .citation-trigger { min-height: 36px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .workspace-disclosure, .citation-trigger svg:last-child { transition: none; }
+  .workspace-disclosure { transition: none; }
   .workspace-menu:is([data-state=open],[data-state=closed]) { animation: none; }
 }
 
@@ -161,12 +122,6 @@ details[open] > .citation-trigger svg:last-child { transform: rotate(180deg); }
 }
 .chat-response-body { min-width: 0; }
 .chat-response-body .chat-reply { max-width: 62ch; }
-.chat-response-body .chat-source-content {
-  width: min(440px, 100%); border: 1px solid var(--workspace-panel-border); border-radius: 13px;
-  background: var(--workspace-panel); padding: 12px 14px 8px; margin-block: 7px 0;
-}
-.chat-citation-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 9px; padding-top: 5px; border-top: 1px solid var(--workspace-panel-rule); }
-.chat-citation-actions [aria-label="Copy source excerpt"] { margin-inline-start: auto; }
 .chat-welcome h2 { font-size: clamp(1.6rem, 3.6vw, 2.33rem); }
 .chat-welcome .chat-actions { justify-content: center; margin-top: 20px; }
 .chat-actions button { color: var(--muted-foreground); font-weight: 500; background: var(--proof-source); }

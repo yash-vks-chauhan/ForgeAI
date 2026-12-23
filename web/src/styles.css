@@ -513,10 +513,6 @@ html:has(#root).dark {
 .chat-reply { margin-top: 8px; font-size: 15px; line-height: 1.62; }
 #root .chat-reply p + p { margin-top: 9px; }
 .chat-reply strong { font-weight: 635; }
-.chat-citations { display: flex; align-items: start; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
-.chat-source { min-width: 0; max-width: 100%; }
-.chat-source[data-state=open] { flex-basis: 100%; }
-.chat-source [data-slot=collapsible-content] { border-left: 2px solid var(--proof-line); padding-left: 8px; margin-top: 5px; color: var(--muted-foreground); max-width: 60ch; font-size: .8rem; }
 .chat-welcome { display: grid; justify-items: center; align-content: center; min-height: 210px; padding: 18px 6px 12px; text-align: center; }
 .chat-welcome-art { display: grid; place-items: center; height: 122px; }
 .chat-welcome h2 { font-size: 1.45rem; letter-spacing: -.04em; font-weight: 630; margin-top: 12px !important; }
